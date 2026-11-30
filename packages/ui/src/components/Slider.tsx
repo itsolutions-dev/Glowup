@@ -56,6 +56,8 @@ export interface SliderProps {
 }
 
 const THUMB_SIZE = 20;
+/** Room for the value bubble above the thumb: a few digits at labelSmall. */
+const VALUE_BOX = 96;
 const TRACK_HEIGHT = 4;
 
 const Slider = ({
@@ -137,8 +139,12 @@ const Slider = ({
         // "drag": the thumb was grabbed, keep the grip where it was.
         grabOffset.current = (locationX ?? thumbCentre) - thumbCentre;
       }
+      // `true` keeps a natively scrolling page out of a thumb drag on Android:
+      // refusing termination is not enough there, and the page took the
+      // gesture as soon as the finger drifted up or down (10/11).
+      return dragsThumb;
     },
-    [jumps, change, valueFromPage, thumbCentre],
+    [jumps, change, valueFromPage, thumbCentre, dragsThumb],
   );
 
   const handleMove = useCallback(
@@ -343,15 +349,17 @@ const Slider = ({
           ]}
         >
           {dragging && showValueLabel && (
-            <View style={styles.valueBubble}>
-              <Text
-                style={[
-                  theme.typography.labelSmall,
-                  { color: theme.colors.surface },
-                ]}
-              >
-                {clamp(value)}
-              </Text>
+            <View style={styles.valueBubbleBox}>
+              <View style={styles.valueBubble}>
+                <Text
+                  style={[
+                    theme.typography.labelSmall,
+                    { color: theme.colors.surface },
+                  ]}
+                >
+                  {clamp(value)}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -431,9 +439,17 @@ const makeStyles = (theme: Theme) =>
     thumbActive: {
       transform: [{ scale: 1.2 }],
     },
-    valueBubble: {
+    // An absolute child of the 20 px thumb is held to its width on iOS and
+    // Android: "40" wrapped into a 4 over a cut 0 (10/11). The bubble sits in
+    // a wider box centred on the thumb, and takes its own width inside it.
+    valueBubbleBox: {
       position: "absolute",
       top: -32,
+      width: VALUE_BOX,
+      left: (THUMB_SIZE - VALUE_BOX) / 2,
+      alignItems: "center",
+    },
+    valueBubble: {
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 8,

@@ -525,9 +525,13 @@ const makeStyles = (theme: Theme, dense: boolean) =>
       justifyContent: "space-between",
       backgroundColor: theme.colors.surface,
     },
+    // flex 1: the slot inside has `flex: 1`, and on iOS and Android a block
+    // without it took the whole row and pushed the arrow onto the border (9/11).
     content: {
+      flex: 1,
       flexDirection: "row",
       alignItems: "center",
+      marginRight: 8,
     },
     // The label sits on its own line above the value.
     contentStacked: {

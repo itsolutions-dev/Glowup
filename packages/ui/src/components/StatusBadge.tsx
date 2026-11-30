@@ -50,35 +50,43 @@ const StatusBadge = ({
   }, [type, theme, toneFrom]);
 
   return (
-    <View
-      style={[styles.statusContainer, { backgroundColor: bg }]}
-      accessibilityRole="text"
-      accessibilityLabel={label}
-    >
-      <Icons name={(icon || ICONS[type]) as any} size={14} color={on} />
-      {/* The badge is named by its label already: inside a pressable row the
-          text would be read a second time ("Due, Due"). */}
-      <Text
-        style={[styles.statusText, { color: on }]}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        aria-hidden
+    // The slot takes the parent's alignment (no `alignSelf`): a badge next to
+    // a taller button in a centred row sat at the top (9–10/11). Its own row
+    // keeps the pill from stretching: left in a column, centred in a tall row.
+    <View style={styles.slot}>
+      <View
+        style={[styles.statusContainer, { backgroundColor: bg }]}
+        accessibilityRole="text"
+        accessibilityLabel={label}
       >
-        {label}
-      </Text>
+        <Icons name={(icon || ICONS[type]) as any} size={14} color={on} />
+        {/* The badge is named by its label already: inside a pressable row the
+          text would be read a second time ("Due, Due"). */}
+        <Text
+          style={[styles.statusText, { color: on }]}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          aria-hidden
+        >
+          {label}
+        </Text>
+      </View>
     </View>
   );
 };
 export default StatusBadge;
 
 const styles = StyleSheet.create({
+  slot: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
   statusContainer: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
-    alignSelf: "flex-start",
     gap: 4,
   },
   statusText: {

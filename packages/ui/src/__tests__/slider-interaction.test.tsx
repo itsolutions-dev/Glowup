@@ -1,5 +1,10 @@
 import React from "react";
-import { Platform } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { Slider, ThemeProvider } from "..";
 
@@ -260,3 +265,43 @@ describe("Slider interaction", () => {
     });
   });
 });
+
+// The value bubble was an absolute child of the 20 px thumb: on a phone (Yoga)
+// it was held to the thumb's width, so "40" wrapped into a 4 over a cut 0
+// (ZTE Blade A51, 10/11). Its box must be wider than the thumb.
+it("the value bubble is not held to the thumb's width", async () => {
+  const { view, area } = await setup({ value: 40, showValueLabel: true });
+  const down = { nativeEvent: at(40) };
+  area.props.onStartShouldSetResponder(down);
+  await fireEvent(area, "responderGrant", down);
+  await fireEvent(area, "responderMove", { nativeEvent: at(40) });
+
+  // The bubble's text is the last "40" (the first is the label row's).
+  const style = (node: { props: { style?: unknown } } | null) =>
+    StyleSheet.flatten(node?.props.style as StyleProp<ViewStyle>) ?? {};
+  let node = view.getAllByText("40").at(-1)!.parent;
+  while (node && style(node).position !== "absolute") node = node.parent;
+  expect(style(node).width).toBeGreaterThan(20);
+});
+
+// On Android a page scrolling natively took the gesture from a thumb being
+// dragged as soon as the finger drifted up or down: the thumb stopped while the
+// finger went on (ZTE Blade A51, 10/11). `true` from the grant handler is what
+// tells React Native to keep the native scroll out; a "click" slider leaves the
+// page free to scroll.
+it.each([
+  ["both", true],
+  ["drag", true],
+  ["click", false],
+] as const)(
+  "with interaction=%s the grant keeps the page's scroll out: %s",
+  async (interaction, blocks) => {
+    const { area } = await setup({ interaction });
+    const down = { nativeEvent: at(50) };
+    if (!area.props.onStartShouldSetResponder(down)) {
+      expect(blocks).toBe(true);
+      return;
+    }
+    expect(area.props.onResponderGrant(down)).toBe(blocks);
+  },
+);

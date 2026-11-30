@@ -116,10 +116,17 @@ Remove-Item Env:EXPO_PUBLIC_NATIVE_CHECK_ROUTE, Env:CI -ErrorAction SilentlyCont
 - `EXPO_PUBLIC_NATIVE_CHECK_ROUTE` non deve esserci: fa saltare l'app da sola alla pagina "Native check" dopo un minuto
   (serve solo alla CI). `CI` non deve esserci: con `CI=1` Metro non si comporta come in locale.
 - **Tempi:** la prima volta 20–40 minuti (tutta la parte nativa). Dopo una modifica solo JavaScript, pochi minuti.
+- **Se hai cambiato solo `packages/*`** (non `apps/playground`), Gradle può credere che il JavaScript sia uguale e
+  rifare l'APK vecchio: la data del file non cambia (visto il 10/11). Si forza il bundle con
+  `.\gradlew.bat :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a`.
+  Controllare sempre la data dell'APK prima di installarlo.
 - **Se si ferma con** `Error: UNKNOWN: unknown error, open '...\drawable-mdpi\__node_modules_exporouter_assets_reactnavigation_elements_<nome>icon.png'`:
   `expo-router` ha due immagini (`clear-icon.png` e `clear-icon@1x.png`, lo stesso per `close-icon`) che finiscono nello
   stesso file, e Windows a volte rifiuta la seconda scrittura. Non dipende dal nostro codice: **si rilancia lo stesso
-  comando** (di solito va al secondo tentativo; conviene un ciclo fino a 5 volte).
+  comando** (di solito va al secondo tentativo; conviene un ciclo fino a 5 volte). Se fallisce tutte le volte (visto il
+  24/11, 5 tentativi su 5, ogni volta in circa 40 secondi), il file lasciato dal tentativo precedente è rimasto
+  bloccato: si cancella la cartella `apps/playground/android/app/build/generated/res/react` (è output di build, si
+  rigenera) e si rilancia.
 - Il file esce in `apps/playground/android/app/build/outputs/apk/release/app-release.apk`. È firmato con la chiave di
   debug: va bene per installarlo a mano, non per il Play Store.
 
@@ -153,7 +160,7 @@ Risultati del 6/11 sul ZTE Blade A51, come riferimento: avvio dell'app ~3 s, tut
 
 ## 9. Poi le prove a mano
 
-La persona usa l'app: il menu ☰ in alto, le pagine dei componenti, Charts, Pivot, PDF. Cosa provare e dove scrivere i
+La persona usa l'app: il menu ☰ in alto, le pagine dei componenti, Charts, Pivot, PDF. Cosa provare: il [testbook](testbook.md); dove scrivere i
 risultati: [`native-verification.md`](native-verification.md), colonna **"Phone"**, con una fonte nella tabella delle
 fonti (modello, versione di Android, data). Da guardare in particolare: velocità, tastiera sopra i campi, tema scuro,
 rotazione, TalkBack (Impostazioni → Accessibilità; se manca, "Android Accessibility Suite" dal Play Store).

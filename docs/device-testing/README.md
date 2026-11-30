@@ -9,11 +9,11 @@ telefono e del cavo).
 
 In questa cartella:
 
-| File                                                                     | Cosa si prova                                                                |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [`native-verification.md`](native-verification.md)                       | I **123 componenti** della libreria, uno per uno (colonne iPhone e Phone)    |
-| [`android.md`](android.md)                                               | Il playground su un **telefono Android** vero, dalla compilazione alle prove |
-| [`layout-editor-device-checklist.md`](layout-editor-device-checklist.md) | L'**editor di layout** (pagina `/templates/editor`): 18 passi da seguire     |
+| File                                               | Cosa si prova                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [`native-verification.md`](native-verification.md) | I **123 componenti** della libreria, uno per uno (colonne iPhone e Phone)                                                |
+| [`android.md`](android.md)                         | Il playground su un **telefono Android** vero, dalla compilazione alle prove                                             |
+| [`testbook.md`](testbook.md)                       | **Come** provare ogni componente, le pagine del device, le notifiche e l'editor di layout: passi con il risultato atteso |
 
 ## 1. Cosa serve sul Mac (una volta sola)
 
@@ -60,6 +60,8 @@ Sono file locali. Alla fine: `git checkout -- apps/playground/package.json`, e l
 
 ## 3. Come si prova un componente
 
+I passi di ogni componente, con il risultato atteso, sono nel [testbook](testbook.md). Qui sotto il metodo in breve.
+
 1. **Trovare la pagina:** il pulsante ☰ in alto apre il menu con tutti i componenti; la lente cerca per nome.
 2. **Usarlo davvero:** toccare, scrivere, aprire e chiudere, scorrere. Nella tabella "✅" vuol dire "usato", non
    "visto disegnato".
@@ -74,7 +76,7 @@ e navigazione; i gesti di PDF, pivot e grafici; poi tema scuro e rotazione su og
 Sono circa 120 pagine, 2–5 minuti l'una: si può fare in più volte, partendo dai componenti delle prime tabelle
 (quelli che usa il CRM).
 
-Per l'editor di layout si apre la pagina `/templates/editor` e si seguono i 18 passi della checklist, con il
+Per l'editor di layout si apre la pagina `/templates/editor` e si seguono i 18 passi della sezione "Editor di layout" del [testbook](testbook.md), con il
 telefono in verticale e poi in orizzontale.
 
 ## 4. Come mandare i risultati

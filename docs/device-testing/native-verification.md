@@ -7,6 +7,9 @@ Since 5/11 **every one of the 123 components of `@its/glowup-ui` has a row** (th
 `docs/component-inventory.md`); the rows added that day carry only the checks that already had a source, so most of
 their cells are "–". Each component has its page in the playground at `/components/<Name>`. Update a row when a check
 is done; a cell without a source does not count.
+Since 9/11 it also has rows for the device pages, the notifications, every chart and the hooks that behave
+differently on a phone. **How** to test each row, step by step, is in [`testbook.md`](testbook.md); this file holds
+only what has been seen, where.
 
 ## How to read it
 
@@ -34,44 +37,46 @@ is done; a cell without a source does not count.
 
 **Sources** (the dates are the handoffs in `docs/handoff/`, the pilots' screenshots are in `docs/pilots/`)
 
-| Code   | What                                                                                                        |
-| ------ | ----------------------------------------------------------------------------------------------------------- |
-| P-rep  | Pilot "report" (CRM `WaveActivitiesReport`), 29/10: web 1440 / 390 px, local Android                        |
-| P-sign | Pilot "sign-in with 2FA" (`Login`, `Verify2FA`, `Setup2FA`), 29/10: web, local Android                      |
-| P-cont | Pilot "contacts list" (`AllCustomers`), 29/10: web, local Android                                           |
-| P-cust | Pilot "customer detail with outcome" (`CustomerSectionPage`, `OutcomeDialog`), 30/10: web, local Android    |
-| NC     | `/native-check` in CI, last run 4/11 on the pushed `dev`: 13 measurements PASS on iPhone, Android 14, 15    |
-| AI     | `android-interact.mjs` in CI, 4/11 on the pushed `dev`: 16/16 on Android 14 and 15                          |
-| WT     | Web tests in jsdom (2/11): roles and `aria-*`, Escape, Enter, focus ring, no button in a button             |
-| CH     | Chromium checks of the app-breaking fixes (28/10) and of the `aria-*` attributes in the DOM (30/10)         |
-| TB30   | TalkBack on text fields, 30/10 (`docs/pilots/2026-10-30/checks/android-talkback-*`)                         |
-| TB2    | TalkBack pass, 2/11: accessibility tree of 35 pages, speech heard for each finding before and after         |
-| PDF    | PDF checks of 20–23/10 (native CI, pinch, password, print, 300 pages)                                       |
-| ZTE    | ZTE Blade A51, 6/11: `/native-check` (13 measurements PASS, PDF search off on Android 11) and Alice by hand |
+| Code   | What                                                                                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P-rep  | Pilot "report" (CRM `WaveActivitiesReport`), 29/10: web 1440 / 390 px, local Android                                                                                                              |
+| P-sign | Pilot "sign-in with 2FA" (`Login`, `Verify2FA`, `Setup2FA`), 29/10: web, local Android                                                                                                            |
+| P-cont | Pilot "contacts list" (`AllCustomers`), 29/10: web, local Android                                                                                                                                 |
+| P-cust | Pilot "customer detail with outcome" (`CustomerSectionPage`, `OutcomeDialog`), 30/10: web, local Android                                                                                          |
+| NC     | `/native-check` in CI, last run 4/11 on the pushed `dev`: 13 measurements PASS on iPhone, Android 14, 15                                                                                          |
+| AI     | `android-interact.mjs` in CI, 4/11 on the pushed `dev`: 16/16 on Android 14 and 15                                                                                                                |
+| WT     | Web tests in jsdom (2/11): roles and `aria-*`, Escape, Enter, focus ring, no button in a button                                                                                                   |
+| CH     | Chromium checks of the app-breaking fixes (28/10) and of the `aria-*` attributes in the DOM (30/10)                                                                                               |
+| TB30   | TalkBack on text fields, 30/10 (`docs/pilots/2026-10-30/checks/android-talkback-*`)                                                                                                               |
+| TB2    | TalkBack pass, 2/11: accessibility tree of 35 pages, speech heard for each finding before and after                                                                                               |
+| PDF    | PDF checks of 20–23/10 (native CI, pinch, password, print, 300 pages)                                                                                                                             |
+| ZTE    | ZTE Blade A51, 6/11: `/native-check` (13 measurements PASS, PDF search off on Android 11) and Alice by hand                                                                                       |
+| ZTE2   | ZTE Blade A51, 6/11 afternoon and evening: all 139 playground pages opened four times (normal, dark theme, landscape, text at 130%), 4,000 random taps (`monkey`), accessibility tree of 93 pages |
+| ZTE3   | ZTE Blade A51, from 9/11: Alice following `testbook.md`, card by card; the IDs passed are in the cell                                                                                             |
 
 ## Fields and forms
 
-| Component                    | Web                                          | iPhone (CI)              | Android (CI)                         | Android (local)                          | Phone                 | TalkBack                        | VoiceOver |
-| ---------------------------- | -------------------------------------------- | ------------------------ | ------------------------------------ | ---------------------------------------- | --------------------- | ------------------------------- | --------- |
-| `Input`                      | ✅ P-sign, P-cust; WT focus                  | ◐ NC drawn, dense height | ✅ AI typed, decimal comma; NC dense | ✅ P-sign, P-cust (keyboard in a dialog) | ◐ ZTE NC dense height | ✅ TB30 named by its label      | –         |
-| `PasswordField`              | ✅ P-sign (strength, focus)                  | –                        | –                                    | ✅ P-sign                                | –                     | ◐ TB2 tree; same tie as `Input` | –         |
-| `PinInput`                   | ✅ P-sign (fits 390 px)                      | –                        | –                                    | ✅ P-sign (code with keyboard)           | –                     | ◐ TB2 tree                      | –         |
-| `NumberField`                | ✅ CH ("2,5" then +0.5)                      | –                        | –                                    | –                                        | –                     | ◐ TB2 tree                      | –         |
-| `InputArea`                  | ✅ 26/10 (growth, cap)                       | –                        | –                                    | ✅ P-cust (notes above the keyboard)     | –                     | ◐ TB2 tree                      | –         |
-| `Select`                     | ✅ P-rep, P-cust; WT combobox                | ◐ NC drawn, dense height | ◐ NC dense height                    | ✅ P-rep, P-cust                         | ◐ ZTE NC dense height | ◐ TB2 tree                      | –         |
-| `Autocomplete`               | ✅ CH (Escape inside a dialog)               | –                        | –                                    | –                                        | –                     | – (tree not read: a spinner)    | –         |
-| `DatePicker`                 | ✅ P-cust (digits typed)                     | –                        | –                                    | ✅ P-cust                                | –                     | ◐ TB2 tree                      | –         |
-| `SearchBar`                  | ✅                                           | ◐ NC drawn               | ✅ AI typed                          | ✅ PDF search                            | –                     | –                               | –         |
-| `Form` / `FormField`         | ✅ CH, WT (Enter submits, not when disabled) | –                        | –                                    | ✅ 30/10 (return key submits)            | –                     | –                               | –         |
-| `FormControl` / `HelperText` | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `CheckboxGroup`              | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `RadioButton` / `RadioGroup` | ✅ WT (radio, checked when selected)         | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `Slider`                     | ✅ WT (slider, range and value)              | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `Rating`                     | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `DateTimePicker`             | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `TimePicker`                 | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `Editable`                   | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
-| `Upload`                     | –                                            | –                        | –                                    | –                                        | –                     | –                               | –         |
+| Component                    | Web                                          | iPhone (CI)              | Android (CI)                         | Android (local)                          | Phone                                     | TalkBack                        | VoiceOver |
+| ---------------------------- | -------------------------------------------- | ------------------------ | ------------------------------------ | ---------------------------------------- | ----------------------------------------- | ------------------------------- | --------- |
+| `Input`                      | ✅ P-sign, P-cust; WT focus                  | ◐ NC drawn, dense height | ✅ AI typed, decimal comma; NC dense | ✅ P-sign, P-cust (keyboard in a dialog) | ◐ ZTE NC dense height                     | ✅ TB30 named by its label      | –         |
+| `PasswordField`              | ✅ P-sign (strength, focus)                  | –                        | –                                    | ✅ P-sign                                | –                                         | ◐ TB2 tree; same tie as `Input` | –         |
+| `PinInput`                   | ✅ P-sign (fits 390 px)                      | –                        | –                                    | ✅ P-sign (code with keyboard)           | –                                         | ◐ TB2 tree                      | –         |
+| `NumberField`                | ✅ CH ("2,5" then +0.5)                      | –                        | –                                    | –                                        | –                                         | ◐ TB2 tree                      | –         |
+| `InputArea`                  | ✅ 26/10 (growth, cap)                       | –                        | –                                    | ✅ P-cust (notes above the keyboard)     | –                                         | ◐ TB2 tree                      | –         |
+| `Select`                     | ✅ P-rep, P-cust; WT combobox                | ◐ NC drawn, dense height | ◐ NC dense height                    | ✅ P-rep, P-cust                         | ✅ ZTE3 SEL-01–06; arrow fixed, seen 9/11 | ◐ TB2 tree                      | –         |
+| `Autocomplete`               | ✅ CH (Escape inside a dialog)               | –                        | –                                    | –                                        | –                                         | – (tree not read: a spinner)    | –         |
+| `DatePicker`                 | ✅ P-cust (digits typed)                     | –                        | –                                    | ✅ P-cust                                | –                                         | ◐ TB2 tree                      | –         |
+| `SearchBar`                  | ✅                                           | ◐ NC drawn               | ✅ AI typed                          | ✅ PDF search                            | –                                         | –                               | –         |
+| `Form` / `FormField`         | ✅ CH, WT (Enter submits, not when disabled) | –                        | –                                    | ✅ 30/10 (return key submits)            | –                                         | –                               | –         |
+| `FormControl` / `HelperText` | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `CheckboxGroup`              | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `RadioButton` / `RadioGroup` | ✅ WT (radio, checked when selected)         | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `Slider`                     | ✅ WT (slider, range and value)              | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `Rating`                     | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `DateTimePicker`             | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `TimePicker`                 | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `Editable`                   | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
+| `Upload`                     | –                                            | –                        | –                                    | –                                        | –                                         | –                               | –         |
 
 ## Actions
 
@@ -155,7 +160,7 @@ is done; a cell without a source does not count.
 ## Drag and drop and grid layout
 
 Gabriele's, added to `ui` for the layout editor (`/templates/editor`, handoffs 27/10–5/11). Seen in the browser
-inside the editor (1440 × 900, by Gabriele); on phones the pass is `docs/device-testing/layout-editor-device-checklist.md` (18 steps on
+inside the editor (1440 × 900, by Gabriele); on phones the pass is `docs/device-testing/testbook.md`, "Editor di layout" (18 steps on
 an iPhone and an Android, upright and sideways), not run yet. The variant galleries leave them out: their drags are
 web-only fakes.
 
@@ -195,6 +200,14 @@ a check of their own. On iOS a quick look is enough: the page draws, nothing ove
 | `DonutChart`                  | ✅                                | ✅ NC drawn                                  | ✅ AI tap on a slice                     | ✅                               | ✅ ZTE NC drawn; charts page used (Alice)               | –             | –         |
 | `PivotGrid`                   | ✅ P-rep                          | ✅ NC height, toolbar                        | ✅ AI open/close, scroll, `.xlsx` export | ✅ P-rep                         | ✅ ZTE NC height; scrolled both ways (Alice)            | ✅ 26/10 grid | –         |
 | `PdfViewer`                   | ✅ PDF (open, print in Chrome)    | ✅ NC open, width, search, refuse, 300 pages | ✅ NC, AI page drawn                     | ✅ PDF (pinch, password, search) | ✅ ZTE open, pinch, print, save, 300 pages (search off) | –             | –         |
+| `LineChart`                   | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `AreaChart`                   | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `PieChart`                    | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `Sparkline`                   | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `StackedBar`                  | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `Chart`                       | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `ChartLegend`                 | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
+| `ChartTable`                  | –                                 | –                                            | –                                        | –                                | –                                                       | –             | –         |
 | `gradientStyle`               | ✅ P-rep                          | ✅ NC (the bar at the end)                   | ✅                                       | ✅ P-rep                         | ◐ ZTE NC drawn                                          | n/a           | n/a       |
 
 **Every component page on the ZTE (6/11).** All 104 pages of the catalogue opened one after the other on the
@@ -211,6 +224,60 @@ emulator with a hardware keyboard, and on a phone the on-screen keyboard covers 
 (also with many steps), `ToggleButtonGroup` with `null`/`true`/`false` values and a `tooltip` per segment (shown on
 hover), `Dialog` `overline`, `leadingActions` and `dividers` (the focus skipping a leading "Delete" is in WT). Their
 rows above are the older props.
+
+**The whole playground on the ZTE, four times (6/11, source ZTE2).** After the fixes, all 139 pages (home, getting
+started, icons, theme, the 8 templates, the editor, drag and drop, notifications, PDF, charts, pivot, the 14 device
+pages, the 104 component pages) opened one after the other with no crash and no error in the log, then again in dark
+theme, in landscape and with the phone's text at 130%: 139/139 each time. Photos checked by sampling: dark theme
+readable, large text wraps or ends in "…", landscape uses the side rail. 4,000 random taps and drags (`monkey`): the
+app stayed alive. Memory after everything ~450 MB. The device pages ask no permission by themselves (they wait for the
+button), so opening them proves the page draws, not the feature: their rows below stay "–" until someone uses them.
+Accessibility tree (93 pages): Android's tool flags three empty text fields as unnamed (Card, Divider, PasswordField);
+not a defect, the library ties a field to its label with `accessibilityLabelledBy`, which TalkBack reads and the tool
+does not show; 11 pages with continuous animations cannot be read by the tool while they move. Slowness, not defects:
+after a heavy page ("Dashboard") the next one takes 4–6 s upright and up to ~12 s right after a rotation. In the layout
+editor upright (worse with large text) the layout title in the top bar wraps every two or three letters (Gabriele's).
+
+## Device and notifications
+
+`@its/glowup-device` and `@its/glowup-notifications`, through their playground pages (`/device/...`,
+`/notifications`). These depend on the phone more than anything else; the steps are in the testbook's "Device" and
+"Notifiche" sections. Remote push cannot be tested with today's build (no EAS project, no FCM or APNs keys): the
+notification row covers local notifications.
+
+| Page                | Web | iPhone (CI) | Android (CI) | Android (local) | Phone                                                                                                                                                                                                                                                                                                                                                                                                                                   | TalkBack | VoiceOver |
+| ------------------- | --- | ----------- | ------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------- |
+| Device info         | –   | –           | –            | –               | ✅ ZTE3 INF-01–05                                                                                                                                                                                                                                                                                                                                                                                                                       | –        | –         |
+| Location            | –   | –           | –            | –               | ◐ ZTE3 LOC-02–06, LOC-08 (geocoding only on mobile data: the office Wi-Fi blocks it); LOC-07 not done; compass ✖ (no magnetometer: waited forever; fixed 24/11, `useHeading` says `unavailable` after 5 s, not yet seen on the phone)                                                                                                                                                                                                   | –        | –         |
+| Camera              | –   | –           | –            | –               | ✅ ZTE3 CAM-01–08; back camera black in Video fixed, seen 9/11                                                                                                                                                                                                                                                                                                                                                                          | –        | –         |
+| Network             | –   | –           | –            | –               | ◐ ZTE3 NET-01, 03–05; NET-02 not doable (no SIM); NET-06–07 not done                                                                                                                                                                                                                                                                                                                                                                    | –        | –         |
+| Battery             | –   | –           | –            | –               | ✅ ZTE3 BAT-01–06                                                                                                                                                                                                                                                                                                                                                                                                                       | –        | –         |
+| Keep awake          | –   | –           | –            | –               | ✅ ZTE3 AWK-01–06 (AWK-05 corrected in the testbook 10/11)                                                                                                                                                                                                                                                                                                                                                                              | –        | –         |
+| Orientation         | –   | –           | –            | –               | ✅ ZTE3 ORI-01–07                                                                                                                                                                                                                                                                                                                                                                                                                       | –        | –         |
+| Haptics             | –   | –           | –            | –               | ✅ ZTE3 HAP-01–06 (not in silent mode); Slider bubble and drag fixed, seen 10/11                                                                                                                                                                                                                                                                                                                                                        | –        | –         |
+| Biometrics          | –   | –           | –            | –               | ✅ ZTE3 BIO, with the tester's own fingerprint                                                                                                                                                                                                                                                                                                                                                                                          | –        | –         |
+| Secure store        | –   | –           | –            | –               | ✅ ZTE3 SEC, protected item with the tester's fingerprint                                                                                                                                                                                                                                                                                                                                                                               | –        | –         |
+| Sensors             | –   | –           | –            | –               | ✅ ZTE3 SNS; gyroscope, magnetometer and barometer reported as unavailable (the phone has none)                                                                                                                                                                                                                                                                                                                                         | –        | –         |
+| Media picker        | –   | –           | –            | –               | ✅ ZTE3 MPK-01–07                                                                                                                                                                                                                                                                                                                                                                                                                       | –        | –         |
+| Media library       | –   | –           | –            | –               | ✅ ZTE3 MLB-01–04; MLB-05–06 not doable on Android 11 (no permission to remove)                                                                                                                                                                                                                                                                                                                                                         | –        | –         |
+| Background location | –   | –           | –            | –               | ✅ ZTE3 BGL, walked outside with the app open, in the background and closed (Alice's report: works)                                                                                                                                                                                                                                                                                                                                     | –        | –         |
+| Notifications       | –   | –           | –            | –               | ◐ ZTE3 NOT-04 (red Firebase line, expected: no FCM config); NOT-01–03 not applicable on Android 11. Local notifications arrive, in the right channel, but 7–14 minutes late: the ZTE power manager (`zte_pm_alarm`, "Align 900000") moves every alarm to a 15-minute grid, even with the app out of battery optimisation (tried 24/11). NOT-05–09 to redo on another phone; NOT-10 impossible here (the ZTE launcher refuses the badge) | –        | –         |
+
+## Hooks and drag and drop
+
+Exported functions that behave differently on a phone (the others, such as `useForm` or the date helpers, are covered
+by jest). Where each one shows up in the playground is in the testbook's "Hook nativi" and "Drag and drop" sections.
+
+| Hook / component                               | Web | iPhone (CI) | Android (CI) | Android (local) | Phone | TalkBack | VoiceOver |
+| ---------------------------------------------- | --- | ----------- | ------------ | --------------- | ----- | -------- | --------- |
+| `Alert`                                        | –   | –           | –            | –               | –     | –        | –         |
+| `useClipboard`                                 | –   | –           | –            | –               | –     | –        | –         |
+| `useDownload`                                  | –   | –           | –            | –               | –     | –        | –         |
+| `useToast`                                     | –   | –           | –            | –               | –     | –        | –         |
+| `useReduceMotion`                              | –   | –           | –            | –               | –     | –        | –         |
+| `useBreakpoint`                                | –   | –           | –            | –               | –     | –        | –         |
+| `DragDropProvider` / `Draggable` / `Droppable` | –   | –           | –            | –               | –     | –        | –         |
+| `useDragDrop` / `useDragScroll`                | –   | –           | –            | –               | –     | –        | –         |
 
 ## What the empty columns need
 

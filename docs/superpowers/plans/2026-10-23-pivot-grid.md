@@ -10,7 +10,7 @@ si # Pivot, pezzo 2: griglia in sola lettura — piano di lavoro
 
 **Spec:** `docs/superpowers/specs/2026-10-23-pivot-grid-design.md` (pezzo 1: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`).
 
-## Global Constraints
+## Global Constraintss
 
 - Il pacchetto importa solo `@its/glowup-ui` di ciò che è nostro; resta `"private": true`; nessun push da parte di Claude; **un solo commit alla fine** (Task 5), come da regola di Alice (commit solo a fine di una grande implementazione).
 - Stile del repo: Prettier (doppi apici, virgola finale, LF), `npm run lint` senza errori; colori e tipografia dai token del tema (`useTheme()`, `theme.colors.*`, `theme.typography.*`), mai scritti a mano; test con `await` su ogni `render`, `renderHook`, `act` e `fireEvent`.

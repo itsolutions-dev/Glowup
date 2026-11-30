@@ -96,13 +96,16 @@ function PickedCard({ asset }: { asset: PickedMedia }) {
         <Image
           source={{ uri: asset.uri }}
           alt={asset.fileName ?? "Picked photo"}
-          ratio={asset.width && asset.height ? asset.width / asset.height : 1}
+          // Square for every item, photo or video, so the cards of a row line
+          // up: a portrait photo next to a video made them uneven (10/11).
+          ratio={1}
+          resizeMode="cover"
           radius="medium"
         />
       ) : (
         <View
           style={{
-            aspectRatio: 16 / 9,
+            aspectRatio: 1,
             alignItems: "center",
             justifyContent: "center",
             borderRadius: theme.shape.medium,

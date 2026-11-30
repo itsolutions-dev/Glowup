@@ -298,9 +298,18 @@ const CameraRecipe = ({
       <EmptyState
         icon="camera-outline"
         title="Camera access"
-        description="The preview starts once the camera is allowed."
+        description={
+          mode === "video"
+            ? "Video starts once the camera and the microphone are allowed."
+            : "The preview starts once the camera is allowed."
+        }
         action={{
-          label: "Allow the camera",
+          // In Video the camera may be allowed already and only the microphone
+          // missing: the button asks for both, the OS shows what is left (9/11).
+          label:
+            mode === "video"
+              ? "Allow camera and microphone"
+              : "Allow the camera",
           iconName: "shield-check-outline",
           onPress: () => void onAllow(),
         }}

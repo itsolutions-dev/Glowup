@@ -319,10 +319,16 @@ describe("camera", () => {
     camera.setPermission("camera", "granted");
     await render(<CameraPage />, { wrapper: Providers });
     await fireEvent.press(screen.getByText("Video"));
+    // The Permission section and the recipe's empty state both offer it: the
+    // recipe used to say "Allow the camera" with the camera allowed (9/11).
     await waitFor(() =>
-      expect(screen.getByText("Allow camera and microphone")).toBeTruthy(),
+      expect(screen.getAllByText("Allow camera and microphone")).toHaveLength(
+        2,
+      ),
     );
-    await fireEvent.press(screen.getByText("Allow camera and microphone"));
+    await fireEvent.press(
+      screen.getAllByText("Allow camera and microphone")[1],
+    );
     await waitFor(() => expect(camera.preview?.mode).toBe("video"));
     expect(camera.requestCount("microphone")).toBe(1);
     await fireEvent.press(screen.getByLabelText("Start recording"));

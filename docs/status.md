@@ -1,6 +1,6 @@
 # Project status: done, left, and what not to redo
 
-As of **2026-11-05**, `dev` at the commit that carries this file. Built from the handoffs of 19 October–4 November and
+As of **2026-11-09**, `dev` at the commit that carries this file. Built from the handoffs of 19 October–4 November and
 `solaris-native.md`. Since 5/11 it also holds the decisions (once `decisions.md`, now "Decisions taken" below) and the
 library's backlog (once `library-roadmap.md`, now "Library hardening" and "Library: what is left to build"). **Update it
 at the end of every session, in the same change as the handoff**, so the next session starts from here and not from
@@ -344,6 +344,11 @@ Check here before starting something that feels familiar.
 
 - **Android 15 stopping after the first screenshot** is a runner problem: `adb logcat -d` gets cut off. It has
   happened three times. Re-run the job, don't debug the app. Since `59893fb` that dump no longer stops the script.
+  Again on 6/11 (the log cut at 4 KB right after the launch); the re-run was 16/16.
+- **Two iOS charts checks PENDING** ("chart box shrinks", "outcome marks") on one run of 6/11, PASS on its re-run and
+  on every run before: the simulator, not the code. Re-run before looking at the charts.
+- **The Editable page opens the keyboard on a phone**: its gallery mounts fields already editing, and an open field
+  takes focus. Known and kept (6/11); not a library defect.
 - **Search PENDING on Android 14** is expected: the emulator lacks SDK extension 13. Not a bug.
 - **iOS screenshots** come from the `ios-seq-*.png` cycle. `ios-check/charts/pdf.png` no longer exist.
 - **"Unable to resolve module ./generated"**, or a stale example or gallery, is Metro's cache: `npx expo start -c`.
@@ -604,7 +609,10 @@ iPhone on the Mac, a free Apple ID in Xcode: the app lasts 7 days). What to chec
 `device-testing/native-verification.md`, every "–" and "◐", in this order: fields and the keyboard; dialogs, sheets and menus; lists
 and data (with `WeekStrip`, `DayTimeline`, `Skeleton`); buttons and navigation (safe areas); the PDF, pivot and chart
 gestures; then dark mode and rotation on every page. VoiceOver only on a real iPhone (the simulator's Accessibility
-Inspector reads names and roles, not speech). Results go back into that table. **Since 5/11 the steps are written for the colleague in `docs/device-testing/README.md`**, with the table and the layout editor's checklist in the same folder. Not written yet: an iOS counterpart of
+Inspector reads names and roles, not speech). Results go back into that table. **Since 5/11 the steps are written for the colleague in `docs/device-testing/README.md`**, with the table in the same folder. **Since 9/11 every check has written steps: `docs/device-testing/testbook.md`**
+(144 cards, ~800 steps with stable IDs and the expected result: every library component, every chart, the device
+pages, notifications, the native hooks, drag and drop, and the layout editor's 18 steps, moved there). A test
+(`testbook-coverage.test.ts`) fails if an inventory component has no card. Results still go to `native-verification.md`. Not written yet: an iOS counterpart of
 `android-interact.mjs` in `native.yml`, which would tap and type on the CI simulator (optional, about one session).
 
 ### Stage 5: publish (last, after Stages 4 and 6)
@@ -640,8 +648,17 @@ npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
   - **5/11: the phone is a ZTE Blade A51** (Android 11, 32-bit `armeabi-v7a` only, 2 GB, `low_ram`), so the build
     is a local Release for `armeabi-v7a`, not CI's `arm64`. Connected over USB (the first cable carried nothing).
     On Windows the C++ part overflows the 260-character path limit: built with a short CMake staging dir (one local
-    line in the generated `android/app/build.gradle`, recipe in the handoff of 5/11). The APK is built (5/11, 17:57);
-    installing it and the first checks are the next step.
+    line in the generated `android/app/build.gradle`; the full recipe, written for a Claude to follow, is
+    `docs/device-testing/android.md`).
+  - **6/11, on the ZTE:** `/native-check` all PASS (PDF search off on Android 11, as designed); Alice by hand: PDF
+    (pinch, print, save), charts (taps), pivot (both scrolls). Every one of the 104 component pages opened in turn:
+    two broke (Editable closed the app, Portal logged an error, both browser globals in the generated galleries),
+    fixed with a test (`7929afb`). The components gallery took 5.6 s to appear: now 1.8 s, previews mounted as the
+    reader scrolls, native only (`80e8121`). `android-interact.mjs` cannot run past step 1 on a phone (it needs a
+    hardware keyboard). With the fixed app, all 139 playground pages four times (light, dark, landscape, font
+    at 130%): no crash, no log error; 4,000 random `monkey` events: no crash. The accessibility dump flags empty
+    fields as unnamed, a false alarm (Android ties them to their label with `accessibilityLabelledBy`). Left: the table row by row, TalkBack on the phone, a recent Android (a colleague's
+    Android 17), the layout editor's checklist (Gabriele's).
 - [ ] The 1.0 criteria, deprecation and Expo support policy, adoption guide (1.13); release. **Drafted 2/11 in
       `docs/release-1.0.md`**, with six open questions for whoever owns the releases, not Alice (which packages, which Expo SDKs, deprecation length,
       which branch, real phones, B3/B4); in force once decided.

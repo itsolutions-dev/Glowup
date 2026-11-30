@@ -11,7 +11,7 @@ An **npm-workspaces monorepo** with twelve workspaces:
 | `packages/ui`                | `@its/glowup-ui`            | The product: a publishable Material You (MD3) component library.                                                                               |
 | `packages/notifications`     | `@its/glowup-notifications` | Publishable headless push notification layer over `expo-notifications`.                                                                        |
 | `packages/device`            | `@its/glowup-device`        | Publishable headless device hardware (location, camera, network, biometrics, sensors…) behind adapters.                                        |
-| `packages/pdf`               | `@its/glowup-pdf`           | PDF viewer on top of the library. Private until its first release (plan: `docs/solaris-native.md`).                                            |
+| `packages/pdf`               | `@its/glowup-pdf`           | Publishable PDF viewer on top of the library (plan: `docs/solaris-native.md`).                                                                 |
 | `packages/charts`            | `@its/glowup-charts`        | Publishable charts on top of the library (copied d3 source, no dependency; plan: `docs/charts-package-plan.md`).                               |
 | `packages/pivot`             | `@its/glowup-pivot`         | Publishable pivot tables on top of the library (engine copied from AuraPivot; plan: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`). |
 | `apps/playground`            | `@its/glowup-playground`    | Private Expo presentation app that demos and exercises the library.                                                                            |
@@ -142,7 +142,7 @@ you work under those folders.
 
 ## Releasing
 
-Changesets. `@its/glowup-ui`, `@its/glowup-notifications`, `@its/glowup-device`, `@its/glowup-charts`,
+Changesets. `@its/glowup-ui`, `@its/glowup-notifications`, `@its/glowup-device`, `@its/glowup-pdf`, `@its/glowup-charts`,
 `@its/glowup-pivot`, `@its/rfid-honeywell`, `@its/scanner-honeywell` and `@its/scanner-zebra` are published (versioned
 independently), each with `publishConfig` (`access: public`, `provenance: true`);
 `@its/glowup-playground` and `@its/rfid-diagnostics` are private and ignored; `@its/rfid-zebra`

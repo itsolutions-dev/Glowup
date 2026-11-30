@@ -4,7 +4,7 @@ A PDF viewer for Expo apps on iOS, Android and the web, built on [`@its/glowup-u
 It has **no third-party PDF library**: on iOS it draws with PDFKit, on Android with the system's `PdfRenderer`, and on the web it
 hands the file to the browser's own viewer.
 
-> Version 0.x: the API may still change between minor versions. Not on npm yet.
+> Version 0.x: the API may still change between minor versions.
 
 ## Install
 

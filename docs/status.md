@@ -36,7 +36,7 @@ re-reading seven handoffs.
 | Phase 7: pivot (`packages/pivot`)         | 95%  | `█████████▌` | use in the CRM, parity test                   | yes | yes      | yes     |
 | Phase 8: CRM pilot screens                | 100% | `██████████` | nothing (iPhone and a real phone are Stage 6) | yes | –        | yes     |
 | Library hardening                         | 90%  | `█████████░` | the limits listed under Library hardening     | yes | –        | partly  |
-| Releasing the new packages (A9)           | 50%  | `█████░░░░░` | trusted publishers; `pdf` is still `private`  | –   | –        | –       |
+| Releasing the new packages (A9)           | 50%  | `█████░░░░░` | trusted publishers                            | –   | –        | –       |
 | **Overall (phases 0–8 but 5, weighted)**  | ~85% | `████████▌░` |                                               |     |          |         |
 
 Phase 7 is 95% of the scope decided on 27/10 (a table that shows data and exports it). Against the original four
@@ -678,8 +678,9 @@ npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
   - [x] READMEs as npm pages (4/11): install with the optional peers, a usage example (the `pdf` and `pivot` ones
         type-checked against the source, the pivot one also run through the engine), the props, where it works and what was
         checked, limits, license; no links into `docs/`. "Not on npm yet" deleted from `charts` and `pivot` (30/11);
-        `pdf`'s goes at its first publish.
-  - [ ] `private: false`, a first changeset for each, `release.yml`'s comment, and `examples/consumer` plus
+        `pdf`'s on 30/11, when it left `private` (0.0.0 published by hand from a terminal, as were `device` and `notifications`).
+  - [x] `private: false`, a first changeset for each, `release.yml`'s comment (30/11).
+  - [ ] `examples/consumer` plus
         `consumer-smoke.yml` installing the three.
 
 ### Stage 6: one real phone, then 1.0

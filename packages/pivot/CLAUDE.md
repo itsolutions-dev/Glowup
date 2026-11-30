@@ -29,8 +29,8 @@ The wider plan is Phase 7 of `docs/solaris-native.md`. Read the design before ad
   emits `reportChange`: an app reads a configuration back with `getReport()` there, and applies a saved one with `setReport()`.
 - **Sits on top of the library.** It may import `@its/glowup-ui`, **by package name only**, and nothing else of ours; nothing below it
   imports it. ESLint enforces it (`ADDON_PACKAGES` in the root `eslint.config.js`).
-- **Private until ready.** `changeset publish` publishes any non-private package whose version is not on npm yet, so this one stays
-  `"private": true` until its first release (it also needs its own trusted publisher on npmjs.com, see `release.yml`).
+- **Published.** `changeset publish` publishes it whenever its version is not on npm yet; it needs its own trusted publisher on
+  npmjs.com (see `release.yml`).
 - **Type-check and tests read the library's source** (`paths` in `tsconfig.json`); `tsconfig.build.json` clears the mapping so the
   declarations name the package.
 - **Tests use `await` on every `fireEvent`, `renderHook` and `act`**: this version of Testing Library is asynchronous.

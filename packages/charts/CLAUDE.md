@@ -14,8 +14,8 @@ Plan and decisions: `docs/charts-package-plan.md` (it changes D7 of `docs/solari
   imports it. ESLint enforces all of it (`ADDON_PACKAGES` in the root `eslint.config.js`).
 - **Colours come from theme tokens, never written by hand.** Series take `theme.charts.categorical` (28/10, validated
   with the `dataviz` skill's script against the light and dark surfaces of every palette) and every chart accepts `colors`.
-- **Private until ready.** `changeset publish` publishes any non-private package whose version is not on npm yet, so this one
-  stays `"private": true` until its first release (it also needs its own trusted publisher on npmjs.com, see `release.yml`).
+- **Published.** `changeset publish` publishes it whenever its version is not on npm yet; it needs its own trusted publisher on
+  npmjs.com (see `release.yml`).
 - **Type-check and tests read the library's source** (`paths` in `tsconfig.json`): CI runs both before the build, and
   `packages/ui/lib` is build output. `tsconfig.build.json` clears the mapping so the declarations name the package.
 - **Documentation.** The prop tables of `apps/playground` are generated from `packages/ui` only; this package's props are

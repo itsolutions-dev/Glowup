@@ -5,7 +5,7 @@ rows and column groups that open and close, totals, the header and the label col
 export to Excel. The calculation engine is a copy of AuraPivot's (2.6.0, MIT); the grid and the export are written in this package,
 with no third-party dependency.
 
-> Version 0.x: the API may still change between minor versions. Not on npm yet.
+> Version 0.x: the API may still change between minor versions.
 
 ## Install
 

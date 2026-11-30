@@ -5,7 +5,7 @@ Charts for Expo apps on iOS, Android and the web, built on [`@its/glowup-ui`](ht
 and a dense mode for thousands of points. There is **no third-party chart library**: the scales and shapes are d3 source (ISC)
 copied into the package.
 
-> Version 0.x: the API may still change between minor versions. Not on npm yet.
+> Version 0.x: the API may still change between minor versions.
 
 ## Install
 

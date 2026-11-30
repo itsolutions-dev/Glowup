@@ -35,7 +35,7 @@ re-reading seven handoffs.
 | Phase 7: pivot (`packages/pivot`)         | 95%  | `█████████▌` | use in the CRM, parity test                   | yes | yes      | yes     |
 | Phase 8: CRM pilot screens                | 100% | `██████████` | nothing (iPhone and a real phone are Stage 6) | yes | –        | yes     |
 | Library hardening                         | 90%  | `█████████░` | the limits listed under Library hardening     | yes | –        | partly  |
-| Releasing the new packages (A9)           | 0%   | `░░░░░░░░░░` | `pdf`, `charts`, `pivot` are still `private`  | –   | –        | –       |
+| Releasing the new packages (A9)           | 50%  | `█████░░░░░` | trusted publishers; `pdf` is still `private`  | –   | –        | –       |
 | **Overall (phases 0–8 but 5, weighted)**  | ~85% | `████████▌░` |                                               |     |          |         |
 
 Phase 7 is 95% of the scope decided on 27/10 (a table that shows data and exports it). Against the original four
@@ -664,12 +664,12 @@ npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
         test helper `export/__fixtures__`.
   - [x] A `LICENSE` in each of the three (MIT, IT Solutions S.r.l., the text of AuraPivot's, whose engine `pivot`
         copies). `ui`, `notifications` and `device` still have none: tell their owners.
-  - [ ] The `@its/glowup-ui` peer range (now `>=0.11`): set it to the `ui` version they are built against, once the
-        branch question is settled.
+  - [x] The `@its/glowup-ui` peer range: `changeset version` rewrites it to the `ui` version it produces (`>=0.13.0`
+        with the changesets pending on 30/11), so it is not set by hand.
   - [x] READMEs as npm pages (4/11): install with the optional peers, a usage example (the `pdf` and `pivot` ones
         type-checked against the source, the pivot one also run through the engine), the props, where it works and what was
-        checked, limits, license; no links into `docs/`. **At the first publish:** delete the line "Not on npm yet" at the
-        top of each.
+        checked, limits, license; no links into `docs/`. "Not on npm yet" deleted from `charts` and `pivot` (30/11);
+        `pdf`'s goes at its first publish.
   - [ ] `private: false`, a first changeset for each, `release.yml`'s comment, and `examples/consumer` plus
         `consumer-smoke.yml` installing the three.
 

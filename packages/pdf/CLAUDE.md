@@ -9,9 +9,8 @@ Plan and decisions: `docs/pdf-package-plan.md` (it replaces D9 of `docs/solaris-
 - **Sits on top of the library.** It may import `@its/glowup-ui`, **by package name only**. It imports neither
   `@its/glowup-device` nor `@its/glowup-notifications` nor another high-level package (`charts`, `pivot`), and nothing
   below it imports it. ESLint enforces all of it (`ADDON_PACKAGES` in the root `eslint.config.js`).
-- **Private until ready.** `changeset publish` publishes any non-private package whose version is not on npm yet, so this
-  one stays `"private": true` until its first release (it also needs its own trusted publisher on npmjs.com, see
-  `release.yml`).
+- **Publishable.** No longer `"private"` (30/11): `changeset publish` publishes it whenever its version is not on npm
+  yet. It needs its own trusted publisher on npmjs.com (see `release.yml`).
 - **The viewer talks to adapters, never to Expo directly** (`src/types.ts`: `PdfNative`, `PdfFiles`, `PdfActions`), as
   `packages/device` does. `src/adapters.ts` is the Expo implementation; `@its/glowup-pdf/testing` has an in-memory one
   (`createMemoryPdf`) and every viewer test uses it: no `jest.mock` of Expo modules.

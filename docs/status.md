@@ -31,7 +31,7 @@ re-reading seven handoffs.
 | Phase 7: pivot (`packages/pivot`)         | 95%  | `█████████▌` | use in the CRM, parity test                   | yes | yes      | yes     |
 | Phase 8: CRM pilot screens                | 100% | `██████████` | nothing (iPhone and a real phone are Stage 6) | yes | –        | yes     |
 | Library hardening                         | 90%  | `█████████░` | the limits listed under Library hardening     | yes | –        | partly  |
-| Releasing the new packages (A9)           | 0%   | `░░░░░░░░░░` | `pdf`, `charts`, `pivot` are still `private`  | –   | –        | –       |
+| Releasing the new packages (A9)           | 40%  | `████░░░░░░` | trusted publishers, branch, consumer smoke    | –   | –        | –       |
 | **Overall (phases 0–8 but 5, weighted)**  | ~85% | `████████▌░` |                                               |     |          |         |
 
 Phase 7 is 95% of the scope decided on 27/10 (a table that shows data and exports it). Against the original four
@@ -638,7 +638,9 @@ npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
         type-checked against the source, the pivot one also run through the engine), the props, where it works and what was
         checked, limits, license; no links into `docs/`. **At the first publish:** delete the line "Not on npm yet" at the
         top of each.
-  - [ ] `private: false`, a first changeset for each, `release.yml`'s comment, and `examples/consumer` plus
+  - [x] `private` removed and a first changeset for the three (30/11), `release.yml`'s comment.
+  - [ ] Trusted publisher on npmjs.com for each of the three.
+  - [ ] `examples/consumer` plus
         `consumer-smoke.yml` installing the three.
 
 ### Stage 6: one real phone, then 1.0

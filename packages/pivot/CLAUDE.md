@@ -24,8 +24,8 @@ The wider plan is Phase 7 of `docs/solaris-native.md`. Read the design before ad
 - **The toolbar and the export** (`toolbar` on `PivotGrid`, `grid/PivotFrame.tsx`; spec `docs/superpowers/specs/2026-10-27-pivot-toolbar-xlsx-design.md`): the `.xlsx` is written here, never with `exceljs` (`src/export/zip.ts` a stored zip, `xlsx.ts` the sheet from the `GridModel`, so the file holds what the grid shows); its colours are AuraPivot's, not the theme's. `save.web.ts` downloads, `save.ts` shares through `expo-file-system` + `expo-sharing`, **optional peers loaded with `import()` at the tap** (a missing one is a `PivotExportError`, shown under the toolbar). Tests read the file back with `export/__fixtures__/readZip.ts`. Reset restores the layout the engine had when the grid appeared, never its data.
 - **Sits on top of the library.** It may import `@its/glowup-ui`, **by package name only**, and nothing else of ours; nothing below it
   imports it. ESLint enforces it (`ADDON_PACKAGES` in the root `eslint.config.js`).
-- **Private until ready.** `changeset publish` publishes any non-private package whose version is not on npm yet, so this one stays
-  `"private": true` until its first release (it also needs its own trusted publisher on npmjs.com, see `release.yml`).
+- **Publishable.** No longer `"private"` (30/11): `changeset publish` publishes it whenever its version is not on npm
+  yet. It needs its own trusted publisher on npmjs.com (see `release.yml`).
 - **Type-check and tests read the library's source** (`paths` in `tsconfig.json`); `tsconfig.build.json` clears the mapping so the
   declarations name the package.
 - **Tests use `await` on every `fireEvent`, `renderHook` and `act`**: this version of Testing Library is asynchronous.

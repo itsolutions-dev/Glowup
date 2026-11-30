@@ -6,15 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An **npm-workspaces monorepo** with seven workspaces:
 
-| Workspace                | Package                     | Role                                                                                                                                                                 |
-| ------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/ui`            | `@its/glowup-ui`            | The product: a publishable Material You (MD3) component library.                                                                                                     |
-| `packages/notifications` | `@its/glowup-notifications` | Publishable headless push notification layer over `expo-notifications`.                                                                                              |
-| `packages/device`        | `@its/glowup-device`        | Publishable headless device hardware (location, camera, network, biometrics, sensors…) behind adapters.                                                              |
-| `packages/pdf`           | `@its/glowup-pdf`           | PDF viewer on top of the library. Private until its first release (plan: `docs/solaris-native.md`).                                                                  |
-| `packages/charts`        | `@its/glowup-charts`        | Charts on top of the library (copied d3 source, no dependency). Private until its first release (plan: `docs/charts-package-plan.md`).                               |
-| `packages/pivot`         | `@its/glowup-pivot`         | Pivot tables on top of the library (engine copied from AuraPivot). Private until its first release (plan: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`). |
-| `apps/playground`        | `@its/glowup-playground`    | Private Expo presentation app that demos and exercises the library.                                                                                                  |
+| Workspace                | Package                     | Role                                                                                                                                                                    |
+| ------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui`            | `@its/glowup-ui`            | The product: a publishable Material You (MD3) component library.                                                                                                        |
+| `packages/notifications` | `@its/glowup-notifications` | Publishable headless push notification layer over `expo-notifications`.                                                                                                 |
+| `packages/device`        | `@its/glowup-device`        | Publishable headless device hardware (location, camera, network, biometrics, sensors…) behind adapters.                                                                 |
+| `packages/pdf`           | `@its/glowup-pdf`           | PDF viewer on top of the library. Publishable, first release pending (plan: `docs/solaris-native.md`).                                                                  |
+| `packages/charts`        | `@its/glowup-charts`        | Charts on top of the library (copied d3 source, no dependency). Publishable, first release pending (plan: `docs/charts-package-plan.md`).                               |
+| `packages/pivot`         | `@its/glowup-pivot`         | Pivot tables on top of the library (engine copied from AuraPivot). Publishable, first release pending (plan: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`). |
+| `apps/playground`        | `@its/glowup-playground`    | Private Expo presentation app that demos and exercises the library.                                                                                                     |
 
 Plus one directory that is **not** a workspace: `examples/consumer`, an Expo app that installs
 `@its/glowup-ui` and `@its/glowup-device` **from the npm registry** and is the runtime check on
@@ -105,7 +105,7 @@ Rules that apply only inside one workspace live in `packages/ui/CLAUDE.md`,
 ## Releasing
 
 Changesets. `@its/glowup-ui`, `@its/glowup-notifications` and `@its/glowup-device` are
-published (versioned independently); `@its/glowup-playground` is private and ignored. A
+published, and so are `@its/glowup-pdf`, `@its/glowup-charts` and `@its/glowup-pivot` from their first release (all versioned independently); `@its/glowup-playground` is private and ignored. A
 user-visible change to any of them needs a changeset (`npx changeset`). Each package needs its
 own trusted publisher on npmjs.com (see `release.yml`). On push to `master`,
 `release.yml` opens a "Version Packages" PR; merging it publishes to npm.

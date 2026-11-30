@@ -68,14 +68,14 @@ export function DevicePermission({
       status === "granted" ||
       status === "provisional" ||
       status === "unsupported" ? null : canAskAgain ? (
-        <Button iconName={requestIcon} loading={busy} onPress={ask}>
+        <Button iconName={requestIcon} loading={busy} onClick={ask}>
           {requestLabel}
         </Button>
       ) : openSettings ? (
         <Button
-          mode="outlined"
+          variant="outlined"
           iconName="cog-outline"
-          onPress={() => void openSettings().catch(() => {})}
+          onClick={() => void openSettings().catch(() => {})}
         >
           Open settings
         </Button>

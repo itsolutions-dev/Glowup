@@ -8,6 +8,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { Theme, useTheme } from "../providers/ThemeProvider";
+import { a11yState } from "./internal/a11yState";
 import { pad2 } from "./DateTimePicker.shared";
 
 /** Which unit the dial is currently editing. */
@@ -64,6 +65,8 @@ export interface ClockDialProps {
 }
 
 /**
+ * Internal: the dial inside `ClockPicker`, not exported from the package.
+ *
  * The Material 3 analog clock face: a rotating hand with a knob at its tip, a
  * ring of labels, and drag-to-set. Drawn with plain Views so the kit does not
  * take on an SVG dependency for one component.
@@ -193,9 +196,9 @@ const ClockDial = ({
     <View
       testID={testID}
       accessibilityRole="adjustable"
-      accessibilityValue={{
+      {...a11yState("adjustable", undefined, {
         text: `${pad2(hours)}:${pad2(minutes)}`,
-      }}
+      })}
       style={[styles.dial, style]}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}

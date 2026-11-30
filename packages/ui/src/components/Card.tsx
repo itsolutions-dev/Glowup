@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Pressable,
   StyleProp,
@@ -7,7 +7,12 @@ import {
   View,
   Platform,
 } from "react-native";
-import { useTheme, Theme, getGlowStyles } from "../providers/ThemeProvider";
+import {
+  useTheme,
+  Theme,
+  getGlowStyles,
+  getFocusRing,
+} from "../providers/ThemeProvider";
 import { PressableState } from "./types";
 import CardActions from "./CardParts/CardActions";
 import CardContent from "./CardParts/CardContent";
@@ -17,42 +22,113 @@ import CardTitle from "./CardParts/CardTitle";
 export interface CardProps {
   children: React.ReactNode;
   variant?: "elevated" | "filled" | "outlined" | "glow";
-  onPress?: () => void;
+  onClick?: () => void;
   accessibilityLabel?: string;
+  /** Draws the card as the chosen one of a set (a primary border) and says so to screen readers. */
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Finds the card in tests: on its pressable area (the whole card when it has no `Card.Actions`). */
+  testID?: string;
 }
 
 const CardBase = ({
   children,
   variant = "filled",
-  onPress,
+  onClick,
   style,
   accessibilityLabel,
+  selected,
+  testID,
 }: CardProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  // The border takes its width from the padding, so selecting moves nothing.
+  const selectedStyle = useMemo(() => {
+    if (!selected) return undefined;
+    const border =
+      StyleSheet.flatten<ViewStyle>(styles[variant]).borderWidth ?? 0;
+    return {
+      borderWidth: 2,
+      borderColor: theme.colors.primary,
+      padding: theme.spacing.m + border - 2,
+    };
+  }, [selected, styles, variant, theme]);
 
+  // A pressable card with Card.Actions is an action area plus an actions row,
+  // as in M3: the actions are not nested in the card's button (invalid on the
+  // web, and merged into one element on iOS, out of VoiceOver's reach).
+  const parts = React.Children.toArray(children);
+  const actions = onClick
+    ? parts.filter((c) => React.isValidElement(c) && c.type === CardActions)
+    : [];
+  const [state, setState] = useState({ hovered: false, pressed: false });
+
+  const frame = ({ hovered, pressed }: PressableState) => [
+    styles.base,
+    styles[variant],
+    (hovered || pressed) &&
+      !(styles[variant] as any).boxShadow &&
+      getFocusRing(theme),
+
+    hovered && styles.hovered,
+    pressed && styles.pressed,
+    onClick && Platform.OS === "web" && { cursor: "pointer" },
+    selectedStyle,
+    style,
+  ];
+  const buttonProps = {
+    testID,
+    onPress: onClick,
+    disabled: !onClick,
+    accessibilityRole: onClick ? ("button" as const) : undefined,
+    accessibilityLabel,
+    // A button that stays chosen: aria-pressed on the web (aria-selected is
+    // not valid there), the selected state on iOS and Android.
+    ...((selected === undefined
+      ? null
+      : Platform.OS === "web"
+        ? { "aria-pressed": selected }
+        : { "aria-selected": selected }) as object),
+  };
+
+  // A card nothing opens is a plain frame: a disabled Pressable put
+  // aria-disabled on it, which the buttons inside inherited.
+  if (!onClick)
+    return (
+      <View
+        testID={testID}
+        accessibilityLabel={accessibilityLabel}
+        style={frame({ hovered: false, pressed: false })}
+      >
+        <View style={styles.content}>{children}</View>
+      </View>
+    );
+
+  if (actions.length === 0) {
+    return (
+      <Pressable {...buttonProps} style={frame}>
+        <View style={styles.content}>{children}</View>
+      </Pressable>
+    );
+  }
+
+  // The frame shows the area's hover and press, as the whole card did.
+  const track = (patch: Partial<typeof state>) => () =>
+    setState((s) => ({ ...s, ...patch }));
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={accessibilityLabel}
-      style={({ hovered, pressed }: PressableState) => [
-        styles.base,
-        styles[variant],
-        (hovered || pressed) &&
-          !(styles[variant] as any).boxShadow &&
-          getGlowStyles(theme, true),
-
-        hovered && styles.hovered,
-        pressed && styles.pressed,
-        onPress && Platform.OS === "web" && { cursor: "pointer" },
-        style,
-      ]}
-    >
-      <View style={styles.content}>{children}</View>
-    </Pressable>
+    <View style={frame(state)}>
+      <Pressable
+        {...buttonProps}
+        onHoverIn={track({ hovered: true })}
+        onHoverOut={track({ hovered: false })}
+        onPressIn={track({ pressed: true })}
+        onPressOut={track({ pressed: false })}
+        style={styles.content}
+      >
+        {parts.filter((c) => !actions.includes(c))}
+      </Pressable>
+      {actions}
+    </View>
   );
 };
 
@@ -115,15 +191,15 @@ const makeStyles = (theme: Theme) =>
  * so a card header is composed rather than hand-built each time.
  *
  * ```tsx
- * <Card variant="elevated" onPress={open}>
+ * <Card variant="elevated" onClick={open}>
  *   <Card.Cover source={photo} alt="Line 4" />
  *   <Card.Title title="Line 4" subtitle="Scheduled maintenance" />
  *   <Card.Content>
- *     <Typography variant="bodyMedium">Next service: 12 March</Typography>
+ *     <Typography variant="body2">Next service: 12 March</Typography>
  *   </Card.Content>
  *   <Card.Actions>
- *     <Button mode="text" onPress={postpone}>Postpone</Button>
- *     <Button onPress={confirm}>Confirm</Button>
+ *     <Button variant="text" onClick={postpone}>Postpone</Button>
+ *     <Button onClick={confirm}>Confirm</Button>
  *   </Card.Actions>
  * </Card>
  * ```

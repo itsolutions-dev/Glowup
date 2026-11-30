@@ -13,6 +13,8 @@ import {
   Platform,
   LayoutChangeEvent,
   useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Portal, { usePortalHost } from "./Portal";
@@ -20,8 +22,12 @@ import Button from "./Button";
 import { useEscapeKey } from "./internal/useEscapeKey";
 
 export interface TooltipProps {
-  /** The tip's text; the body text of a rich tooltip. */
-  content: string;
+  /**
+   * The tip's text; the body of a rich tooltip, which can also be laid out (a
+   * small sum, a list). A node never names the anchor: give the rich tooltip a
+   * `title` for that.
+   */
+  content: React.ReactNode;
   /**
    * `"plain"` is the one-line label for an icon-only control. `"rich"` adds a
    * `title` and an `action`, for context a label cannot carry. Defaults to
@@ -39,6 +45,14 @@ export interface TooltipProps {
   children: React.ReactNode;
   position?: "top" | "bottom" | "left" | "right";
   disabled?: boolean;
+  /**
+   * Native only. Whether the anchor is one accessibility element named by
+   * `content`. Turn it off when the child is a control with a name of its own
+   * (an `IconButton`): behind an accessible wrapper a screen reader never
+   * reaches the control, only the wrapper, which does nothing when activated.
+   * The long press still shows the tip. Defaults to `true`.
+   */
+  anchorAccessible?: boolean;
   /** Auto-hide delay (ms) after long-press on native. */
   hideDelay?: number;
   /**
@@ -48,9 +62,20 @@ export interface TooltipProps {
   enterDelay?: number;
   /** Grace period (ms) before the tip leaves on hover-out. */
   leaveDelay?: number;
+  /**
+   * The wrapper around the anchor, which otherwise sizes to it: `{ flex: 1 }`
+   * lets an anchor that grows (a segment of a full-width group) keep growing.
+   */
+  style?: StyleProp<ViewStyle>;
 }
 
 const GAP = 8;
+const OPPOSITE = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
+} as const;
 
 const Tooltip = ({
   content,
@@ -60,9 +85,11 @@ const Tooltip = ({
   children,
   position = "top",
   disabled,
+  anchorAccessible = true,
   hideDelay = 1500,
   enterDelay = 500,
   leaveDelay = 100,
+  style,
 }: TooltipProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -165,35 +192,34 @@ const Tooltip = ({
   const tipStyle = useMemo(() => {
     const centeredLeft = (anchorSize.width - tipSize.width) / 2;
     const centeredTop = (anchorSize.height - tipSize.height) / 2;
+    const offsets = {
+      top: { left: centeredLeft, top: -(tipSize.height + GAP) },
+      bottom: { left: centeredLeft, top: anchorSize.height + GAP },
+      left: { left: -(tipSize.width + GAP), top: centeredTop },
+      right: { left: anchorSize.width + GAP, top: centeredTop },
+    };
 
-    let left: number;
-    let top: number;
-    switch (position) {
-      case "bottom":
-        left = centeredLeft;
-        top = anchorSize.height + GAP;
-        break;
-      case "left":
-        left = -(tipSize.width + GAP);
-        top = centeredTop;
-        break;
-      case "right":
-        left = anchorSize.width + GAP;
-        top = centeredTop;
-        break;
-      case "top":
-      default:
-        left = centeredLeft;
-        top = -(tipSize.height + GAP);
-        break;
-    }
-
-    if (!portalled) return { left, top };
+    if (!portalled) return offsets[position];
 
     // In the portal the offsets are absolute on the screen, so they also have
-    // to be kept inside it — a tip on a screen-edge anchor would otherwise
-    // hang off, which the anchor-relative path never had to handle.
+    // to be kept inside it. A tip that does not fit on its side goes to the
+    // opposite one (a toolbar at the top of the window shows its tips below
+    // it), then slides along the edge — a tip on a screen-edge anchor would
+    // otherwise hang off, which the anchor-relative path never had to handle.
     const margin = 8;
+    const fits = (side: keyof typeof offsets) => {
+      const { left, top } = offsets[side];
+      const x = anchorOrigin.x + left;
+      const y = anchorOrigin.y + top;
+      return side === "top" || side === "bottom"
+        ? y >= margin && y + tipSize.height <= window.height - margin
+        : x >= margin && x + tipSize.width <= window.width - margin;
+    };
+    const side =
+      fits(position) || !fits(OPPOSITE[position])
+        ? position
+        : OPPOSITE[position];
+    const { left, top } = offsets[side];
     const maxLeft = Math.max(margin, window.width - tipSize.width - margin);
     const maxTop = Math.max(margin, window.height - tipSize.height - margin);
 
@@ -247,14 +273,18 @@ const Tooltip = ({
           {title}
         </Text>
       )}
-      <Text style={[theme.typography.bodyMedium, styles.richText]}>
-        {content}
-      </Text>
+      {typeof content === "string" ? (
+        <Text style={[theme.typography.bodyMedium, styles.richText]}>
+          {content}
+        </Text>
+      ) : (
+        content
+      )}
       {action && (
         <View style={styles.richActions}>
           <Button
-            mode="text"
-            onPress={() => {
+            variant="text"
+            onClick={() => {
               setVisible(false);
               action.onPress();
             }}
@@ -281,16 +311,29 @@ const Tooltip = ({
   );
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, style]}>
       {Platform.OS === "web" ? (
-        <View ref={anchorRef} onLayout={onAnchorLayout} {...webAnchorProps}>
+        <View
+          ref={anchorRef}
+          onLayout={onAnchorLayout}
+          style={styles.anchor}
+          {...webAnchorProps}
+        >
           {children}
         </View>
       ) : (
         <Pressable
           ref={anchorRef}
           onLayout={onAnchorLayout}
-          accessibilityLabel={title ? `${title}. ${content}` : content}
+          style={styles.anchor}
+          accessible={anchorAccessible}
+          accessibilityLabel={
+            anchorAccessible
+              ? [title, typeof content === "string" ? content : undefined]
+                  .filter(Boolean)
+                  .join(". ") || undefined
+              : undefined
+          }
           onLongPress={handleLongPress}
         >
           {children}
@@ -312,10 +355,17 @@ export default Tooltip;
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    // Hugs the anchor through its own alignItems, not alignSelf, so a parent
+    // that centres its children centres the anchor too; never wider than the
+    // parent, so a cut text stays cut.
     wrapper: {
-      alignSelf: "flex-start",
+      alignItems: "flex-start",
+      maxWidth: "100%",
       position: "relative",
     },
+    // A text cut to one line is its whole line wide at min-content: capped,
+    // the anchor stops at the wrapper and the text cuts.
+    anchor: { maxWidth: "100%" },
     tooltip: {
       position: "absolute",
       backgroundColor: theme.colors.inverseSurface,

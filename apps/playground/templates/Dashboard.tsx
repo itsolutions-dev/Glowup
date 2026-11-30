@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import {
   Avatar,
   Badge,
@@ -10,16 +10,12 @@ import {
   HStack,
   IconButton,
   LinearProgress,
-  NavigationBar,
+  NavBar,
   NavigationRail,
   Stat,
   StatusBadge,
   Table,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  TopAppBar,
+  AppBar,
   Typography,
   VStack,
   useTheme,
@@ -78,6 +74,13 @@ const ORDERS = [
   },
 ];
 
+const ORDER_COLUMNS = [
+  { id: "id", label: "Order", width: 80 },
+  { id: "customer", label: "Customer", width: 160 },
+  { id: "total", label: "Total", width: 100 },
+  { id: "status", label: "Status", width: 130 },
+];
+
 const STATUS_TYPE = {
   Paid: "success",
   Pending: "warning",
@@ -100,7 +103,7 @@ export default function Dashboard() {
   return (
     <Box
       radius="extraLarge"
-      bg="surface"
+      background="surface"
       borderWidth={1}
       borderColor="outlineVariant"
       style={{ overflow: "hidden" }}
@@ -117,7 +120,7 @@ export default function Dashboard() {
         )}
 
         <View style={{ flex: 1, minWidth: 0 }}>
-          <TopAppBar
+          <AppBar
             safeArea={false}
             title="Overview"
             subtitle="Acme Store"
@@ -143,7 +146,7 @@ export default function Dashboard() {
             }
           />
 
-          <VStack spacing="l" p="l">
+          <VStack spacing="l" padding={24}>
             {/* The one dominant element: a greeting and the period switch. */}
             <HStack justify="space-between" align="center" wrap spacing="m">
               <VStack spacing="xs">
@@ -203,7 +206,7 @@ export default function Dashboard() {
                 icon="cash-refund"
                 trend="down"
                 delta="8%"
-                invertTrendColors
+                trendColor="success"
               />
             </HStack>
 
@@ -245,42 +248,28 @@ export default function Dashboard() {
                     Recent orders
                   </Typography>
                   <Button
-                    mode="text"
+                    variant="text"
                     iconName="arrow-right"
-                    iconPosition="right"
+                    iconPosition="end"
                   >
                     View all
                   </Button>
                 </HStack>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableHeaderCell width={80}>Order</TableHeaderCell>
-                        <TableHeaderCell width={160}>Customer</TableHeaderCell>
-                        <TableHeaderCell width={100}>Total</TableHeaderCell>
-                        <TableHeaderCell width={130}>Status</TableHeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    {ORDERS.map((order) => (
-                      <TableRow key={order.id}>
-                        <TableCell width={80}>{order.id}</TableCell>
-                        <TableCell width={160}>{order.customer}</TableCell>
-                        <TableCell width={100}>{order.total}</TableCell>
-                        <TableCell width={130}>
-                          <StatusBadge
-                            label={order.status}
-                            type={
-                              STATUS_TYPE[
-                                order.status as keyof typeof STATUS_TYPE
-                              ]
-                            }
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </Table>
-                </ScrollView>
+                <Table
+                  hover
+                  columns={ORDER_COLUMNS}
+                  data={ORDERS.map((order) => ({
+                    ...order,
+                    status: (
+                      <StatusBadge
+                        label={order.status}
+                        type={
+                          STATUS_TYPE[order.status as keyof typeof STATUS_TYPE]
+                        }
+                      />
+                    ),
+                  }))}
+                />
               </VStack>
             </HStack>
           </VStack>
@@ -288,10 +277,10 @@ export default function Dashboard() {
           {!isWide && (
             <>
               <Divider />
-              <NavigationBar
+              <NavBar
                 items={[...NAV]}
                 activeId={section}
-                onItemPress={setSection}
+                onClick={setSection}
               />
             </>
           )}

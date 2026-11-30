@@ -223,9 +223,9 @@ const RadioSection = () => {
           {radio.state === "off" && radio.canEnable ? (
             <Button
               iconName="bluetooth"
-              mode="outlined"
+              variant="outlined"
               loading={busy}
-              onPress={() => run(radio.enable)}
+              onClick={() => run(radio.enable)}
             >
               Turn on
             </Button>
@@ -261,8 +261,8 @@ const ScanSection = ({
         {scan.isScanning ? (
           <Button
             iconName="stop"
-            mode="outlined"
-            onPress={() => run(scan.stop)}
+            variant="outlined"
+            onClick={() => run(scan.stop)}
           >
             Stop
           </Button>
@@ -270,14 +270,14 @@ const ScanSection = ({
           <>
             <Button
               iconName="bluetooth-audio"
-              onPress={() => run(() => scan.start())}
+              onClick={() => run(() => scan.start())}
             >
               Scan all
             </Button>
             <Button
               iconName="heart-pulse"
-              mode="outlined"
-              onPress={() => run(() => scan.start({ services: ["180D"] }))}
+              variant="outlined"
+              onClick={() => run(() => scan.start({ services: ["180D"] }))}
             >
               Heart rate only
             </Button>
@@ -297,16 +297,15 @@ const ScanSection = ({
           {scan.devices.map((device) => (
             <ListItem
               key={device.id}
-              onPress={() => onSelect(device.id)}
-              secondary={`${device.id} · ${device.rssi} dBm`}
-              trailing={
+              onClick={() => onSelect(device.id)}
+              secondaryText={`${device.id} · ${device.rssi} dBm`}
+              action={
                 device.id === selected ? (
                   <StatusBadge label="Selected" type="success" />
                 ) : undefined
               }
-            >
-              {device.name ?? "Unnamed device"}
-            </ListItem>
+              primaryText={device.name ?? "Unnamed device"}
+            />
           ))}
         </ListSection>
       )}
@@ -342,9 +341,9 @@ const DeviceSection = ({ id }: { id: string }) => {
         {device.isConnected ? (
           <Button
             iconName="link-off"
-            mode="outlined"
+            variant="outlined"
             loading={busy}
-            onPress={() => run(device.disconnect)}
+            onClick={() => run(device.disconnect)}
           >
             Disconnect
           </Button>
@@ -352,7 +351,7 @@ const DeviceSection = ({ id }: { id: string }) => {
           <Button
             iconName="link"
             loading={busy || device.status === "connecting"}
-            onPress={() => run(() => device.connect())}
+            onClick={() => run(() => device.connect())}
           >
             Connect
           </Button>
@@ -372,8 +371,8 @@ const DeviceSection = ({ id }: { id: string }) => {
             {has(battery) ? (
               <Button
                 iconName="battery-outline"
-                mode="outlined"
-                onPress={() =>
+                variant="outlined"
+                onClick={() =>
                   run(async () => setLevel(await readBatteryLevel(device)))
                 }
               >
@@ -383,8 +382,8 @@ const DeviceSection = ({ id }: { id: string }) => {
             {has(deviceInformation) ? (
               <Button
                 iconName="information-outline"
-                mode="outlined"
-                onPress={() =>
+                variant="outlined"
+                onClick={() =>
                   run(async () => setInfo(await readDeviceInformation(device)))
                 }
               >
@@ -452,8 +451,8 @@ const SerialLine = ({ id }: { id: string }) => {
       <HStack spacing="m" align="center" wrap>
         <Button
           iconName="send"
-          mode="outlined"
-          onPress={() =>
+          variant="outlined"
+          onClick={() =>
             run(() =>
               device.write(nordicUart, nordicUartRx, encodeUtf8("PING\n")),
             )

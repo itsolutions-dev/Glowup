@@ -10,7 +10,8 @@ import { Banner, Typography, Card, Chip } from "@its/glowup-ui";
 // needs a parent with a real width — it is not an overlay and never portals.
 const frame: ViewStyle = {
   flexDirection: "column",
-  width: 420,
+  width: "100%",
+  maxWidth: 420,
 };
 
 const stack: ViewStyle = { ...frame, gap: 16 };
@@ -98,12 +99,17 @@ export const AboveContent = () => (
       <Typography variant="titleMedium">Component health</Typography>
       <View style={{ height: 8 }} />
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-        <Chip label="32 passing" size="small" mode="tonal" onPress={() => {}} />
+        <Chip
+          label="32 passing"
+          size="small"
+          variant="tonal"
+          onClick={() => {}}
+        />
         <Chip
           label="2 failing"
           size="small"
-          mode="outlined"
-          onPress={() => {}}
+          variant="outlined"
+          onClick={() => {}}
         />
       </View>
     </Card>

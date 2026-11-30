@@ -1,13 +1,15 @@
 import React, { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { getGlowStyles, useTheme, Theme } from "../providers/ThemeProvider";
+import { getFocusRing, useTheme, Theme } from "../providers/ThemeProvider";
 import Badge from "./Badge";
 import Icon from "./Icon";
 import Typography from "./Typography";
-import type { NavigationBarItem } from "./NavigationBar";
+import type { NavBarItem } from "./NavBar";
 import type { PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
+import { a11yState } from "./internal/a11yState";
+import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
 // M3 navigation rail: 80dp container, 56x32 active indicator, 56dp per item.
 const RAIL_WIDTH = 80;
@@ -15,11 +17,15 @@ const INDICATOR_WIDTH = 56;
 const INDICATOR_HEIGHT = 32;
 
 export interface NavigationRailProps {
-  /** Destinations, same shape as `NavigationBar`'s. Three to seven per M3. */
-  items: NavigationBarItem[];
+  /** Destinations, same shape as `NavBar`'s. Three to seven per M3. */
+  items: NavBarItem[];
   /** `id` of the current destination. */
   activeId: string;
-  onItemPress: (id: string) => void;
+  /**
+   * Called with the `id` of the pressed destination. Optional when every
+   * item has an `href` under a `LinkProvider`.
+   */
+  onItemPress?: (id: string) => void;
   /**
    * `"always"` labels every destination, `"selected"` only the active one,
    * `"none"` none (the label is still the accessible name). Defaults to `"always"`.
@@ -37,7 +43,7 @@ export interface NavigationRailProps {
 
 /**
  * The Material 3 navigation rail: the side-mounted counterpart of
- * `NavigationBar` for medium and expanded windows. Presentational only — it
+ * `NavBar` for medium and expanded windows. Presentational only — it
  * reports presses, and the app's router decides what they mean.
  */
 const NavigationRail = ({
@@ -53,12 +59,17 @@ const NavigationRail = ({
 }: NavigationRailProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const navigate = useNavigateHandler();
+  // Links (an item with `href`) make it a navigation landmark: a tab list
+  // holds tabs only.
+  const links = items.some((item) => item.href);
 
   return (
     <View
       style={[styles.container, style]}
-      accessibilityRole="tablist"
-      aria-orientation="vertical"
+      role={links ? "navigation" : undefined}
+      accessibilityRole={links ? undefined : "tablist"}
+      aria-orientation={links ? undefined : "vertical"}
       testID={testID}
     >
       {header != null && <View style={styles.header}>{header}</View>}
@@ -73,15 +84,23 @@ const NavigationRail = ({
           const icon = activeGlyph(item.icon, active);
           const showLabel =
             showLabels === "always" || (showLabels === "selected" && active);
+          const role = item.href ? "link" : links ? "button" : "tab";
 
           return (
             <Pressable
               key={item.id}
-              onPress={() => onItemPress(item.id)}
+              {...linkPressProps(
+                item.href,
+                onItemPress && (() => onItemPress(item.id)),
+                navigate,
+              )}
               disabled={item.disabled}
-              accessibilityRole="tab"
+              accessibilityRole={role}
               accessibilityLabel={item.label}
-              accessibilityState={{ selected: active, disabled: item.disabled }}
+              {...a11yState(role, {
+                selected: active,
+                disabled: item.disabled,
+              })}
               style={[styles.item, item.disabled && styles.disabled]}
             >
               {({ hovered, pressed, focused }: PressableState) => (
@@ -181,7 +200,7 @@ const makeStyles = (theme: Theme) =>
         },
       }),
     },
-    focused: getGlowStyles(theme, true),
+    focused: getFocusRing(theme),
     disabled: { opacity: 0.38 },
     badge: {
       position: "absolute",

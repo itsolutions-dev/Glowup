@@ -3,7 +3,7 @@ import {
   useTheme,
   Theme,
   getStateColor,
-  getGlowStyles,
+  getFocusRing,
 } from "../providers/ThemeProvider";
 
 import {
@@ -18,66 +18,66 @@ import {
 import Icons from "./Glyph";
 import CircularProgress from "./Progress/CircularProgress";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
-import { getSuccessRoles } from "../providers/successRoles";
 import { useStateLayer } from "./TouchableRipple";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
+import { useDensity, type Density } from "../providers/Density";
+import Badge from "./Badge";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
+import {
+  useFormDisabled,
+  useFormSubmit,
+  useFormSubmitting,
+  useRegisterSubmitButton,
+} from "./Form";
+import { a11yState } from "./internal/a11yState";
+import { warnOnce } from "./internal/devWarning";
 
-export type ButtonMode = "filled" | "tonal" | "outlined" | "text";
-export type ButtonTone = "primary" | "error" | "success";
+export type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
+export type ButtonColor = ColorRole;
 
-/** The colours a button resolves to for a mode and a tone. */
+/** The colours a button resolves to for a variant and a colour. */
 export interface ButtonColors {
   /** Surface fill; `"transparent"` for outlined and text. */
   bg: string;
   /** Label and icon colour. */
   on: string;
-  /** Outline colour, outlined mode only. */
+  /** Outline colour, outlined variant only. */
   border?: string;
-  /** What a state layer is drawn over: `bg`, or `surface` for the transparent modes. */
+  /** What a state layer is drawn over: `bg`, or `surface` for the transparent variants. */
   underlay: string;
 }
 
 /**
- * Resolves a mode and a tone to colours, exactly as `Button` paints them.
+ * Resolves a variant and a colour to colours, exactly as `Button` paints them.
  * Exported for components built on `Button` that draw inside its surface.
  */
 export const getButtonColors = (
   theme: Theme,
-  mode: ButtonMode,
-  tone: ButtonTone,
+  variant: ButtonVariant,
+  color: ButtonColor,
 ): ButtonColors => {
-  const success = tone === "success" ? getSuccessRoles(theme.isDark) : null;
-  const isError = tone === "error";
-  const accent = success
-    ? success.success
-    : isError
-      ? theme.colors.error
-      : theme.colors.primary;
-  const onAccent = success
-    ? success.onSuccess
-    : isError
-      ? theme.colors.onError
-      : theme.colors.onPrimary;
-  const container = success
-    ? success.successContainer
-    : isError
-      ? theme.colors.errorContainer
-      : theme.colors.secondaryContainer;
-  const onContainer = success
-    ? success.onSuccessContainer
-    : isError
-      ? theme.colors.onErrorContainer
-      : theme.colors.onSecondaryContainer;
+  const { colors } = theme;
+  const role = colorRoleTokens(theme, color);
+  // The primary tonal button sits on the secondary container, as in M3.
+  const [accent, onAccent, container, onContainer] =
+    color === "primary"
+      ? [
+          colors.primary,
+          colors.onPrimary,
+          colors.secondaryContainer,
+          colors.onSecondaryContainer,
+        ]
+      : [role.main, role.onMain, role.container, role.onContainer];
 
   const surface = theme.colors.surface;
-  switch (mode) {
+  switch (variant) {
     case "tonal":
       return { bg: container, on: onContainer, underlay: container };
     case "outlined":
       return {
         bg: "transparent",
         on: accent,
-        border: tone === "primary" ? theme.colors.outline : accent,
+        border: color === "primary" ? theme.colors.outline : accent,
         underlay: surface,
       };
     case "text":
@@ -89,15 +89,16 @@ export const getButtonColors = (
 };
 
 export interface ButtonProps {
-  onPress?: () => void;
+  onClick?: () => void;
   iconName?: MaterialCommunityIconsGlyphs;
   size?: number;
-  mode?: ButtonMode;
+  variant?: ButtonVariant;
   /**
    * Colour role. `error` is the destructive treatment (delete, discard);
-   * `success` is confirmation feedback, from a fixed green kept off the seed.
+   * `success`, `warning`, `info` and `neutral` come from fixed hues kept off
+   * the seed.
    */
-  tone?: ButtonTone;
+  color?: ButtonColor;
   style?: object;
   iconStyle?: object;
   disabled?: boolean;
@@ -114,10 +115,27 @@ export interface ButtonProps {
   underlay?: React.ReactNode;
   /** Applied to the label text, after the theme's type style. */
   labelStyle?: StyleProp<TextStyle>;
+  /**
+   * Control height. `"dense"` is for desktop forms and tables: about 36 px
+   * instead of 48.
+   */
+  density?: Density;
+  /**
+   * A count shown after the label (a `Badge`): active filters, unread items.
+   * Hidden at 0 or when left out.
+   */
+  badge?: number;
   /** Stretch to fill the parent width. */
   fullWidth?: boolean;
   /** Icon side relative to the label. */
-  iconPosition?: "left" | "right";
+  iconPosition?: "start" | "end";
+  /**
+   * `"submit"` submits the enclosing `Form` when pressed, after `onClick`, on
+   * every platform. While the form submits (an async `onSubmit` or validator
+   * is running) it shows `loading`, and it is `disabled` with the form. A
+   * button outside a `Form` ignores it. Defaults to `"button"`.
+   */
+  type?: "button" | "submit";
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -132,11 +150,11 @@ export interface ButtonProps {
 const noop = () => {};
 
 const Button = ({
-  onPress,
+  onClick,
   iconName,
   size,
-  mode = "filled",
-  tone = "primary",
+  variant = "filled",
+  color = "primary",
   disabled = false,
   style = {},
   iconStyle = {},
@@ -145,7 +163,10 @@ const Button = ({
   underlay,
   labelStyle,
   fullWidth = false,
-  iconPosition = "left",
+  density,
+  badge,
+  iconPosition = "start",
+  type = "button",
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -153,6 +174,16 @@ const Button = ({
   children,
 }: ButtonProps) => {
   const { theme } = useTheme();
+  const formSubmit = useFormSubmit();
+  const submit = type === "submit" ? formSubmit : undefined;
+  // A submit button follows its Form: spinning and unresponsive while a
+  // submission runs, disabled with the form.
+  const submitting = useFormSubmitting();
+  const formDisabled = useFormDisabled();
+  const isLoading = loading || (type === "submit" && submitting);
+  const isDisabled = disabled || (type === "submit" && formDisabled);
+  useRegisterSubmitButton(type === "submit", disabled);
+  const dense = useDensity(density) === "dense";
   const emitFeedback = useInteractionFeedback(feedback);
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -161,10 +192,20 @@ const Button = ({
     on,
     border,
     underlay: stateBase,
-  } = useMemo(() => getButtonColors(theme, mode, tone), [theme, mode, tone]);
+  } = useMemo(
+    () => getButtonColors(theme, variant, color),
+    [theme, variant, color],
+  );
   const stateLayer = useStateLayer(stateBase, on);
 
-  const isInteractive = !disabled && !loading && !busy;
+  const isInteractive = !isDisabled && !isLoading && !busy;
+
+  // Icons are never read, so an icon-only button has no name of its own.
+  if (!accessibilityLabel && children == null && iconName) {
+    warnOnce(
+      'An icon-only Button needs accessibilityLabel: screen readers read only "Button".',
+    );
+  }
 
   return (
     <Pressable
@@ -174,47 +215,52 @@ const Button = ({
       }
       accessibilityHint={accessibilityHint}
       accessibilityRole="button"
-      accessibilityState={{ disabled, busy: loading || busy }}
-      // react-native-web does not map accessibilityState.busy to the DOM.
-      aria-busy={loading || busy}
+      {...a11yState(
+        "button",
+        { disabled: isDisabled, busy: isLoading || busy },
+        badge ? { text: String(badge) } : undefined,
+      )}
       testID={testID}
       // A no-op rather than undefined while busy: the Pressable stays enabled,
       // and an undefined handler leaves the press free to be answered by
       // whatever is listening further up.
       onPress={
         isInteractive
-          ? onPress &&
+          ? (onClick || submit) &&
             (() => {
               emitFeedback("press");
-              onPress();
+              onClick?.();
+              submit?.();
             })
           : noop
       }
       // A busy button stays focusable — `disabled` would drop it from the tab
       // order and announce it as unavailable, when it is working — so it only
       // stops answering presses.
-      disabled={disabled || loading}
+      disabled={isDisabled || isLoading}
       style={({ hovered, pressed }: PressableState) => {
         const currentBg =
           isInteractive && (pressed || hovered)
             ? stateLayer({ pressed, hovered })
             : bg;
 
-        const glow =
+        // Feedback never changes the box: the border is the same idle and
+        // hovered, and the ring is a shadow.
+        const ring =
           (hovered || pressed) && isInteractive
-            ? getGlowStyles(theme, true)
-            : {
-                borderWidth: mode === "outlined" ? 1 : 0,
-                borderColor: border || "transparent",
-              };
+            ? getFocusRing(theme)
+            : undefined;
 
         return [
           styles.buttonContainer,
           {
             backgroundColor: currentBg,
-            ...glow,
-            opacity: disabled ? 0.38 : 1,
+            borderWidth: variant === "outlined" ? 1 : 0,
+            borderColor: border || "transparent",
+            ...ring,
+            opacity: isDisabled ? 0.38 : 1,
           },
+          dense && styles.dense,
           fullWidth && styles.fullWidth,
           underlay != null && styles.clipped,
           style,
@@ -230,12 +276,12 @@ const Button = ({
         </View>
       )}
       <View style={styles.itemsContainer}>
-        {loading ? (
+        {isLoading ? (
           // We use a smaller size to fit inside the button height
           <CircularProgress size={20} strokeWidth={2.5} color={on} />
         ) : (
           <>
-            {!!iconName && iconPosition === "left" && (
+            {!!iconName && iconPosition === "start" && (
               <Icons
                 name={iconName}
                 size={size || theme.shape.medium}
@@ -247,7 +293,12 @@ const Button = ({
                 {children}
               </Text>
             )}
-            {!!iconName && iconPosition === "right" && (
+            {!!badge && badge > 0 && (
+              <View style={styles.badgeSlot}>
+                <Badge count={badge} />
+              </View>
+            )}
+            {!!iconName && iconPosition === "end" && (
               <Icons
                 name={iconName}
                 size={size || theme.shape.medium}
@@ -292,6 +343,16 @@ const makeStyles = (theme: Theme) =>
     },
     clipped: {
       overflow: "hidden",
+    },
+    // The badge is absolutely placed, so it needs a box of its own to sit in.
+    badgeSlot: {
+      minWidth: 16,
+      height: 16,
+      marginLeft: theme.spacing.s,
+    },
+    dense: {
+      paddingVertical: 10,
+      paddingHorizontal: theme.spacing.m,
     },
     fullWidth: {
       alignSelf: "stretch",

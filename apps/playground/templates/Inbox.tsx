@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { View } from "react-native";
 import {
+  AlertDialog,
   Avatar,
   Badge,
   Box,
   Button,
   ChipGroup,
-  ConfirmDialog,
   Divider,
   EmptyState,
   HStack,
@@ -123,10 +123,10 @@ export default function Inbox() {
 
   const list = (
     <VStack spacing="m" style={{ flex: 1 }}>
-      <VStack spacing="s" px="m" pt="m">
+      <VStack spacing="s" style={{ paddingHorizontal: 16, paddingTop: 16 }}>
         <SearchBar
           value={query}
-          onChangeText={setQuery}
+          onChange={setQuery}
           placeholder="Search mail"
         />
         <ChipGroup
@@ -134,7 +134,7 @@ export default function Inbox() {
           accessibilityLabel="Filter"
           options={[...FILTERS]}
           value={filter}
-          onValueChange={setFilter}
+          onChange={setFilter}
         />
       </VStack>
       {visible.length === 0 ? (
@@ -155,10 +155,10 @@ export default function Inbox() {
           {visible.map((message) => (
             <ListItem
               key={message.id}
-              onPress={() => open(message.id)}
-              leading={<Avatar name={message.from} size={40} />}
-              secondary={`${message.subject} — ${message.preview}`}
-              trailing={
+              onClick={() => open(message.id)}
+              icon={<Avatar name={message.from} size={40} />}
+              secondaryText={`${message.subject} — ${message.preview}`}
+              action={
                 <HStack spacing="s" align="center">
                   {message.unread && <Badge size="small" />}
                   <Typography
@@ -174,10 +174,11 @@ export default function Inbox() {
                   ? { backgroundColor: theme.colors.primaryContainer }
                   : undefined
               }
-              itemTextStyle={message.unread ? { fontWeight: "700" } : undefined}
-            >
-              {message.from}
-            </ListItem>
+              primaryTextStyle={
+                message.unread ? { fontWeight: "700" } : undefined
+              }
+              primaryText={message.from}
+            />
           ))}
         </View>
       )}
@@ -185,13 +186,13 @@ export default function Inbox() {
   );
 
   const detail = selected ? (
-    <VStack spacing="l" p="l" style={{ flex: 1 }}>
+    <VStack spacing="l" padding={24} style={{ flex: 1 }}>
       <HStack justify="space-between" align="center">
         {!isWide ? (
           <IconButton
             icon="arrow-left"
             accessibilityLabel="Back to inbox"
-            onPress={() => setReading(false)}
+            onClick={() => setReading(false)}
           />
         ) : (
           <View />
@@ -201,13 +202,13 @@ export default function Inbox() {
             icon={selected.starred ? "star" : "star-outline"}
             selected={selected.starred}
             accessibilityLabel="Star"
-            onPress={() => toggleStar(selected.id)}
+            onClick={() => toggleStar(selected.id)}
           />
           <IconButton icon="archive-outline" accessibilityLabel="Archive" />
           <IconButton
             icon="delete-outline"
             accessibilityLabel="Delete"
-            onPress={() => setConfirmDelete(true)}
+            onClick={() => setConfirmDelete(true)}
           />
         </HStack>
       </HStack>
@@ -221,7 +222,7 @@ export default function Inbox() {
 
       <HStack spacing="m" align="center">
         <Avatar name={selected.from} size={40} />
-        <VStack flex={1}>
+        <VStack style={{ flex: 1 }}>
           <Typography
             variant="titleSmall"
             style={{ color: theme.colors.onSurface }}
@@ -246,7 +247,7 @@ export default function Inbox() {
 
       <HStack spacing="s" wrap>
         <Button iconName="reply">Reply</Button>
-        <Button mode="outlined" iconName="share-outline">
+        <Button variant="outlined" iconName="share-outline">
           Forward
         </Button>
       </HStack>
@@ -262,7 +263,7 @@ export default function Inbox() {
   return (
     <Box
       radius="extraLarge"
-      bg="surface"
+      background="surface"
       borderWidth={1}
       borderColor="outlineVariant"
       style={{ overflow: "hidden", minHeight: 480 }}
@@ -280,12 +281,15 @@ export default function Inbox() {
         list
       )}
 
-      <ConfirmDialog
+      <AlertDialog
         visible={confirmDelete}
         title="Delete this message?"
         message="It will be moved to the bin and removed after 30 days."
-        confirmText="Delete"
-        onConfirm={remove}
+        actionText="Delete"
+        cancelText="Cancel"
+        disableBackdropClick={false}
+        disableEscapeKeyDown={false}
+        onAction={remove}
         onCancel={() => setConfirmDelete(false)}
       />
     </Box>

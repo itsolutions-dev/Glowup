@@ -4,7 +4,7 @@
 import React from "react";
 import { View, type ViewStyle } from "react-native";
 import type { Variant } from "../types";
-import { DataGrid } from "@its/glowup-ui";
+import { DataGrid, StatusBadge, Typography } from "@its/glowup-ui";
 
 const columns = [
   { id: "invoice", label: "Invoice", width: 120 },
@@ -51,7 +51,11 @@ const rows = [
   },
 ];
 
-const frame: ViewStyle = { width: 560, height: 320, flexDirection: "row" };
+// The grid fills its container but does not stretch its columns, so each frame
+// is exactly as wide as the columns sum (+2 for the border). With no height
+// the grid is as tall as its rows.
+const frame: ViewStyle = { width: 532, flexDirection: "row" };
+const crmFrame: ViewStyle = { width: 422, flexDirection: "row" };
 
 export const Sorted = () => (
   <View style={frame}>
@@ -87,6 +91,126 @@ export const Empty = () => (
   </View>
 );
 
+const crmColumns = [
+  { id: "client", label: "Client", width: 170 },
+  {
+    id: "status",
+    label: "Status",
+    width: 130,
+    renderCell: (value: string) => (
+      <StatusBadge
+        label={value}
+        type={value === "Overdue" ? "error" : "success"}
+      />
+    ),
+  },
+  { id: "total", label: "Total", width: 120, align: "right" as const },
+];
+
+const crmRows = [
+  { id: 1, client: "Acme Inc.", status: "Paid", total: "€1,240.50" },
+  { id: 2, client: "Northwind Ltd", status: "Overdue", total: "€380.00" },
+  { id: 3, client: "Removed client", status: "Paid", total: "€72.90" },
+];
+
+export const CellsAndAlignment = () => (
+  <View style={crmFrame}>
+    <DataGrid
+      data={crmRows}
+      columns={crmColumns}
+      rowStyle={(row: { id: number }) =>
+        row.id === 3 ? { opacity: 0.45 } : undefined
+      }
+    />
+  </View>
+);
+
+export const EmptyState = () => (
+  <View style={crmFrame}>
+    <DataGrid
+      data={[]}
+      columns={crmColumns}
+      emptyState={
+        <Typography variant="bodyMedium">
+          No invoices yet. Create the first one from the button above.
+        </Typography>
+      }
+    />
+  </View>
+);
+
+export const TitleAndPaging = () => (
+  <View style={frame}>
+    <DataGrid
+      data={rows}
+      columns={columns}
+      tableTitle="Invoices"
+      rowsPerPage={3}
+      height={316}
+    />
+  </View>
+);
+
+export const HoverSelectedAndClick = () => (
+  <View style={frame}>
+    <DataGrid
+      data={rows}
+      columns={columns}
+      hover
+      selected={1}
+      onClick={() => {}}
+    />
+  </View>
+);
+
+const matrixColumns = [
+  { id: "key", label: "Key", width: "40%" as const, minWidth: 160 },
+  { id: "admin", label: "Admin", minWidth: 72 },
+  { id: "operator", label: "Operator", minWidth: 72 },
+];
+
+const matrixSections = [
+  {
+    key: "customers",
+    title: "Customers",
+    trailing: "2 keys",
+    data: [
+      { id: "c1", key: "customers.read", admin: "✓", operator: "✓" },
+      { id: "c2", key: "customers.write", admin: "✓", operator: "" },
+    ],
+  },
+  {
+    key: "users",
+    title: "Users",
+    trailing: "1 key",
+    data: [{ id: "u1", key: "users.add", admin: "✓", operator: "" }],
+  },
+];
+
+export const SectionsAndPercentWidths = () => (
+  <View style={{ width: 480, flexDirection: "row" }}>
+    <DataGrid sections={matrixSections} columns={matrixColumns} />
+  </View>
+);
+
+export const RowActions = () => (
+  <View style={{ width: 532, flexDirection: "row" }}>
+    <DataGrid
+      data={rows.slice(0, 3)}
+      columns={columns.slice(0, 3)}
+      rowActions={(row: { id: number }) => [
+        { icon: "pencil-outline", label: "Edit", onPress: () => {} },
+        {
+          icon: "delete-outline",
+          label: "Delete",
+          onPress: () => {},
+          disabled: row.id === 1,
+        },
+      ]}
+    />
+  </View>
+);
+
 export const variants: Variant[] = [
   {
     name: "Sorted",
@@ -107,5 +231,35 @@ export const variants: Variant[] = [
     name: "Empty",
     title: "Empty",
     render: Empty,
+  },
+  {
+    name: "CellsAndAlignment",
+    title: "Cells and alignment",
+    render: CellsAndAlignment,
+  },
+  {
+    name: "EmptyState",
+    title: "Empty state",
+    render: EmptyState,
+  },
+  {
+    name: "TitleAndPaging",
+    title: "Title and paging",
+    render: TitleAndPaging,
+  },
+  {
+    name: "HoverSelectedAndClick",
+    title: "Hover selected and click",
+    render: HoverSelectedAndClick,
+  },
+  {
+    name: "SectionsAndPercentWidths",
+    title: "Sections and percent widths",
+    render: SectionsAndPercentWidths,
+  },
+  {
+    name: "RowActions",
+    title: "Row actions",
+    render: RowActions,
   },
 ];

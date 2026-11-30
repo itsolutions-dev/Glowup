@@ -16,24 +16,29 @@ import {
 export const PushesApart = () => (
   <HStack
     align="center"
-    p="m"
-    bg="surfaceContainerLow"
+    padding={16}
+    background="surfaceContainerLow"
     radius="medium"
     width={420}
   >
     <Typography variant="titleMedium">Invoices</Typography>
     <Spacer />
-    <Button mode="tonal" onPress={() => {}}>
+    <Button variant="tonal" onClick={() => {}}>
       Export
     </Button>
   </HStack>
 );
 
 export const FixedSize = () => (
-  <VStack p="m" bg="surfaceContainerLow" radius="medium" width={420}>
+  <VStack
+    padding={16}
+    background="surfaceContainerLow"
+    radius="medium"
+    width={420}
+  >
     <Typography variant="bodyMedium">size=&quot;xs&quot; below</Typography>
     <Spacer size="xs" />
-    <Box bg="primaryContainer" p="xs" radius="small" />
+    <Box background="primaryContainer" padding={4} radius="small" />
     <Spacer size="l" />
     <Typography variant="bodyMedium">size=&quot;l&quot; above</Typography>
   </VStack>
@@ -41,15 +46,32 @@ export const FixedSize = () => (
 
 export const HorizontalAxis = () => (
   <HStack
+    spacing={0}
     align="center"
-    p="m"
-    bg="surfaceContainerLow"
+    padding={16}
+    background="surfaceContainerLow"
     radius="medium"
     width={420}
   >
     <Typography variant="bodyMedium">Left</Typography>
     <Spacer size="xl" axis="horizontal" />
     <Typography variant="bodyMedium">32px later</Typography>
+  </HStack>
+);
+
+/** `size` is a spacing token or a number of px. `spacing={0}` on the row so the gap is the Spacer alone. */
+export const PixelSize = () => (
+  <HStack
+    spacing={0}
+    align="center"
+    padding={16}
+    background="surfaceContainerLow"
+    radius="medium"
+    width={420}
+  >
+    <Typography variant="bodyMedium">Left</Typography>
+    <Spacer size={60} axis="horizontal" />
+    <Typography variant="bodyMedium">60px later</Typography>
   </HStack>
 );
 
@@ -70,5 +92,12 @@ export const variants: Variant[] = [
     name: "HorizontalAxis",
     title: "Horizontal axis",
     render: HorizontalAxis,
+  },
+  {
+    name: "PixelSize",
+    title: "Pixel size",
+    description:
+      "`size` is a spacing token or a number of px. `spacing={0}` on the row so the gap is the Spacer alone.",
+    render: PixelSize,
   },
 ];

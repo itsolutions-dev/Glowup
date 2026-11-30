@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import {
+  Button,
   Grid,
   Icon,
   Typography,
@@ -21,7 +22,7 @@ const THUMBNAIL_HEIGHT = 240;
 const NAVIGATION = `import { createDrawerNavigator } from "@react-navigation/drawer";
 import { AppBar, useTheme } from "@its/glowup-ui";
 
-const Drawer = createDrawerNavigator();
+const Nav = createDrawerNavigator();
 
 export const AppNavigator = ({ routes }) => {
   const { theme } = useTheme();
@@ -29,7 +30,7 @@ export const AppNavigator = ({ routes }) => {
   const isPinned = width >= 840;
 
   return (
-    <Drawer.Navigator
+    <Nav.Navigator
       screenOptions={{
         // AppBar renders the navigator's header: it reads navigation, route
         // and options straight from the header contract.
@@ -40,9 +41,9 @@ export const AppNavigator = ({ routes }) => {
       }}
     >
       {routes.map((route) => (
-        <Drawer.Screen key={route.name} {...route} />
+        <Nav.Screen key={route.name} {...route} />
       ))}
-    </Drawer.Navigator>
+    </Nav.Navigator>
   );
 };`;
 
@@ -58,7 +59,17 @@ export default function Templates() {
       title="Templates"
       description="Whole screens built only from Glowup components and theme tokens. Each one is a single file you can read, copy and paste: open a template to see it live beside the JSX that builds it."
     >
-      <Grid minChildWidth={300} spacing="l">
+      {/* `Button` listens to `onClick`, which a `Link asChild` never sets. */}
+      <Button
+        variant="tonal"
+        iconName="view-grid-plus-outline"
+        style={{ alignSelf: "flex-start" }}
+        onClick={() => router.push("/templates/editor" as never)}
+      >
+        New layout
+      </Button>
+
+      <Grid container autoSize={{ xs: 12, sm: 6, lg: 3 }} spacing="l">
         {TEMPLATES.map((template) => (
           <TemplateCard key={template.slug} template={template} />
         ))}

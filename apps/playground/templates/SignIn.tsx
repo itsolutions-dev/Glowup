@@ -46,19 +46,19 @@ export default function SignIn() {
 
   return (
     <Box
-      row
+      variant="flex"
       wrap
       radius="extraLarge"
-      bg="surface"
+      background="surface"
       borderWidth={1}
       borderColor="outlineVariant"
       style={{ overflow: "hidden" }}
     >
       {/* Brand panel: grows beside the form, wraps above it when narrow. */}
       <Box
-        bg="primaryContainer"
-        p="xl"
-        gap="l"
+        background="primaryContainer"
+        padding={32}
+        gap={24}
         justify="space-between"
         style={{ flexGrow: 1, flexBasis: 280 }}
       >
@@ -105,7 +105,7 @@ export default function SignIn() {
       </Box>
 
       {/* Form panel */}
-      <Box p="xl" gap="l" style={{ flexGrow: 1, flexBasis: 320 }}>
+      <Box padding={32} gap={24} style={{ flexGrow: 1, flexBasis: 320 }}>
         <VStack spacing="xs">
           <Typography
             variant="headlineSmall"
@@ -132,12 +132,12 @@ export default function SignIn() {
 
         <HStack spacing="s" wrap>
           <View style={{ flexGrow: 1 }}>
-            <Button mode="outlined" iconName="google" fullWidth>
+            <Button variant="outlined" iconName="google" fullWidth>
               Google
             </Button>
           </View>
           <View style={{ flexGrow: 1 }}>
-            <Button mode="outlined" iconName="microsoft" fullWidth>
+            <Button variant="outlined" iconName="microsoft" fullWidth>
               Microsoft
             </Button>
           </View>
@@ -149,7 +149,7 @@ export default function SignIn() {
           <Input
             label="Email"
             value={email}
-            onChangeText={setEmail}
+            onChange={setEmail}
             leadingIcon="email-outline"
             placeholder="you@company.com"
             error={emailError}
@@ -158,7 +158,7 @@ export default function SignIn() {
           <Input
             label="Password"
             value={password}
-            onChangeText={setPassword}
+            onChange={setPassword}
             secureTextEntry={!showPassword}
             leadingIcon="lock-outline"
             trailingIcon={showPassword ? "eye-off-outline" : "eye-outline"}
@@ -177,7 +177,7 @@ export default function SignIn() {
           </HStack>
         </VStack>
 
-        <Button mode="filled" iconName="login" fullWidth onPress={signIn}>
+        <Button variant="filled" iconName="login" fullWidth onClick={signIn}>
           Sign in
         </Button>
 

@@ -10,7 +10,7 @@ import {
   ListSection,
   Paper,
   StatusBadge,
-  Toggle,
+  Switch,
   Typography,
   VStack,
   useTheme,
@@ -138,21 +138,6 @@ const Muted = ({ children }: { children: ReactNode }) => {
   );
 };
 
-const Switch = ({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) => (
-  <HStack spacing="s" align="center">
-    <Toggle value={value} onValueChange={onChange} />
-    <Typography variant="bodyMedium">{label}</Typography>
-  </HStack>
-);
-
 const noSubscription = () => () => {};
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -279,8 +264,8 @@ function ScannerContent({ demo }: { demo: ScannerDemo | null }) {
               <ErrorLine text={errorText(scanner.error)} />
               <Button
                 iconName="refresh"
-                mode="outlined"
-                onPress={scanner.retry}
+                variant="outlined"
+                onClick={scanner.retry}
               >
                 Retry
               </Button>
@@ -374,7 +359,7 @@ const TriggerSection = ({
               label: candidate.name,
             }))}
             value={label}
-            onValueChange={pick}
+            onChange={pick}
             required
             accessibilityLabel="The label in front of the imager"
           />
@@ -384,7 +369,7 @@ const TriggerSection = ({
             <Button
               iconName="barcode-scan"
               disabled={!held}
-              onPress={() => void demo.pullTrigger()}
+              onClick={() => void demo.pullTrigger()}
             >
               Pull the trigger
             </Button>
@@ -392,8 +377,8 @@ const TriggerSection = ({
           {softwareTrigger ? (
             <Button
               iconName="gesture-tap-button"
-              mode="outlined"
-              onPress={() =>
+              variant="outlined"
+              onClick={() =>
                 run(async () => {
                   await softwareTrigger(true);
                   await wait(300);
@@ -407,17 +392,17 @@ const TriggerSection = ({
           {demo ? (
             <Button
               iconName="cellphone-arrow-down"
-              mode="outlined"
+              variant="outlined"
               disabled={!held}
-              onPress={() => demo.takeAway()}
+              onClick={() => demo.takeAway()}
             >
               Another app takes it
             </Button>
           ) : null}
           <Button
             iconName="information-outline"
-            mode="text"
-            onPress={() =>
+            variant="text"
+            onClick={() =>
               run(async () => {
                 const found = await getScannerInfo();
                 setInfo(
@@ -503,9 +488,9 @@ const ReadsSection = ({
         <Typography variant="bodyMedium">{`${reads.length} reads`}</Typography>
         <Button
           iconName="broom"
-          mode="outlined"
+          variant="outlined"
           disabled={reads.length === 0}
-          onPress={onClear}
+          onClick={onClear}
         >
           Clear
         </Button>
@@ -517,7 +502,7 @@ const ReadsSection = ({
           {reads.map((read) => (
             <ListItem
               key={read.key}
-              secondary={[
+              secondaryText={[
                 read.type,
                 read.aimId && `AIM ${read.aimId}`,
                 `id ${read.rawType}`,
@@ -526,9 +511,8 @@ const ReadsSection = ({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-            >
-              {read.data}
-            </ListItem>
+              primaryText={read.data}
+            />
           ))}
         </ListSection>
       )}

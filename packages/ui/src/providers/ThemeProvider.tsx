@@ -18,6 +18,8 @@ import {
   type InteractionFeedbackKind,
 } from "./InteractionFeedback";
 import { palettes, type ThemePalette } from "./palettes";
+import { DensityContext, type Density } from "./Density";
+import { applyWebScrollbars } from "./webScrollbars";
 
 /**
  * The design tokens exactly as `theme.json` declares them.
@@ -29,7 +31,26 @@ import { palettes, type ThemePalette } from "./palettes";
  * enable `resolveJsonModule`. The `_ThemeTokensInSync` guard at the bottom of
  * this block fails `tsc` if these types and `theme.json` ever drift apart.
  */
-export interface ThemeColorTokens {
+export interface ThemeStatusTokens {
+  info: string;
+  infoContainer: string;
+  neutral: string;
+  neutralContainer: string;
+  onInfo: string;
+  onInfoContainer: string;
+  onNeutral: string;
+  onNeutralContainer: string;
+  onSuccess: string;
+  onSuccessContainer: string;
+  onWarning: string;
+  onWarningContainer: string;
+  success: string;
+  successContainer: string;
+  warning: string;
+  warningContainer: string;
+}
+
+export interface ThemeColorTokens extends ThemeStatusTokens {
   background: string;
   boxShadow: string;
   error: string;
@@ -85,6 +106,24 @@ export interface ThemeShapeTokens {
   extraLarge: number;
 }
 
+/**
+ * Colours for data, apart from the UI roles: fixed like the status roles (a
+ * brand palette does not change them), each set validated for colour-blind
+ * separation and against the light and the dark surfaces.
+ */
+export interface ThemeChartTokens {
+  /**
+   * One colour per series, in this order and never cycled: the order is what
+   * keeps neighbours apart for colour-blind readers. Past eight series, fold
+   * the rest into "Other" or split the chart.
+   */
+  categorical: string[];
+  /** One hue, light to dark, for a magnitude (a heatmap, a choropleth). */
+  sequential: string[];
+  /** Two poles and a grey middle, for values above and below a reference. */
+  diverging: { negative: string; neutral: string; positive: string };
+}
+
 /** Material 3 type scale roles carried by the theme. */
 export type TypographyVariant =
   | "displayLarge"
@@ -108,6 +147,8 @@ export interface Theme {
   typography: { [key in TypographyVariant]: TextStyle };
   spacing: ThemeSpacingTokens;
   shape: ThemeShapeTokens;
+  /** The chart palette of the current scheme. */
+  charts: ThemeChartTokens;
   isDark: boolean;
 }
 
@@ -126,29 +167,47 @@ type _ThemeTokensInSync = AllTrue<
     Exact<ThemeColorTokens, typeof themeConfig.colors.dark>,
     Exact<ThemeSpacingTokens, typeof themeConfig.spacing>,
     Exact<ThemeShapeTokens, typeof themeConfig.shape>,
+    Exact<ThemeChartTokens, typeof themeConfig.charts.light>,
+    Exact<ThemeChartTokens, typeof themeConfig.charts.dark>,
     Exact<TypographyVariant, keyof typeof themeConfig.typography>,
   ]
 >;
 
+/**
+ * The scheme a `ThemeProvider` is set to: `"light"`, `"dark"`, or `"system"` to
+ * follow the device's setting.
+ */
+export type ThemeMode = "light" | "dark" | "system";
+
 interface ThemeContextType {
   theme: Theme;
+  /** Switches to the scheme opposite the one showing, as an explicit `"light"` or `"dark"`. */
   toggleTheme: () => void;
+  /** The scheme chosen: `"system"` while it follows the device. */
+  mode: ThemeMode;
+  /** Chooses a scheme, `"system"` included. In a controlled provider it only calls `onModeChange`. */
+  setMode: (mode: ThemeMode) => void;
   /** The colour set the theme is currently resolved from. */
   palette: ThemePalette;
   /** Swap the colour set at runtime — every `useTheme()` re-renders. */
   setPalette: (palette: ThemePalette) => void;
 }
 
+// Outside a provider: the theme a provider gives with no OS preference, so a
+// component looks the same with or without one (it used to be dark).
 const ThemeContext = createContext<ThemeContextType>({
   theme: {
-    colors: themeConfig.colors.dark,
+    colors: palettes.baseline.light,
     typography: themeConfig.typography as any,
 
     spacing: themeConfig.spacing,
     shape: themeConfig.shape,
-    isDark: true,
+    charts: themeConfig.charts.light,
+    isDark: false,
   },
   toggleTheme: () => {},
+  mode: "system",
+  setMode: () => {},
   palette: palettes.baseline,
   setPalette: () => {},
 });
@@ -183,8 +242,31 @@ export const ThemeProvider = ({
   children,
   initialPalette = palettes.baseline,
   onInteractionFeedback,
+  density,
+  themeScrollbars = true,
+  initialMode = "system",
+  mode: controlledMode,
+  onModeChange,
 }: {
   children: React.ReactNode;
+  /**
+   * The scheme to start on: `"light"`, `"dark"`, or `"system"` to follow the
+   * device. Read once, on mount: an app that stores the reader's choice passes
+   * it here and starts on it, with no flash of the other scheme. Defaults to
+   * `"system"`.
+   */
+  initialMode?: ThemeMode;
+  /**
+   * Controls the scheme: the provider shows this one, and `toggleTheme` and
+   * `setMode` only call `onModeChange`. Leave it out to let the provider keep
+   * the choice itself (starting from `initialMode`).
+   */
+  mode?: ThemeMode;
+  /**
+   * Called with the scheme chosen through `toggleTheme` or `setMode`, in either
+   * mode: store it to start on it next time.
+   */
+  onModeChange?: (mode: ThemeMode) => void;
   /**
    * The colour set to start on — one of `palettes`, or anything
    * `createPalette` returns. Read once, on mount: call `setPalette` from
@@ -198,6 +280,21 @@ export const ThemeProvider = ({
    * `feedback={false}`. Without it a nested provider inherits the outer one's.
    */
   onInteractionFeedback?: InteractionFeedbackHandler;
+  /**
+   * The default `density` of every control inside (`Input`, `Select`, `Button`,
+   * `DataGrid`); a control's own `density` prop still wins. A nested provider
+   * without one inherits the outer one's. Defaults to `"normal"`.
+   */
+  density?: Density;
+  /**
+   * On the web, draws the browser's own scrollbars from the theme (a thin thumb
+   * in the `outline` colour, no arrows) and sets `color-scheme` to the theme's
+   * mode, so a textarea's or a list's scrollbar is not a light box in a dark
+   * page. One rule on the document, rewritten when the theme changes; a
+   * `ScrollArea` still hides its native bar. Pass `false` to leave the browser's
+   * scrollbars alone. Defaults to `true`; does nothing on iOS and Android.
+   */
+  themeScrollbars?: boolean;
 }) => {
   const systemScheme = useSyncExternalStore(
     subscribeToScheme,
@@ -205,13 +302,29 @@ export const ThemeProvider = ({
     getServerScheme,
   );
   const [palette, setPalette] = useState<ThemePalette>(initialPalette);
-  // null = follow the OS color scheme; "light"/"dark" = manual override
-  const [override, setOverride] = useState<"light" | "dark" | null>(null);
-  const mode = override ?? systemScheme ?? "light";
+  const [ownMode, setOwnMode] = useState<ThemeMode>(initialMode);
+  const controlled = controlledMode !== undefined;
+  const chosen = controlled ? controlledMode : ownMode;
+  // The scheme showing: the chosen one, or the device's while it is "system".
+  const mode = chosen === "system" ? (systemScheme ?? "light") : chosen;
+
+  // Read from a ref, so an inline `onModeChange` does not change `setMode`
+  // (and with it the context every themed component reads).
+  const onModeChangeRef = useRef(onModeChange);
+  useEffect(() => {
+    onModeChangeRef.current = onModeChange;
+  }, [onModeChange]);
+  const setMode = useCallback(
+    (next: ThemeMode) => {
+      if (!controlled) setOwnMode(next);
+      onModeChangeRef.current?.(next);
+    },
+    [controlled],
+  );
 
   const toggleTheme = useCallback(() => {
-    setOverride(mode === "light" ? "dark" : "light");
-  }, [mode]);
+    setMode(mode === "light" ? "dark" : "light");
+  }, [mode, setMode]);
 
   // Stable across unrelated re-renders of whatever mounts the provider: some
   // seventy components memoise their styles on `theme`, so a fresh object on
@@ -222,14 +335,31 @@ export const ThemeProvider = ({
       typography: mergeTypography(palette.typography),
       spacing: themeConfig.spacing,
       shape: themeConfig.shape,
+      charts:
+        mode === "dark" ? themeConfig.charts.dark : themeConfig.charts.light,
       isDark: mode === "dark",
     }),
     [palette, mode],
   );
 
+  useEffect(() => {
+    if (!themeScrollbars) return undefined;
+    return applyWebScrollbars({
+      thumb: theme.colors.outline,
+      dark: theme.isDark,
+    });
+  }, [themeScrollbars, theme]);
+
   const value = useMemo(
-    () => ({ theme, toggleTheme, palette, setPalette }),
-    [theme, toggleTheme, palette],
+    () => ({
+      theme,
+      toggleTheme,
+      mode: chosen,
+      setMode,
+      palette,
+      setPalette,
+    }),
+    [theme, toggleTheme, chosen, setMode, palette],
   );
 
   // Its own context, and a stable function reading the latest handler: an
@@ -248,11 +378,14 @@ export const ThemeProvider = ({
   }, []);
   const parentFeedback = useContext(InteractionFeedbackContext);
   const feedback = onInteractionFeedback ? emit : parentFeedback;
+  const parentDensity = useContext(DensityContext);
 
   return (
     <ThemeContext.Provider value={value}>
       <InteractionFeedbackContext.Provider value={feedback}>
-        {children}
+        <DensityContext.Provider value={density ?? parentDensity}>
+          {children}
+        </DensityContext.Provider>
       </InteractionFeedbackContext.Provider>
     </ThemeContext.Provider>
   );
@@ -278,9 +411,51 @@ export const getStateColor = (
     press: 0.12,
   };
   const weight = opacities[state] || 0;
-  return mix(weight, stateColor, baseColor);
+  // `mix` against the keyword `transparent` returns the state colour fully
+  // opaque, which paints a solid disc over a standard `IconButton` on hover.
+  const base = baseColor === "transparent" ? "rgba(0, 0, 0, 0)" : baseColor;
+  return mix(weight, stateColor, base);
 };
 
+/**
+ * The halo only: shadow on web and iOS, elevation on Android (unless
+ * `androidElevation` is off: a field must not get a new style at focus on
+ * Android, it made the app hide the keyboard right after showing it).
+ */
+const haloStyles = (
+  glowColor: string,
+  inner: boolean,
+  androidElevation = true,
+) =>
+  Platform.select({
+    web: {
+      boxShadow: inner
+        ? `0 0 0 1px ${glowColor}, 0 0 0 4px ${glowColor}33`
+        : `0 0 0 4px ${glowColor}33`,
+      transition: "all 0.2s ease-in-out" as any,
+    },
+    ios: {
+      shadowColor: glowColor,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+    },
+    android: androidElevation ? { elevation: 4 } : undefined,
+  }) ?? {};
+
+/**
+ * Hover, press and focus feedback that cannot move anything: no border width,
+ * no padding, no size. For a control that has no border of its own when idle
+ * (a button, a chip, a tab); `getGlowStyles` is for the ones that always do.
+ */
+export const getFocusRing = (theme: Theme, error?: string) =>
+  haloStyles(error ? theme.colors.error : theme.colors.primary, true);
+
+/**
+ * Border colour and halo for a control that always draws a 1px border (a
+ * field). The width is the same idle and active, so focusing never resizes it;
+ * a control without a border uses `getFocusRing` instead.
+ */
 export const getGlowStyles = (
   theme: Theme,
   isActive: boolean,
@@ -297,21 +472,7 @@ export const getGlowStyles = (
 
   return {
     borderColor: glowColor,
-    borderWidth: 1.5,
-    ...Platform.select({
-      web: {
-        boxShadow: `0 0 0 4px ${glowColor}33`,
-        transition: "all 0.2s ease-in-out" as any,
-      },
-      ios: {
-        shadowColor: glowColor,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.25,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
-      },
-    }),
+    borderWidth: 1,
+    ...haloStyles(glowColor, false, false),
   };
 };

@@ -1,11 +1,21 @@
 import { useMemo } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import Head from "expo-router/head";
-import { Typography, useTheme, type Theme } from "@its/glowup-ui";
+import { ScrollArea, Typography, useTheme, type Theme } from "@its/glowup-ui";
 import { useLayout } from "./breakpoints";
 import { OG_IMAGE_URL } from "./siteNav";
 
 const SITE_NAME = "Glowup";
+
+/** How much wider than the text column a landing page's hero may be. */
+const HERO_EXTRA = 240;
 
 interface PageProps {
   title: string;
@@ -13,11 +23,21 @@ interface PageProps {
   description: string;
   /** Small uppercase line above the title. */
   eyebrow?: string;
+  /**
+   * Replaces the title block, for a landing page that draws its own, in a band
+   * wider than the readable column under it. The title and the description
+   * still feed the document head.
+   */
+  hero?: React.ReactNode;
   /** Rendered full-bleed between the header and the body. */
   banner?: React.ReactNode;
   children: React.ReactNode;
   /** Opt out of the scroll view for routes that manage their own panes. */
   scroll?: boolean;
+  /** The scroll view's own layout, for a page that needs its viewport height. */
+  onScrollerLayout?: (event: LayoutChangeEvent) => void;
+  /** The scroll view's scroll events. */
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
 /**
@@ -32,9 +52,12 @@ export const Page = ({
   title,
   description,
   eyebrow,
+  hero,
   banner,
   children,
   scroll = true,
+  onScrollerLayout,
+  onScroll,
 }: PageProps) => {
   const { theme } = useTheme();
   const layout = useLayout();
@@ -66,23 +89,38 @@ export const Page = ({
   );
 
   const body = (
-    <View style={[styles.column, { maxWidth: layout.contentMaxWidth }]}>
-      {header}
-      {banner}
-      {children}
-    </View>
+    <>
+      {hero ? (
+        <View
+          style={[
+            styles.hero,
+            { maxWidth: layout.contentMaxWidth + HERO_EXTRA },
+          ]}
+        >
+          {hero}
+        </View>
+      ) : null}
+      <View style={[styles.column, { maxWidth: layout.contentMaxWidth }]}>
+        {hero ? null : header}
+        {banner}
+        {children}
+      </View>
+    </>
   );
 
   return (
     <>
       <PageHead title={title} description={description} />
       {scroll ? (
-        <ScrollView
+        <ScrollArea
+          style={styles.fill}
           contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
+          testID="page-scroller"
+          onLayout={onScrollerLayout}
+          onScroll={onScroll}
         >
           {body}
-        </ScrollView>
+        </ScrollArea>
       ) : (
         <View style={styles.scroll}>{body}</View>
       )}
@@ -94,7 +132,7 @@ export const Page = ({
  * Per-route `<title>` and meta description. On web these end up in the
  * prerendered HTML of each static route, which is the whole reason the site is
  * exported as `static` rather than as a single-page bundle; on native the
- * component is a no-op.
+ * component renders nothing.
  */
 export const PageHead = ({
   title,
@@ -106,6 +144,12 @@ export const PageHead = ({
   // The home page is titled "Glowup"; suffixing the site name there would
   // render "Glowup · Glowup" in the tab and in every share card.
   const documentTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+
+  // Not a no-op on iOS after all: expo-router's Head there pops an Alert asking
+  // for the handoff `origin` (seen in the Release build, native smoke run
+  // 38745067229). The tags only matter in the prerendered HTML, so render them
+  // on the web alone.
+  if (Platform.OS !== "web") return null;
 
   return (
     <Head>
@@ -125,16 +169,19 @@ export const Section = ({
   title,
   description,
   children,
+  onLayout,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
+  /** Where the section sits, for a page that follows the scroll (`useScrollSpy`). */
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.section}>
+    <View style={styles.section} onLayout={onLayout}>
       <Typography
         variant="titleLarge"
         style={{ color: theme.colors.onSurface }}
@@ -156,6 +203,8 @@ export const Section = ({
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    // What a ScrollView does by itself, for the `ScrollArea` view around it.
+    fill: { flexGrow: 1, flexShrink: 1 },
     scroll: {
       flexGrow: 1,
       // The one place the side gutter is defined. `paddingBlock` keeps it from
@@ -166,6 +215,7 @@ const makeStyles = (theme: Theme) =>
       alignItems: "center",
     },
     column: { width: "100%", gap: theme.spacing.xl },
+    hero: { width: "100%", marginBottom: theme.spacing.xl },
     header: { gap: theme.spacing.xs, maxWidth: 720 },
     eyebrow: {
       textTransform: "uppercase",

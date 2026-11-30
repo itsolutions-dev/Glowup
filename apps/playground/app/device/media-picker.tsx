@@ -12,7 +12,7 @@ import {
   ListItem,
   ListSection,
   StatusBadge,
-  Toggle,
+  Switch,
   ToggleButtonGroup,
   Typography,
   useTheme,
@@ -60,7 +60,7 @@ function AvatarButton() {
     <Button
       disabled={isPicking}
       // On the web, straight from the press: a browser opens its dialog only in the gesture.
-      onPress={async () => {
+      onClick={async () => {
         const result = await pick({ edit: true, aspect: [1, 1], quality: 0.8 });
         if (result.status === "picked") upload(result.assets[0]);
       }}
@@ -96,13 +96,16 @@ function PickedCard({ asset }: { asset: PickedMedia }) {
         <Image
           source={{ uri: asset.uri }}
           alt={asset.fileName ?? "Picked photo"}
-          ratio={asset.width && asset.height ? asset.width / asset.height : 1}
+          // Square for every item, photo or video, so the cards of a row line
+          // up: a portrait photo next to a video made them uneven (10/11).
+          ratio={1}
+          resizeMode="cover"
           radius="medium"
         />
       ) : (
         <View
           style={{
-            aspectRatio: 16 / 9,
+            aspectRatio: 1,
             alignItems: "center",
             justifyContent: "center",
             borderRadius: theme.shape.medium,
@@ -194,44 +197,54 @@ export default function MediaPickerPage() {
         />
         <ListSection>
           <ListItem
-            secondary="multiple: true, in the order picked."
-            trailing={<Toggle value={multiple} onValueChange={setMultiple} />}
-          >
-            Several at once
-          </ListItem>
+            secondaryText="multiple: true, in the order picked."
+            action={
+              <Switch
+                accessibilityLabel="Several at once"
+                value={multiple}
+                onChange={setMultiple}
+              />
+            }
+            primaryText="Several at once"
+          />
           {multiple ? (
             <ListItem
-              secondary="limit: 3 (the web keeps the first three files)."
-              trailing={<Toggle value={limited} onValueChange={setLimited} />}
-            >
-              At most three
-            </ListItem>
+              secondaryText="limit: 3 (the web keeps the first three files)."
+              action={
+                <Switch
+                  accessibilityLabel="At most three"
+                  value={limited}
+                  onChange={setLimited}
+                />
+              }
+              primaryText="At most three"
+            />
           ) : null}
           <ListItem
-            secondary={
+            secondaryText={
               canEdit
                 ? "edit: true, the platform's crop screen."
                 : Platform.OS === "web"
                   ? "Native only."
                   : "One item only: not with multiple."
             }
-            trailing={
-              <Toggle
+            action={
+              <Switch
+                accessibilityLabel="Crop"
                 value={canEdit && edit}
                 disabled={!canEdit}
-                onValueChange={setEdit}
+                onChange={setEdit}
               />
             }
-          >
-            Crop
-          </ListItem>
+            primaryText="Crop"
+          />
         </ListSection>
         <HStack spacing="m" align="center" wrap>
           <Button
             iconName="image-multiple-outline"
             loading={picker.isPicking}
             disabled={picker.isSupported === false}
-            onPress={pick}
+            onClick={pick}
           >
             Choose
           </Button>
@@ -249,7 +262,7 @@ export default function MediaPickerPage() {
 
       {result?.status === "picked" ? (
         <Section title={`Picked (${result.assets.length})`}>
-          <Grid minChildWidth={160} spacing="m">
+          <Grid container autoSize={{ xs: 6, sm: 4, md: 3, lg: 2 }} spacing="m">
             {result.assets.map((asset) => (
               <PickedCard key={asset.uri} asset={asset} />
             ))}

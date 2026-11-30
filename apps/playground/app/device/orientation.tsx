@@ -42,7 +42,7 @@ const USAGE = `import {
 
 function Gallery() {
   const { isLandscape } = useOrientation();
-  return <Grid columns={isLandscape ? 4 : 2} />;
+  return <Grid container autoSize={1} columns={isLandscape ? 4 : 2} />;
 }
 
 function VideoPlayer() {
@@ -83,8 +83,8 @@ export default function OrientationPage() {
       <Section title="Right now">
         <ListSection>
           <ListItem
-            secondary={isLoading ? "Checking…" : orientation}
-            trailing={
+            secondaryText={isLoading ? "Checking…" : orientation}
+            action={
               isLandscape === null ? null : (
                 <StatusBadge
                   label={isLandscape ? "Landscape" : "Portrait"}
@@ -92,9 +92,8 @@ export default function OrientationPage() {
                 />
               )
             }
-          >
-            Interface orientation
-          </ListItem>
+            primaryText="Interface orientation"
+          />
         </ListSection>
       </Section>
 
@@ -109,7 +108,7 @@ export default function OrientationPage() {
         />
         <ListSection>
           <ListItem
-            trailing={
+            action={
               <StatusBadge
                 label={
                   choice === "none"
@@ -125,14 +124,13 @@ export default function OrientationPage() {
                 }
               />
             }
-            secondary={
+            secondaryText={
               supportsLock
                 ? undefined
                 : "No lock API on this platform: every lock is refused."
             }
-          >
-            Lock
-          </ListItem>
+            primaryText="Lock"
+          />
         </ListSection>
         {lock.error ? (
           <HelperText type="error" padding="none">

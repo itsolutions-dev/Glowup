@@ -22,6 +22,7 @@ import {
   pad2,
   useLabels,
 } from "./DateTimePicker.shared";
+import { a11yState } from "./internal/a11yState";
 
 export interface ClockPickerProps {
   value: Date;
@@ -36,6 +37,11 @@ export interface ClockPickerProps {
   locale?: string;
   /** Forces the 24-hour face. Left unset, the locale decides. */
   use24HourClock?: boolean;
+  /**
+   * Fires when the minutes are set: the finger lifts off the minute dial, after
+   * the hour. Lets a host finish by itself instead of waiting for an OK.
+   */
+  onComplete?: () => void;
   /** `picker` shows the dial, `keyboard` two text fields. Defaults to `picker`. */
   inputType?: PickerInputType;
   labels?: DateTimePickerLabels;
@@ -44,8 +50,12 @@ export interface ClockPickerProps {
 }
 
 /**
- * The Material 3 time picker surface: the hour and minute readouts double as
- * the unit selector, with the analog dial (or two text fields) underneath.
+ * Internal: the Material 3 time picker surface of `TimePicker` and
+ * `DateTimePicker`, which render it in their popup or, with
+ * `variant="static"`, inline. Not exported from the package.
+ *
+ * The hour and minute readouts double as the unit selector, with the analog dial
+ * (or two text fields) underneath.
  */
 const ClockPicker = ({
   value,
@@ -56,6 +66,7 @@ const ClockPicker = ({
   locale: localeProp,
   use24HourClock,
   inputType = "picker",
+  onComplete,
   labels: labelOverrides,
   style,
   testID,
@@ -181,7 +192,7 @@ const ClockPicker = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ selected: active }}
+        {...a11yState("button", { selected: active })}
         onPress={() => setUnit(unitKey)}
         style={({ hovered }: PressableState) => [
           ...shared,
@@ -245,7 +256,7 @@ const ClockPicker = ({
                   key={period.key}
                   accessibilityRole="button"
                   accessibilityLabel={period.label}
-                  accessibilityState={{ selected: active, disabled }}
+                  {...a11yState("button", { selected: active, disabled })}
                   disabled={disabled}
                   onPress={() => setDayPeriod(period.pm)}
                   style={({ hovered }: PressableState) => [
@@ -294,7 +305,9 @@ const ClockPicker = ({
           onChangeMinutes={(next) => commit(hours, next)}
           // Setting the hour is only half the job, so hand over to the minutes
           // the moment the finger lifts — the M3 dial's own behaviour.
-          onUnitComplete={() => unit === "hours" && setUnit("minutes")}
+          onUnitComplete={() =>
+            unit === "hours" ? setUnit("minutes") : onComplete?.()
+          }
           isTimeDisabled={isTimeDisabled}
           style={styles.dial}
           testID={testID ? `${testID}-dial` : undefined}

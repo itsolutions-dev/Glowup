@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import {
   Chip,
   Divider,
@@ -10,7 +10,12 @@ import {
 } from "@its/glowup-ui";
 import type { ComponentDoc, PropDoc } from "./propsData";
 import { useLayout } from "./breakpoints";
-import { MONOSPACE } from "./CodeBlock";
+
+const MONOSPACE = Platform.select({
+  ios: "Menlo",
+  android: "monospace",
+  default: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+});
 
 interface PropsTableProps {
   doc: ComponentDoc;
@@ -72,7 +77,7 @@ export const PropsTable = ({ doc }: PropsTableProps) => {
         <Input
           label="Filter props"
           value={filter}
-          onChangeText={setFilter}
+          onChange={setFilter}
           leadingIcon="magnify"
         />
       )}
@@ -266,3 +271,5 @@ const makeStyles = (theme: Theme) =>
       flexWrap: "wrap",
     },
   });
+
+export default PropsTable;

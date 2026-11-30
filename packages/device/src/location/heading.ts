@@ -7,6 +7,9 @@ import { getOrCreate } from "../core/shared";
 import type { Heading, LocationAdapter } from "./types";
 import { useLocationAdapter } from "./hooks";
 
+/** How long a watch may stay silent before readers are told `unavailable`. */
+const NO_READING_MS = 5_000;
+
 interface Reader {
   onHeading: (heading: Heading) => void;
   onError: (error: LocationError) => void;
@@ -34,12 +37,21 @@ function createHeadingStream(adapter: LocationAdapter): HeadingStream {
   let failed = false;
   let last: Heading | null = null;
 
+  let silence: ReturnType<typeof setTimeout> | null = null;
+
+  const clearSilence = () => {
+    if (silence) clearTimeout(silence);
+    silence = null;
+  };
+
   const stop = () => {
+    clearSilence();
     stopPlatform?.();
     stopPlatform = null;
   };
 
   const emit = (heading: Heading) => {
+    clearSilence();
     last = heading;
     [...readers].forEach((reader) => reader.onHeading(heading));
   };
@@ -77,6 +89,13 @@ function createHeadingStream(adapter: LocationAdapter): HeadingStream {
       last = null;
     } else if (!stopPlatform && !failed && adapter.watchHeading) {
       stopPlatform = adapter.watchHeading(emit, fail);
+      // Android without a magnetometer opens the watch and never says
+      // anything. The watch stays open: a late reading clears the error.
+      silence = setTimeout(() => {
+        silence = null;
+        const error = new LocationError("unavailable", "No compass reading.");
+        [...readers].forEach((reader) => reader.onError(error));
+      }, NO_READING_MS);
     }
   }
 
@@ -128,7 +147,8 @@ export interface UseHeading {
   /**
    * `permission-denied` (the compass needs the location permission; the
    * hook never prompts), `unsupported` (the web) or `unavailable` (no
-   * magnetometer on iOS). Cleared by the next reading.
+   * magnetometer: iOS says so, Android says nothing and the hook gives up
+   * after 5 s without a reading). Cleared by the next reading.
    */
   error: LocationError | null;
 }
@@ -137,7 +157,7 @@ export interface UseHeading {
  * The compass: where the top edge of the device points. Shares one native
  * watch with every other reader and stops while the app is in the
  * background. On Android a device without a magnetometer reports nothing at
- * all: `heading` stays `null`.
+ * all: `heading` stays `null` and, after 5 s, `error` is `unavailable`.
  */
 export function useHeading({
   enabled = true,

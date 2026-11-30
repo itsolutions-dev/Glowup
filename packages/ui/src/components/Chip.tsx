@@ -2,21 +2,42 @@ import { useMemo, useState } from "react";
 import { Pressable, Text, StyleSheet, View, Platform } from "react-native";
 import Icons from "./Glyph";
 
-import { useTheme, Theme, getGlowStyles } from "../providers/ThemeProvider";
+import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
+import { toneFrom as resolveTone } from "../providers/toneFrom";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { useStateLayer } from "./TouchableRipple";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
+import { a11yState } from "./internal/a11yState";
+
+const HEIGHTS = { small: 24, medium: 32, large: 40 } as const;
 
 export interface ChipProps {
   label: string;
-  onPress?: () => void;
+  onClick?: () => void;
   onClose?: () => void;
   icon?: MaterialCommunityIconsGlyphs;
   disabled?: boolean;
   selected?: boolean;
-  mode?: "filled" | "tonal" | "outlined";
-  /** "small" renders a compact 24px chip. */
-  size?: "small" | "medium";
+  variant?: "filled" | "tonal" | "outlined";
+  /**
+   * Colour role. `filled` takes the role's accent, `tonal` its container,
+   * `outlined` draws the label and the outline in it. Left out, the chip keeps
+   * the neutral secondary look. `toneFrom` wins over it.
+   */
+  color?: ColorRole;
+  /** "small" renders a compact 24px chip, "large" a 40px one. */
+  size?: "small" | "medium" | "large";
+  /**
+   * Corner shape: `"rounded"` (the default), `"squared"` for square corners,
+   * `"circular"` for a pill.
+   */
+  border?: "rounded" | "squared" | "circular";
+  /**
+   * Tints a `"filled"` or `"tonal"` chip from a `#RRGGBB` colour or from any
+   * text (the same text always gives the same colour), readable in light and dark.
+   */
+  toneFrom?: string;
   /**
    * Overrides the role of a pressable chip (`"button"`). A chip that toggles
    * inside a group is a `"radio"` or a `"checkbox"`, and then reports
@@ -29,20 +50,29 @@ export interface ChipProps {
    * Defaults to true.
    */
   feedback?: boolean;
+  /**
+   * Finds the chip in tests: on its pressable body, which carries its label and
+   * role. The close button, when there is one, is `` `${testID}-close` ``.
+   */
+  testID?: string;
 }
 
 const Chip = ({
   label,
-  onPress,
+  onClick,
   onClose,
   icon,
   selected = false,
   disabled = false,
-  mode = "filled",
+  variant = "filled",
+  color,
   size = "medium",
+  border: borderShape = "rounded",
+  toneFrom,
   accessibilityRole,
   style = {},
   feedback = true,
+  testID,
 }: ChipProps) => {
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
@@ -50,31 +80,44 @@ const Chip = ({
 
   const { bg, on, border, rippleColor } = useMemo(() => {
     let backgroundColor, onColor, borderColor, androidRippleColor;
-    switch (mode) {
+    const role = color ? colorRoleTokens(theme, color) : undefined;
+    switch (variant) {
       case "filled":
-        backgroundColor = selected
-          ? theme.colors.tertiaryContainer
-          : theme.colors.secondaryContainer;
-        onColor = selected
-          ? theme.colors.onTertiaryContainer
-          : theme.colors.onSecondaryContainer;
-        androidRippleColor = theme.colors.onPrimary; // A common ripple for filled
+        backgroundColor = role
+          ? role.main
+          : selected
+            ? theme.colors.tertiaryContainer
+            : theme.colors.secondaryContainer;
+        onColor = role
+          ? role.onMain
+          : selected
+            ? theme.colors.onTertiaryContainer
+            : theme.colors.onSecondaryContainer;
+        androidRippleColor = role ? role.onMain : theme.colors.onPrimary; // A common ripple for filled
         break;
       case "tonal":
-        backgroundColor = theme.colors.secondaryContainer;
-        onColor = theme.colors.onSecondaryContainer;
-        androidRippleColor = theme.colors.onSecondaryContainer; // Or theme.colors.secondary
+        backgroundColor = role
+          ? role.container
+          : theme.colors.secondaryContainer;
+        onColor = role ? role.onContainer : theme.colors.onSecondaryContainer;
+        androidRippleColor = onColor;
         break;
       case "outlined":
         backgroundColor = "transparent";
-        onColor = theme.colors.secondary;
-        borderColor = theme.colors.outlineVariant;
-        androidRippleColor = theme.colors.primary; // Or theme.colors.onSurface
+        onColor = role ? role.main : theme.colors.secondary;
+        borderColor = role ? role.main : theme.colors.outlineVariant;
+        androidRippleColor = role ? role.main : theme.colors.primary;
         break;
-      default: // Fallback for any unexpected mode, though TypeScript should prevent this
+      default: // Fallback for any unexpected variant, though TypeScript should prevent this
         backgroundColor = theme.colors.surface;
         onColor = theme.colors.onSurface;
         androidRippleColor = theme.colors.primary;
+    }
+    if (toneFrom && (variant === "filled" || variant === "tonal")) {
+      const tint = resolveTone(toneFrom, theme.isDark ? "dark" : "light");
+      backgroundColor = tint.background;
+      onColor = tint.foreground;
+      androidRippleColor = tint.foreground;
     }
     return {
       bg: backgroundColor,
@@ -82,7 +125,7 @@ const Chip = ({
       border: borderColor,
       rippleColor: androidRippleColor,
     };
-  }, [mode, selected, theme.colors]);
+  }, [variant, color, selected, theme, toneFrom]);
 
   const [bodyHovered, setBodyHovered] = useState(false);
   const [bodyPressed, setBodyPressed] = useState(false);
@@ -96,15 +139,28 @@ const Chip = ({
       ? stateLayer({ pressed: bodyPressed, hovered: bodyHovered })
       : bg;
 
-  const glow =
-    (bodyHovered || bodyPressed) && !disabled
-      ? getGlowStyles(theme, true)
-      : {
-          borderWidth: mode === "outlined" ? 1 : 0,
-          borderColor: border || theme.colors.outlineVariant,
-        };
+  // The border is the same idle and hovered; only the ring is added.
+  const glow = {
+    borderWidth: variant === "outlined" ? 1 : 0,
+    borderColor: border || theme.colors.outlineVariant,
+    ...((bodyHovered || bodyPressed) && !disabled
+      ? getFocusRing(theme)
+      : undefined),
+  };
 
-  const iconSize = size === "small" ? theme.shape.medium : theme.shape.large;
+  const iconSize =
+    size === "small"
+      ? theme.shape.medium
+      : size === "large"
+        ? theme.shape.large + theme.spacing.xs
+        : theme.shape.large;
+  const height = HEIGHTS[size];
+  const borderRadius =
+    borderShape === "circular"
+      ? height / 2
+      : borderShape === "squared"
+        ? 0
+        : theme.shape.medium;
 
   return (
     // Plain container: keeps the close icon a SIBLING of the body press target
@@ -113,8 +169,11 @@ const Chip = ({
       style={[
         styles.container,
         size === "small" && styles.containerSmall,
+        size === "large" && styles.containerLarge,
         style,
         {
+          height,
+          borderRadius,
           backgroundColor: currentBg,
           ...glow,
           opacity: disabled ? 0.38 : 1,
@@ -122,8 +181,9 @@ const Chip = ({
       ]}
     >
       <Pressable
+        testID={testID}
         onPress={() => {
-          if (disabled || !onPress) return;
+          if (disabled || !onClick) return;
           emitFeedback(
             accessibilityRole === "checkbox"
               ? "toggle"
@@ -131,7 +191,7 @@ const Chip = ({
                 ? "selection"
                 : "press",
           );
-          onPress();
+          onClick();
         }}
         onHoverIn={() => setBodyHovered(true)}
         onHoverOut={() => setBodyHovered(false)}
@@ -139,14 +199,15 @@ const Chip = ({
         onPressOut={() => setBodyPressed(false)}
         disabled={disabled}
         accessibilityRole={
-          onPress ? (accessibilityRole ?? "button") : undefined
+          onClick ? (accessibilityRole ?? "button") : undefined
         }
         accessibilityLabel={label}
-        accessibilityState={
+        {...a11yState(
+          onClick ? (accessibilityRole ?? "button") : undefined,
           accessibilityRole === "radio" || accessibilityRole === "checkbox"
             ? { disabled, checked: selected }
-            : { disabled, selected }
-        }
+            : { disabled, selected },
+        )}
         style={styles.content}
         {...(Platform.OS === "android" && {
           android_ripple: { color: rippleColor },
@@ -180,6 +241,7 @@ const Chip = ({
       </Pressable>
       {onClose && (
         <Pressable
+          testID={testID && `${testID}-close`}
           onPress={() => {
             if (disabled || !onClose) return;
             emitFeedback("press");
@@ -214,8 +276,6 @@ const makeStyles = (theme: Theme) =>
       marginLeft: theme.spacing.xs,
       marginRight: theme.spacing.xs,
       flexDirection: "row",
-      height: 32,
-      borderRadius: theme.shape.medium,
       paddingHorizontal: 12,
       justifyContent: "center",
       alignItems: "center",
@@ -225,8 +285,10 @@ const makeStyles = (theme: Theme) =>
       }),
     },
     containerSmall: {
-      height: 24,
       paddingHorizontal: theme.spacing.s,
+    },
+    containerLarge: {
+      paddingHorizontal: theme.spacing.m,
     },
     content: {
       flexDirection: "row",

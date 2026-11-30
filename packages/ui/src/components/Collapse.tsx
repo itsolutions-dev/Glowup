@@ -5,9 +5,11 @@ import {
   Easing,
   LayoutChangeEvent,
   Platform,
+  StyleSheet,
   StyleProp,
   ViewStyle,
 } from "react-native";
+import { useReduceMotion } from "./internal/useReduceMotion";
 
 export interface CollapseProps {
   children: React.ReactNode;
@@ -40,6 +42,7 @@ const Collapse = ({
   style,
   testID,
 }: CollapseProps) => {
+  const reduceMotion = useReduceMotion();
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // Held in state rather than a ref: the value is read during render to build
   // the interpolation, which refs are not meant for.
@@ -62,14 +65,14 @@ const Collapse = ({
     }
     Animated.timing(progress, {
       toValue: open ? 1 : 0,
-      duration,
+      duration: reduceMotion ? 0 : duration,
       easing: Easing.out(Easing.cubic),
       // Height is not a transform, so it cannot run on the UI thread.
       useNativeDriver: false,
     }).start(({ finished }) => {
       if (finished && !open) setMounted(false);
     });
-  }, [open, duration, progress]);
+  }, [open, duration, reduceMotion, progress]);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const measured = event.nativeEvent.layout.height;
@@ -89,6 +92,7 @@ const Collapse = ({
 
   const shouldRenderChildren =
     open || mounted || keepMounted || collapsedHeight > 0;
+  const hidden = !open && collapsedHeight === 0;
 
   return (
     <Animated.View
@@ -99,14 +103,20 @@ const Collapse = ({
         contentHeight === null
           ? { height: open ? undefined : collapsedHeight }
           : { height },
-        { overflow: "hidden" },
+        // Never exactly 0 on iOS and Android: Fabric sends no onLayout to the content of a box laid
+        // out at height 0, so a Collapse that started closed measured its children as 0 when they
+        // mounted and opened to nothing. One physical pixel, empty and transparent, is enough.
+        Platform.OS === "web"
+          ? { overflow: "hidden" }
+          : { overflow: "hidden", minHeight: StyleSheet.hairlineWidth },
         animateOpacity && { opacity: progress },
         style,
       ]}
-      // Hide collapsed content from assistive tech and from tab order on web.
-      accessibilityElementsHidden={!open}
-      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-      {...(Platform.OS === "web" ? { "aria-hidden": !open } : null)}
+      // Hide collapsed content from assistive tech, unless a teaser of it
+      // (`collapsedHeight`) is still on screen.
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      {...(Platform.OS === "web" ? { "aria-hidden": hidden } : null)}
     >
       <View onLayout={handleLayout}>
         {shouldRenderChildren ? children : null}

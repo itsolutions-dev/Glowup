@@ -44,6 +44,18 @@ const noPackages = (names, message) => ({
   ]),
   message,
 });
+
+// The high-level packages that sit on top of the library (plan D3). Each may
+// import `@its/glowup-ui` (by name) and nothing else of ours; the library,
+// `device`, `notifications` and the vendor packages import none of them, and
+// they do not import each other. A name listed here before its folder exists
+// changes nothing.
+const ADDON_PACKAGES = ["charts", "pdf", "pivot"];
+const ADDON_PATTERN = noPackages(
+  ADDON_PACKAGES,
+  "Charts, pivot and PDF sit on top of the library: nothing below them imports them. The app composes them.",
+);
+
 // The app reaches a package only through its name and its public subpaths.
 const publicOnly = (name, subpaths = []) => [
   {
@@ -80,6 +92,7 @@ const DEVICE_BASE_PATTERNS = [
     group: ["@react-navigation/*", "expo-router", "expo-router/*"],
     message: "The device package is navigation-agnostic.",
   },
+  ADDON_PATTERN,
 ];
 
 // Every module but the capability's own: two capabilities may share one
@@ -108,6 +121,8 @@ module.exports = defineConfig([
     ignores: [
       "**/dist/**",
       "**/lib/**",
+      // Copied d3 source, kept as it came (docs/charts-package-plan.md §2).
+      "packages/charts/src/vendor/**",
       "**/.expo/**",
       "**/web-build/**",
       "**/coverage/**",
@@ -187,6 +202,8 @@ module.exports = defineConfig([
               message:
                 "Import a vendor package through its name only (@its/scanner-honeywell).",
             },
+            // "/testing" is the one public subpath (the in-memory adapters).
+            ...ADDON_PACKAGES.flatMap((n) => publicOnly(n, ["testing"])),
           ],
         },
       ],
@@ -216,6 +233,7 @@ module.exports = defineConfig([
               ["device"],
               "The library cannot depend on @its/glowup-device: compose hardware and UI in the app.",
             ),
+            ADDON_PATTERN,
           ],
         },
       ],
@@ -251,6 +269,7 @@ module.exports = defineConfig([
               ["device"],
               "The notifications package stands alone and cannot depend on @its/glowup-device.",
             ),
+            ADDON_PATTERN,
           ],
         },
       ],
@@ -344,12 +363,57 @@ module.exports = defineConfig([
               ["ui", "notifications"],
               `A vendor package is headless: it implements @its/glowup-device/${contract} only.`,
             ),
+            ADDON_PATTERN,
             ...publicOnly("device", [contract, "testing"]),
           ],
           paths: [
             {
               name: "@its/glowup-device",
               message: `A vendor package imports @its/glowup-device/${contract} (and /testing in tests), not the root entry.`,
+            },
+          ],
+        },
+      ],
+    },
+  })),
+  // A high-level package may import the library by name and nothing else of
+  // ours: not the app, not `device`, `notifications` or a vendor package, not
+  // another high-level package.
+  ...ADDON_PACKAGES.map((name) => ({
+    files: [`packages/${name}/**/*.ts`, `packages/${name}/**/*.tsx`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            noPlayground(
+              `The ${name} package cannot depend on the playground app.`,
+            ),
+            {
+              group: ["@its/glowup-ui/*", "**/packages/ui/**"],
+              message:
+                "Import the library from '@its/glowup-ui' by name: a deep import or a path into packages/ui is not part of its public API.",
+            },
+            noPackages(
+              ["device", "notifications"],
+              `The ${name} package cannot depend on @its/glowup-device or @its/glowup-notifications: the app wires them together.`,
+            ),
+            {
+              group: [
+                "@its/rfid-*",
+                "@its/scanner-*",
+                "**/packages/rfid-*/**",
+                "**/packages/scanner-*/**",
+              ],
+              message: `The ${name} package cannot depend on a vendor package: the app wires them together.`,
+            },
+            noPackages(
+              ADDON_PACKAGES.filter((n) => n !== name),
+              `The ${name} package cannot import another high-level package: the app composes them.`,
+            ),
+            {
+              group: ["@react-navigation/*", "expo-router", "expo-router/*"],
+              message: `The ${name} package is navigation-agnostic.`,
             },
           ],
         },

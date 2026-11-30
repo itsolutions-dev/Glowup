@@ -15,11 +15,11 @@ const body = (
 
 export const OpenAndClosed = () => (
   <VStack spacing="m" width={380}>
-    <Box bg="surfaceContainerLow" p="m" radius="medium">
+    <Box background="surfaceContainerLow" padding={16} radius="medium">
       <Typography variant="labelSmall">open</Typography>
       <Collapse open>{body}</Collapse>
     </Box>
-    <Box bg="surfaceContainerLow" p="m" radius="medium">
+    <Box background="surfaceContainerLow" padding={16} radius="medium">
       <Typography variant="labelSmall">
         closed — height animates to 0
       </Typography>
@@ -30,7 +30,12 @@ export const OpenAndClosed = () => (
 
 /** `collapsedHeight` leaves a teaser visible instead of hiding everything. */
 export const Peek = () => (
-  <Box bg="surfaceContainerLow" p="m" radius="medium" width={380}>
+  <Box
+    background="surfaceContainerLow"
+    padding={16}
+    radius="medium"
+    width={380}
+  >
     <Typography variant="labelSmall">collapsedHeight = 40</Typography>
     <Collapse open={false} collapsedHeight={40} animateOpacity={false}>
       {body}
@@ -43,14 +48,14 @@ export const Interactive = () => {
   return (
     <VStack
       spacing="s"
-      p="m"
-      bg="surfaceContainerLow"
+      padding={16}
+      background="surfaceContainerLow"
       radius="medium"
       width={380}
     >
       <Typography variant="titleMedium">Billing preferences</Typography>
       <Collapse open={open}>{body}</Collapse>
-      <Button mode="text" onPress={() => setOpen((o) => !o)}>
+      <Button variant="text" onClick={() => setOpen((o) => !o)}>
         {open ? "Show less" : "Show more"}
       </Button>
     </VStack>

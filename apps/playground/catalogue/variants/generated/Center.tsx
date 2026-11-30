@@ -3,46 +3,64 @@
 // Regenerate with `npm run variants -w @its/glowup-playground`.
 import React from "react";
 import type { Variant } from "../types";
-import {
-  Center,
-  CircularProgress,
-  EmptyState,
-  Typography,
-} from "@its/glowup-ui";
+import { Box, Center, CircularProgress, Typography } from "@its/glowup-ui";
 
 export const Basic = () => (
-  <Center bg="surfaceContainerLow" radius="medium" height={160} width={360}>
+  <Center
+    background="surfaceContainerLow"
+    radius="medium"
+    height={160}
+    width={360}
+  >
     <Typography variant="titleMedium">Centred on both axes</Typography>
   </Center>
 );
 
-export const LoadingPane = () => (
+/** `direction="column"` stacks the children, each centred. */
+export const Column = () => (
   <Center
-    bg="surfaceContainerLow"
+    direction="column"
+    background="surfaceContainerLow"
     radius="large"
     height={200}
     width={360}
-    gap="s"
+    gap={8}
   >
     <CircularProgress size={48} />
     <Typography variant="bodyMedium">Syncing your workspace</Typography>
   </Center>
 );
 
-export const AroundAnEmptyState = () => (
+/** In a row, the children sit side by side in the middle. */
+export const Row = () => (
   <Center
-    bg="surface"
+    background="surfaceContainerLow"
     radius="large"
-    height={260}
+    height={120}
+    width={360}
+    gap={12}
+  >
+    <Box background="primaryContainer" padding={12} radius="small">
+      <Typography variant="labelLarge">One</Typography>
+    </Box>
+    <Box background="secondaryContainer" padding={12} radius="small">
+      <Typography variant="labelLarge">Two</Typography>
+    </Box>
+  </Center>
+);
+
+/** Every other Box prop applies. */
+export const WithBoxProps = () => (
+  <Center
+    background="surface"
+    radius="large"
+    padding={24}
+    height={140}
     width={360}
     borderWidth={1}
     borderColor="outlineVariant"
   >
-    <EmptyState
-      icon="folder-multiple-outline"
-      title="No projects yet"
-      description="Create your first project to start collecting components."
-    />
+    <Typography variant="bodyMedium">Bordered, padded, centred</Typography>
   </Center>
 );
 
@@ -53,13 +71,21 @@ export const variants: Variant[] = [
     render: Basic,
   },
   {
-    name: "LoadingPane",
-    title: "Loading pane",
-    render: LoadingPane,
+    name: "Column",
+    title: "Column",
+    description: '`direction="column"` stacks the children, each centred.',
+    render: Column,
   },
   {
-    name: "AroundAnEmptyState",
-    title: "Around an empty state",
-    render: AroundAnEmptyState,
+    name: "Row",
+    title: "Row",
+    description: "In a row, the children sit side by side in the middle.",
+    render: Row,
+  },
+  {
+    name: "WithBoxProps",
+    title: "With box props",
+    description: "Every other Box prop applies.",
+    render: WithBoxProps,
   },
 ];

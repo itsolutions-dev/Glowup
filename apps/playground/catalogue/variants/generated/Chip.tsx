@@ -16,14 +16,34 @@ const row: ViewStyle = {
 const stack: ViewStyle = {
   flexDirection: "column",
   gap: 12,
-  width: 380,
+  width: "100%",
+  maxWidth: 380,
 };
 
+const MODES = ["filled", "tonal", "outlined"] as const;
+
+// Without a `color`, filled and tonal share the secondary container at rest;
+// they part on selection (filled turns tertiary), so both states are shown.
 export const Modes = () => (
-  <View style={row}>
-    <Chip label="React Native" mode="filled" onPress={() => {}} />
-    <Chip label="Expo" mode="tonal" onPress={() => {}} />
-    <Chip label="Material You" mode="outlined" onPress={() => {}} />
+  <View style={stack}>
+    {[false, true].map((selected) => (
+      <View key={String(selected)} style={stack}>
+        <Typography variant="labelMedium">
+          {selected ? "Selected" : "Idle"}
+        </Typography>
+        <View style={row}>
+          {MODES.map((mode) => (
+            <Chip
+              key={mode}
+              label={mode[0].toUpperCase() + mode.slice(1)}
+              variant={mode}
+              selected={selected}
+              onClick={() => {}}
+            />
+          ))}
+        </View>
+      </View>
+    ))}
   </View>
 );
 
@@ -35,22 +55,22 @@ export const FilterRow = () => (
         label="Paid"
         icon="check-circle-outline"
         selected
-        mode="tonal"
-        onPress={() => {}}
+        variant="tonal"
+        onClick={() => {}}
       />
       <Chip
         label="Overdue"
         icon="alert-circle-outline"
-        mode="tonal"
-        onPress={() => {}}
+        variant="tonal"
+        onClick={() => {}}
       />
       <Chip
         label="Draft"
         icon="file-document-outline"
-        mode="tonal"
-        onPress={() => {}}
+        variant="tonal"
+        onClick={() => {}}
       />
-      <Chip label="This quarter" selected mode="tonal" onPress={() => {}} />
+      <Chip label="This quarter" selected variant="tonal" onClick={() => {}} />
     </View>
   </View>
 );
@@ -61,62 +81,54 @@ export const Removable = () => (
     <View style={row}>
       <Chip
         label="marta.rossi@example.com"
-        mode="tonal"
+        variant="tonal"
         icon="email-outline"
         onClose={() => {}}
       />
       <Chip
         label="Design team"
-        mode="tonal"
+        variant="tonal"
         icon="account-group-outline"
         onClose={() => {}}
       />
-      <Chip label="QA" mode="outlined" onClose={() => {}} />
+      <Chip label="QA" variant="outlined" onClose={() => {}} />
     </View>
   </View>
 );
 
+// 24 / 32 / 40px: the icon, the close glyph and the padding scale with it.
 export const Sizes = () => (
   <View style={stack}>
-    <View style={row}>
-      <Chip
-        label="Medium"
-        mode="filled"
-        icon="tag-outline"
-        onPress={() => {}}
-      />
-      <Chip label="Medium tonal" mode="tonal" onPress={() => {}} />
-    </View>
-    <View style={row}>
-      <Chip
-        label="Small"
-        size="small"
-        mode="filled"
-        icon="tag-outline"
-        onPress={() => {}}
-      />
-      <Chip label="Small tonal" size="small" mode="tonal" onPress={() => {}} />
-      <Chip
-        label="Small outlined"
-        size="small"
-        mode="outlined"
-        onPress={() => {}}
-      />
-    </View>
+    {(["small", "medium", "large"] as const).map((size) => (
+      <View key={size} style={row}>
+        <Chip
+          label={size[0].toUpperCase() + size.slice(1)}
+          size={size}
+          icon="tag-outline"
+          onClick={() => {}}
+        />
+        <Chip
+          label="Design"
+          size={size}
+          variant="outlined"
+          onClose={() => {}}
+        />
+      </View>
+    ))}
   </View>
 );
 
 export const Disabled = () => (
   <View style={row}>
-    <Chip label="Archived" mode="filled" disabled onPress={() => {}} />
+    <Chip label="Archived" variant="filled" disabled onClick={() => {}} />
     <Chip
       label="Read only"
-      mode="tonal"
+      variant="tonal"
       disabled
       icon="lock-outline"
-      onPress={() => {}}
+      onClick={() => {}}
     />
-    <Chip label="Locked tag" mode="outlined" disabled onClose={() => {}} />
+    <Chip label="Locked tag" variant="outlined" disabled onClose={() => {}} />
   </View>
 );
 

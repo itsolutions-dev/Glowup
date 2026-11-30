@@ -9,7 +9,8 @@ import { Input } from "@its/glowup-ui";
 const stack: ViewStyle = {
   flexDirection: "column",
   gap: 16,
-  width: 320,
+  width: "100%",
+  maxWidth: 320,
 };
 
 const noop = () => {};
@@ -21,14 +22,14 @@ export const Variants = () => (
       label="Full name"
       placeholder="Ada Lovelace"
       value="Ada Lovelace"
-      onChangeText={noop}
+      onChange={noop}
     />
     <Input
       variant="outlined"
       label="Company"
       placeholder="Acme Inc."
       value="Acme Inc."
-      onChangeText={noop}
+      onChange={noop}
     />
   </View>
 );
@@ -39,7 +40,7 @@ export const WithIcons = () => (
       label="Work email"
       leadingIcon="email-outline"
       value="ada@acme.example"
-      onChangeText={noop}
+      onChange={noop}
     />
     <Input
       label="Password"
@@ -47,25 +48,21 @@ export const WithIcons = () => (
       trailingIcon="eye-off-outline"
       secureTextEntry
       value="correct-horse"
-      onChangeText={noop}
+      onChange={noop}
       onTrailingIconPress={noop}
     />
     <Input
-      label="Net total"
+      label="Monthly rent"
       type="number"
       prefix="€"
-      suffix="EUR"
+      suffix="/ month"
       precision={2}
       value="1240.50"
-      onChangeText={noop}
+      onChange={noop}
     />
   </View>
 );
 
-// NOTE: `disabled` and `readOnly` are deliberately not previewed. Input maps them
-// to `editable` / `readOnly` only (see packages/ui/src/components/Input.tsx) with no
-// visual treatment, so a disabled field is pixel-identical to an enabled one — a cell
-// for it would teach a design agent a state the component does not actually render.
 export const ValidationStates = () => (
   <View style={stack}>
     <Input
@@ -73,21 +70,21 @@ export const ValidationStates = () => (
       required
       helperText="11 digits, no country prefix."
       value="0123456789"
-      onChangeText={noop}
+      onChange={noop}
     />
     <Input
       label="VAT number"
       required
       error="Must be exactly 11 digits."
       value="01234"
-      onChangeText={noop}
+      onChange={noop}
     />
     <Input
       label="Invoice reference"
       placeholder="Optional"
       helperText="Shown on the PDF and the bank transfer."
       value=""
-      onChangeText={noop}
+      onChange={noop}
     />
     <Input
       label="Seats"
@@ -95,24 +92,58 @@ export const ValidationStates = () => (
       maxLength={3}
       helperText="Max 250 per workspace."
       value="24"
-      onChangeText={noop}
+      onChange={noop}
+    />
+    <Input
+      label="Customer ID"
+      disabled
+      helperText="Assigned when the account is created."
+      value="C-10482"
+      onChange={noop}
     />
   </View>
 );
 
-export const Multiline = () => (
+export const DecimalComma = () => (
   <View style={stack}>
     <Input
-      label="Delivery notes"
-      placeholder="Anything the courier should know?"
-      multiline
-      numberOfLines={4}
-      maxLength={280}
-      value={
-        "Ring the bell twice — the intercom is broken.\nIf nobody answers, leave it with the concierge."
-      }
-      onChangeText={noop}
+      type="number"
+      label="Amount (decimal comma)"
+      decimalSeparator=","
+      precision={2}
+      suffix="€"
+      value="1250.50"
+      onChange={noop}
     />
+    <Input
+      type="number"
+      label="Amount (decimal point)"
+      precision={2}
+      suffix="€"
+      value="1250.50"
+      onChange={noop}
+    />
+  </View>
+);
+
+export const UpperCaseAndReservedHelper = () => (
+  <View style={stack}>
+    <Input
+      label="Tax code"
+      allUpperCase
+      reserveHelperText
+      value="RSSMRA80A01H501U"
+      onChange={noop}
+    />
+    <Input
+      label="Plate"
+      allUpperCase
+      reserveHelperText
+      error="Not a valid plate"
+      value="AB123C"
+      onChange={noop}
+    />
+    <Input label="Province" allUpperCase value="RM" onChange={noop} />
   </View>
 );
 
@@ -133,8 +164,13 @@ export const variants: Variant[] = [
     render: ValidationStates,
   },
   {
-    name: "Multiline",
-    title: "Multiline",
-    render: Multiline,
+    name: "DecimalComma",
+    title: "Decimal comma",
+    render: DecimalComma,
+  },
+  {
+    name: "UpperCaseAndReservedHelper",
+    title: "Upper case and reserved helper",
+    render: UpperCaseAndReservedHelper,
   },
 ];

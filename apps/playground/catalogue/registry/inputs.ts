@@ -2,25 +2,26 @@ import {
   Input,
   Select,
   Checkbox,
-  Toggle,
-  Spinner,
+  CheckboxGroup,
+  Switch,
+  NumberField,
   RadioGroup,
   Slider,
   SearchBar,
   Rating,
-  DatePickerInput,
-  DateRangePicker,
   DateTimePicker,
   Autocomplete,
-  Calendar,
-  ClockPicker,
   FormControl,
   PinInput,
   HelperText,
   RadioButton,
-  ClockDial,
   DatePicker,
   TimePicker,
+  PasswordField,
+  Editable,
+  Upload,
+  InputArea,
+  WeekStrip,
 } from "@its/glowup-ui";
 import type { ComponentMetadata } from "../types";
 
@@ -31,66 +32,393 @@ import type { ComponentMetadata } from "../types";
  */
 const HAS_CALENDAR = (values: Record<string, any>) => values.mode !== "time";
 const HAS_CLOCK = (values: Record<string, any>) => values.mode !== "date";
+const FIELD_VARIANT = {
+  type: "select" as const,
+  default: "outlined",
+  label: "Variant",
+  options: [
+    { label: "Outlined", value: "outlined" },
+    { label: "Filled", value: "filled" },
+  ],
+};
 
-/** Inputs: 22 catalogue entries. */
+/** Where the label goes has nothing to do with the variant, which is the look of the box. */
+const LABEL_PLACEMENT = {
+  type: "select" as const,
+  default: "outside",
+  label: "Label placement",
+  options: [
+    { label: "Outside", value: "outside" },
+    { label: "Inside", value: "inside" },
+  ],
+};
+
+/** Web only: how the default variant opens. Static pickers open nothing. */
+const PRESENTATION = {
+  type: "select" as const,
+  default: "auto",
+  label: "Presentation (web)",
+  options: [
+    { label: "Auto (dialog on touch / narrow)", value: "auto" },
+    { label: "Popover", value: "popover" },
+    { label: "Dialog", value: "dialog" },
+  ],
+  appliesWhen: (values: Record<string, any>) => values.variant !== "static",
+};
+
+/** A static picker is just the surface: no field, so none of the field's props. */
+const HAS_FIELD = (values: Record<string, any>) => values.variant !== "static";
+
+/** The look of a picker's field, as `variant` on `Input`: `variant` on a picker is default or static. */
+const FIELD_VARIANT_PICKER = {
+  ...FIELD_VARIANT,
+  label: "Field variant",
+  appliesWhen: HAS_FIELD,
+};
+
+const VARIANT = {
+  type: "select" as const,
+  default: "default",
+  label: "Variant",
+  options: [
+    { label: "Default (field and dialog)", value: "default" },
+    { label: "Static (inline)", value: "static" },
+  ],
+};
+
+/**
+ * The field of every picker, whatever it is locked to. The library keeps the
+ * defaults of the picker's props in a hook, not in the component's
+ * destructuring, so the prop table shows none: these start empty or off.
+ * `value`, `onChange` and `selectionMode` (the shape of the value) are the
+ * example's state, not controls.
+ */
+const PICKER_FIELD = {
+  label: {
+    type: "text" as const,
+    default: "",
+    label: "Label",
+    appliesWhen: HAS_FIELD,
+  },
+  placeholder: {
+    type: "text" as const,
+    default: "",
+    label: "Placeholder",
+    appliesWhen: HAS_FIELD,
+  },
+  helperText: {
+    type: "text" as const,
+    default: "",
+    label: "Helper Text",
+    // Every field in the kit hides its helper text while an error shows.
+    appliesWhen: (values: Record<string, any>) =>
+      !values.error && HAS_FIELD(values),
+  },
+  error: {
+    type: "text" as const,
+    default: "",
+    label: "Error Message",
+    appliesWhen: HAS_FIELD,
+  },
+  required: {
+    type: "boolean" as const,
+    default: false,
+    label: "Required",
+    appliesWhen: HAS_FIELD,
+  },
+  clearable: {
+    type: "boolean" as const,
+    default: false,
+    label: "Clearable",
+    appliesWhen: HAS_FIELD,
+  },
+};
+
+/**
+ * Whether the popup draws OK. Off, a time finishes after its minute and a range
+ * after its second end (a set of days and typed entry keep theirs). The
+ * component reads its default from the picker's own wrapper, so it is `true`.
+ */
+const SHOW_OK_BUTTON = {
+  type: "boolean" as const,
+  default: true,
+  label: "Show OK button",
+  appliesWhen: HAS_FIELD,
+};
+
+const LOCALE = {
+  type: "select" as const,
+  default: "",
+  label: "Locale override",
+  options: [
+    { label: "Device", value: "" },
+    { label: "it-IT", value: "it-IT" },
+    { label: "en-US", value: "en-US" },
+    { label: "de-DE", value: "de-DE" },
+    { label: "ja-JP", value: "ja-JP" },
+    { label: "ar-EG", value: "ar-EG" },
+  ],
+};
+
+const SCROLL_MODE = {
+  type: "select" as const,
+  default: "endless",
+  label: "Month scrolling",
+  options: [
+    { label: "Endless", value: "endless" },
+    { label: "Paged", value: "paged" },
+  ],
+};
+
+const MINUTE_INTERVAL = {
+  type: "select" as const,
+  default: 1,
+  label: "Minute interval",
+  options: [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30].map((minutes) => ({
+    label: String(minutes),
+    value: minutes,
+  })),
+};
+
+const USE_24_HOUR_CLOCK = {
+  type: "boolean" as const,
+  default: false,
+  label: "Force 24h clock",
+};
+
+/** Which surface the dialog opens on. A static picker has no dialog. */
+const DEFAULT_INPUT_TYPE = {
+  type: "select" as const,
+  default: "picker",
+  label: "Opens on",
+  options: [
+    { label: "Calendar / clock", value: "picker" },
+    { label: "Typed entry", value: "keyboard" },
+  ],
+  appliesWhen: HAS_FIELD,
+};
+
+/**
+ * The controls of `Input`'s props. `PasswordField` is an Input with a few
+ * props taken away and a few added, so it offers the same controls for the ones
+ * it keeps.
+ */
+const INPUT_PROPS: ComponentMetadata["props"] = {
+  label: { type: "text", default: "", label: "Label" },
+  placeholder: { type: "text", default: "", label: "Placeholder" },
+  helperText: {
+    type: "text",
+    default: "",
+    label: "Helper Text",
+    // Every field in the kit hides its helper text while an error shows.
+    appliesWhen: (values) => !values.error,
+  },
+  error: { type: "text", default: "", label: "Error Message" },
+  leadingIcon: { type: "icon", default: "", label: "Leading icon" },
+  trailingIcon: { type: "icon", default: "", label: "Trailing icon" },
+  prefix: { type: "text", default: "", label: "Prefix" },
+  suffix: { type: "text", default: "", label: "Suffix" },
+  type: {
+    type: "select",
+    default: "text",
+    label: "Type",
+    options: [
+      { label: "Text", value: "text" },
+      { label: "Number", value: "number" },
+    ],
+  },
+  decimalSeparator: {
+    type: "select",
+    default: ".",
+    label: "Decimal separator",
+    options: [
+      { label: "Point (12.50)", value: "." },
+      { label: "Comma (12,50)", value: "," },
+    ],
+    // Only a number field has a decimal mark.
+    appliesWhen: (values) => values.type === "number",
+  },
+  precision: {
+    type: "number",
+    // Unset, like the component's own default: any number of decimals.
+    default: undefined,
+    label: "Precision (decimals)",
+    appliesWhen: (values) => values.type === "number",
+  },
+  maxLength: {
+    type: "number",
+    default: undefined,
+    label: "Max length",
+  },
+  variant: FIELD_VARIANT,
+  labelPlacement: LABEL_PLACEMENT,
+  density: {
+    type: "select",
+    default: "normal",
+    label: "Density",
+    options: [
+      { label: "Normal", value: "normal" },
+      { label: "Dense", value: "dense" },
+    ],
+  },
+  fullWidth: { type: "boolean", default: true, label: "Full width" },
+  required: { type: "boolean", default: false, label: "Required" },
+  disabled: { type: "boolean", default: false, label: "Disabled" },
+  readonly: { type: "boolean", default: false, label: "Read only" },
+  secureTextEntry: {
+    type: "boolean",
+    default: false,
+    label: "Secure text entry",
+  },
+  allUpperCase: { type: "boolean", default: false, label: "Upper case" },
+  reserveHelperText: {
+    type: "boolean",
+    default: false,
+    label: "Reserve helper line",
+  },
+};
+
+/** The controls of `source` named by `keys`. */
+const pick = (source: ComponentMetadata["props"], keys: string[]) =>
+  Object.fromEntries(keys.map((key) => [key, source[key]]));
+
+/** Inputs: 23 catalogue entries. */
 export const inputs: Record<string, ComponentMetadata> = {
   Input: {
+    name: "Input",
     Component: Input,
     props: {
-      label: { type: "text", default: "User Name", label: "Label" },
-      placeholder: {
-        type: "text",
-        default: "Enter name...",
-        label: "Placeholder",
+      ...INPUT_PROPS,
+    },
+  },
+  InputArea: {
+    name: "InputArea",
+    Component: InputArea,
+    props: {
+      ...pick(INPUT_PROPS, [
+        "label",
+        "placeholder",
+        "helperText",
+        "error",
+        "leadingIcon",
+        "trailingIcon",
+        "maxLength",
+        "variant",
+        "labelPlacement",
+        "density",
+        "fullWidth",
+        "required",
+        "disabled",
+        "readonly",
+        "reserveHelperText",
+      ]),
+      // Unset, like the component's own default: 4 lines while none of the
+      // three is given.
+      rows: {
+        type: "number",
+        default: undefined,
+        label: "Rows (fixed height)",
       },
-      value: { type: "text", default: "", label: "Value" },
-      error: { type: "text", default: "", label: "Error Message" },
-      helperText: {
-        type: "text",
-        default: "",
-        label: "Helper Text",
-        // Every field in the kit hides its helper text while an error shows.
-        appliesWhen: (values) => !values.error,
+      minRows: {
+        type: "number",
+        default: undefined,
+        label: "Min rows",
+        // `rows` fixes the height, so it wins over the two that let it grow.
+        appliesWhen: (values) => values.rows === undefined,
       },
-      required: { type: "boolean", default: false, label: "Required" },
-      disabled: { type: "boolean", default: false, label: "Disabled" },
+      maxRows: {
+        type: "number",
+        default: undefined,
+        label: "Max rows",
+        appliesWhen: (values) => values.rows === undefined,
+      },
+    },
+  },
+  PasswordField: {
+    name: "PasswordField",
+    Component: PasswordField,
+    props: {
+      ...pick(INPUT_PROPS, [
+        "label",
+        "placeholder",
+        "helperText",
+        "error",
+        "leadingIcon",
+        "prefix",
+        "suffix",
+        "maxLength",
+        "variant",
+        "labelPlacement",
+        "density",
+        "fullWidth",
+        "required",
+        "disabled",
+        "readonly",
+        "reserveHelperText",
+      ]),
+      showToggle: { type: "boolean", default: true, label: "Show toggle" },
+      showStrength: {
+        type: "boolean",
+        default: false,
+        label: "Strength meter",
+      },
+      autoComplete: {
+        type: "select",
+        default: "current-password",
+        label: "Autofill",
+        options: [
+          { label: "Current password", value: "current-password" },
+          { label: "New password", value: "new-password" },
+        ],
+      },
     },
   },
   Select: {
+    name: "Select",
     Component: Select,
-    sample: {
-      options: [
-        { id: "it", label: "Italy", value: "it", icon: "flag-outline" },
-        { id: "fr", label: "France", value: "fr", icon: "flag-outline" },
-        { id: "de", label: "Germany", value: "de", icon: "flag-outline" },
-        { id: "es", label: "Spain", value: "es", icon: "flag-outline" },
-      ],
-    },
-    controlled: { onSelect: "value" },
-    stage: { width: "100%", maxWidth: 360 },
     props: {
-      label: { type: "text", default: "Country", label: "Label" },
-      value: { type: "text", default: "it", label: "Value" },
-      placeholder: { type: "text", default: "Select…", label: "Placeholder" },
-      variant: {
+      label: { type: "text", default: "", label: "Label" },
+      placeholder: {
+        type: "text",
+        default: "Select an option",
+        label: "Placeholder",
+      },
+      variant: FIELD_VARIANT,
+      labelPlacement: LABEL_PLACEMENT,
+      density: {
         type: "select",
-        default: "outlined",
-        label: "Variant",
+        default: "normal",
+        label: "Density",
         options: [
-          { label: "Outlined", value: "outlined" },
-          { label: "Filled", value: "filled" },
+          { label: "Normal", value: "normal" },
+          { label: "Dense", value: "dense" },
         ],
+      },
+      fullWidth: { type: "boolean", default: true, label: "Full width" },
+      multiple: { type: "boolean", default: false, label: "Multiple" },
+      showAsChips: {
+        type: "boolean",
+        default: false,
+        label: "Show as chips",
+        // The chips are the selection of a multiple select.
+        appliesWhen: (values) => !!values.multiple,
+      },
+      nullable: {
+        type: "boolean",
+        default: false,
+        label: "Nullable",
+        // A multiple select can already uncheck every option.
+        appliesWhen: (values) => !values.multiple,
       },
       error: { type: "text", default: "", label: "Error Message" },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   Checkbox: {
+    name: "Checkbox",
     Component: Checkbox,
-    controlled: { onValueChange: "checked" },
     props: {
-      label: { type: "text", default: "Accept terms", label: "Label" },
-      checked: { type: "boolean", default: false, label: "Checked" },
+      label: { type: "text", default: "", label: "Label" },
       indeterminate: {
         type: "boolean",
         default: false,
@@ -109,11 +437,36 @@ export const inputs: Record<string, ComponentMetadata> = {
       error: { type: "boolean", default: false, label: "Error" },
     },
   },
+  CheckboxGroup: {
+    name: "CheckboxGroup",
+    Component: CheckboxGroup,
+    props: {
+      label: { type: "text", default: "", label: "Label" },
+      direction: {
+        type: "select",
+        default: "column",
+        label: "Direction",
+        options: [
+          { label: "Column", value: "column" },
+          { label: "Row", value: "row" },
+        ],
+      },
+      helperText: {
+        type: "text",
+        default: "",
+        label: "Helper Text",
+        // Every field in the kit hides its helper text while an error shows.
+        appliesWhen: (values) => !values.error,
+      },
+      error: { type: "text", default: "", label: "Error Message" },
+      required: { type: "boolean", default: false, label: "Required" },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
+    },
+  },
   RadioButton: {
+    name: "RadioButton",
     Component: RadioButton,
     props: {
-      selected: { type: "boolean", default: true, label: "Selected" },
-      label: { type: "text", default: "Single option", label: "Label" },
       labelPosition: {
         type: "select",
         default: "right",
@@ -128,18 +481,10 @@ export const inputs: Record<string, ComponentMetadata> = {
     },
   },
   RadioGroup: {
+    name: "RadioGroup",
     Component: RadioGroup,
-    sample: {
-      options: [
-        { id: "a", label: "Option A", value: "a" },
-        { id: "b", label: "Option B (disabled)", value: "b", disabled: true },
-        { id: "c", label: "Option C", value: "c" },
-      ],
-    },
-    controlled: { onValueChange: "value" },
     props: {
-      label: { type: "text", default: "Choose one", label: "Label" },
-      value: { type: "text", default: "a", label: "Value" },
+      label: { type: "text", default: "", label: "Label" },
       direction: {
         type: "select",
         default: "column",
@@ -153,33 +498,53 @@ export const inputs: Record<string, ComponentMetadata> = {
       error: { type: "text", default: "", label: "Error Message" },
     },
   },
-  Toggle: {
-    Component: Toggle,
-    controlled: { onValueChange: "value" },
+  Switch: {
+    name: "Switch",
+    Component: Switch,
     props: {
-      value: { type: "boolean", default: true, label: "Value" },
-      width: { type: "number", default: 48, label: "Width" },
-      height: { type: "number", default: 28, label: "Height" },
+      label: { type: "text", default: "", label: "Label" },
+      labelPlacement: {
+        type: "select",
+        default: "end",
+        label: "Label placement",
+        options: [
+          { label: "End", value: "end" },
+          { label: "Start", value: "start" },
+          { label: "Top", value: "top" },
+          { label: "Bottom", value: "bottom" },
+        ],
+        // Without a label there is nothing to place.
+        appliesWhen: (values) => !!values.label,
+      },
+      size: {
+        type: "select",
+        default: "medium",
+        label: "Size",
+        options: [
+          { label: "Small", value: "small" },
+          { label: "Medium", value: "medium" },
+          { label: "Large", value: "large" },
+        ],
+      },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   Slider: {
+    name: "Slider",
     Component: Slider,
-    controlled: { onValueChange: "value" },
-    dropWhenFalsy: ["step"],
     props: {
-      value: { type: "number", default: 40, label: "Value" },
       min: { type: "number", default: 0, label: "Min" },
       max: { type: "number", default: 100, label: "Max" },
-      // Not 0: a continuous slider is the duller half of this component and
-      // it left both this control and Marks doing nothing until you found the
-      // connection between them. 10 divides the default 0-100 range evenly and
-      // the default value of 40 sits on a step.
-      step: { type: "number", default: 10, label: "Step (0 = off)" },
-      label: { type: "text", default: "Volume", label: "Label" },
+      step: {
+        type: "number",
+        // Unset, like the component's own default: a continuous track.
+        default: undefined,
+        label: "Step (empty = continuous)",
+      },
+      label: { type: "text", default: "", label: "Label" },
       showValueLabel: {
         type: "boolean",
-        default: true,
+        default: false,
         label: "Show Value",
       },
       marks: {
@@ -189,44 +554,61 @@ export const inputs: Record<string, ComponentMetadata> = {
         // A tick per step, so there is nothing to draw on a continuous track.
         appliesWhen: (values) => Number(values.step) > 0,
       },
+      interaction: {
+        type: "select",
+        default: "both",
+        label: "Interaction",
+        options: [
+          { label: "Both", value: "both" },
+          { label: "Drag", value: "drag" },
+          { label: "Click", value: "click" },
+        ],
+      },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
-  Spinner: {
-    Component: Spinner,
-    controlled: { onChange: "value" },
+  NumberField: {
+    name: "NumberField",
+    Component: NumberField,
     props: {
-      label: { type: "text", default: "Loading...", label: "Label" },
-      value: { type: "number", default: 10, label: "Value" },
-      min: { type: "number", default: 0, label: "Min" },
-      max: { type: "number", default: 100, label: "Max" },
+      label: { type: "text", default: "", label: "Label" },
+      min: { type: "number", default: undefined, label: "Min" },
+      max: { type: "number", default: undefined, label: "Max" },
+      step: { type: "number", default: 1, label: "Step" },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   SearchBar: {
+    name: "SearchBar",
     Component: SearchBar,
-    controlled: { onChangeText: "value" },
     props: {
-      value: { type: "text", default: "", label: "Value" },
       placeholder: { type: "text", default: "Search", label: "Placeholder" },
+      icon: { type: "icon", default: "magnify", label: "Icon" },
+      debounceTime: { type: "number", default: 0, label: "Debounce (ms)" },
+      showLoading: { type: "boolean", default: false, label: "Show loading" },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   Autocomplete: {
+    name: "Autocomplete",
     Component: Autocomplete,
     props: {
-      label: { type: "text", default: "Country", label: "Label" },
-      placeholder: {
-        type: "text",
-        default: "Start typing…",
-        label: "Placeholder",
-      },
+      label: { type: "text", default: "", label: "Label" },
+      placeholder: { type: "text", default: "", label: "Placeholder" },
+      variant: FIELD_VARIANT,
+      labelPlacement: LABEL_PLACEMENT,
+      fullWidth: { type: "boolean", default: true, label: "Full width" },
+      multiple: { type: "boolean", default: false, label: "Multiple" },
+      leadingIcon: { type: "icon", default: "", label: "Leading icon" },
       minChars: { type: "number", default: 1, label: "Min Chars" },
       loading: { type: "boolean", default: false, label: "Loading" },
-      emptyMessage: {
-        type: "text",
-        default: "No match",
-        label: "Empty Message",
+      allowCustomValue: {
+        type: "boolean",
+        default: true,
+        label: "Allow custom value",
       },
+      clearable: { type: "boolean", default: true, label: "Clearable" },
+      emptyMessage: { type: "text", default: "", label: "Empty Message" },
       helperText: {
         type: "text",
         default: "",
@@ -235,14 +617,26 @@ export const inputs: Record<string, ComponentMetadata> = {
         appliesWhen: (values) => !values.error,
       },
       error: { type: "text", default: "", label: "Error Message" },
+      required: { type: "boolean", default: false, label: "Required" },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   PinInput: {
+    name: "PinInput",
     Component: PinInput,
     props: {
-      label: { type: "text", default: "Verification code", label: "Label" },
+      label: { type: "text", default: "", label: "Label" },
       length: { type: "number", default: 6, label: "Length" },
+      cellSize: { type: "number", default: 48, label: "Cell size" },
+      variant: {
+        type: "select",
+        default: "outlined",
+        label: "Variant",
+        options: [
+          { label: "Outlined", value: "outlined" },
+          { label: "Filled", value: "filled" },
+        ],
+      },
       type: {
         type: "select",
         default: "numeric",
@@ -255,22 +649,82 @@ export const inputs: Record<string, ComponentMetadata> = {
       mask: { type: "boolean", default: false, label: "Mask" },
       helperText: {
         type: "text",
-        default: "Paste the whole code into any cell",
+        default: "",
         label: "Helper Text",
         // Every field in the kit hides its helper text while an error shows.
         appliesWhen: (values) => !values.error,
       },
       error: { type: "text", default: "", label: "Error Message" },
+      required: { type: "boolean", default: false, label: "Required" },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
+  Editable: {
+    name: "Editable",
+    Component: Editable,
+    props: {
+      type: {
+        type: "select",
+        default: "text",
+        label: "Type",
+        options: [
+          { label: "Text", value: "text" },
+          { label: "Textarea", value: "textarea" },
+          { label: "Number", value: "number" },
+          { label: "Select", value: "select" },
+        ],
+      },
+      placeholder: { type: "text", default: "Edit", label: "Placeholder" },
+      submitMode: {
+        type: "select",
+        default: "both",
+        label: "Submit mode",
+        options: [
+          { label: "Enter or blur", value: "both" },
+          { label: "Blur", value: "blur" },
+          { label: "Enter", value: "enter" },
+          { label: "Buttons only", value: "none" },
+        ],
+      },
+      showControls: { type: "boolean", default: false, label: "Show buttons" },
+      fullWidth: { type: "boolean", default: false, label: "Full width" },
+      selectAllOnFocus: {
+        type: "boolean",
+        default: false,
+        label: "Select all on focus",
+        // A dropdown has no text to select.
+        appliesWhen: (values) => values.type !== "select",
+      },
+      precision: {
+        type: "number",
+        // Unset, like the component's own default: any number of decimals.
+        default: undefined,
+        label: "Precision (decimals)",
+        appliesWhen: (values) => values.type === "number",
+      },
+      variant: FIELD_VARIANT,
+      size: {
+        type: "select",
+        default: "medium",
+        label: "Size",
+        options: [
+          { label: "Small", value: "small" },
+          { label: "Medium", value: "medium" },
+          { label: "Large", value: "large" },
+        ],
+      },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
+      readOnly: { type: "boolean", default: false, label: "Read only" },
+    },
+  },
   FormControl: {
+    name: "FormControl",
     Component: FormControl,
     props: {
-      label: { type: "text", default: "Notifications", label: "Label" },
+      label: { type: "text", default: "", label: "Label" },
       helperText: {
         type: "text",
-        default: "We only email about incidents.",
+        default: "",
         label: "Helper Text",
         // Every field in the kit hides its helper text while an error shows.
         appliesWhen: (values) => !values.error,
@@ -281,10 +735,13 @@ export const inputs: Record<string, ComponentMetadata> = {
     },
   },
   DateTimePicker: {
+    name: "DateTimePicker",
     Component: DateTimePicker,
     clientOnly: true,
     props: {
-      label: { type: "text", default: "Pick a date", label: "Label" },
+      variant: VARIANT,
+      presentation: PRESENTATION,
+      fieldVariant: FIELD_VARIANT_PICKER,
       mode: {
         type: "select",
         default: "date",
@@ -295,330 +752,127 @@ export const inputs: Record<string, ComponentMetadata> = {
           { label: "Time", value: "time" },
         ],
       },
-      selectionMode: {
-        type: "select",
-        default: "single",
-        label: "Selection",
-        options: [
-          { label: "Single", value: "single" },
-          { label: "Range", value: "range" },
-          { label: "Multiple", value: "multiple" },
-        ],
-        // A time picker always collects one instant; the library forces
-        // "single" behind your back rather than honouring this.
-        appliesWhen: (values) => values.mode !== "time",
-      },
-      scrollMode: {
-        type: "select",
-        default: "endless",
-        label: "Month scrolling",
-        options: [
-          { label: "Endless", value: "endless" },
-          { label: "Paged", value: "paged" },
-        ],
-        appliesWhen: HAS_CALENDAR,
-      },
-      locale: {
-        type: "select",
-        default: "",
-        label: "Locale override",
-        options: [
-          { label: "Device", value: "" },
-          { label: "it-IT", value: "it-IT" },
-          { label: "en-US", value: "en-US" },
-          { label: "de-DE", value: "de-DE" },
-          { label: "ja-JP", value: "ja-JP" },
-          { label: "ar-EG", value: "ar-EG" },
-        ],
-      },
-      minuteInterval: {
-        type: "select",
-        default: 1,
-        label: "Minute interval",
-        options: [
-          { label: "1", value: 1 },
-          { label: "5", value: 5 },
-          { label: "15", value: 15 },
-          { label: "30", value: 30 },
-        ],
-        appliesWhen: HAS_CLOCK,
-      },
-      placeholder: {
-        type: "text",
-        default: "No date selected",
-        label: "Placeholder",
-      },
-      helperText: {
-        type: "text",
-        default: "",
-        label: "Helper Text",
-        // Every field in the kit hides its helper text while an error shows.
-        appliesWhen: (values) => !values.error,
-      },
-      error: { type: "text", default: "", label: "Error Message" },
-      required: { type: "boolean", default: false, label: "Required" },
-      clearable: { type: "boolean", default: true, label: "Clearable" },
-      inputEnabled: {
-        type: "boolean",
-        default: true,
-        label: "Typed entry",
-        // The keyboard surface is only offered for one plain date.
-        appliesWhen: (values) =>
-          values.mode === "date" && values.selectionMode === "single",
-      },
-      use24HourClock: {
-        type: "boolean",
-        default: false,
-        label: "Force 24h clock",
-        appliesWhen: HAS_CLOCK,
-      },
-      limitToThisMonth: {
-        type: "boolean",
-        default: false,
-        label: "Min/max = this month",
-        appliesWhen: HAS_CALENDAR,
-      },
-      noWeekends: {
-        type: "boolean",
-        default: false,
-        label: "Disable weekends",
-        appliesWhen: HAS_CALENDAR,
-      },
+      ...PICKER_FIELD,
+      locale: LOCALE,
+      scrollMode: { ...SCROLL_MODE, appliesWhen: HAS_CALENDAR },
+      minuteInterval: { ...MINUTE_INTERVAL, appliesWhen: HAS_CLOCK },
+      use24HourClock: { ...USE_24_HOUR_CLOCK, appliesWhen: HAS_CLOCK },
+      defaultInputType: DEFAULT_INPUT_TYPE,
+      showOkButton: SHOW_OK_BUTTON,
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   DatePicker: {
+    name: "DatePicker",
     Component: DatePicker,
     clientOnly: true,
     props: {
-      label: { type: "text", default: "Service date", label: "Label" },
-    },
-  },
-  DatePickerInput: {
-    Component: DatePickerInput,
-    clientOnly: true,
-    props: {
-      label: { type: "text", default: "Date of birth", label: "Label" },
-      placeholder: { type: "text", default: "Not set", label: "Placeholder" },
-      helperText: {
-        type: "text",
-        default: "Type it, or pick it from the calendar",
-        label: "Helper Text",
-        // Every field in the kit hides its helper text while an error shows.
-        appliesWhen: (values) => !values.error,
-      },
-      locale: {
-        type: "select",
-        default: "",
-        label: "Locale override",
-        options: [
-          { label: "Device", value: "" },
-          { label: "it-IT", value: "it-IT" },
-          { label: "en-US", value: "en-US" },
-          { label: "ja-JP", value: "ja-JP" },
-        ],
-      },
-      error: { type: "text", default: "", label: "Error Message" },
-      required: { type: "boolean", default: false, label: "Required" },
-      clearable: { type: "boolean", default: true, label: "Clearable" },
-      limitToThisMonth: {
-        type: "boolean",
-        default: false,
-        label: "Valid range = this month",
-      },
-      noWeekends: {
-        type: "boolean",
-        default: false,
-        label: "Disable weekends",
-      },
+      variant: VARIANT,
+      presentation: PRESENTATION,
+      fieldVariant: FIELD_VARIANT_PICKER,
+      ...PICKER_FIELD,
+      locale: LOCALE,
+      scrollMode: SCROLL_MODE,
+      defaultInputType: DEFAULT_INPUT_TYPE,
+      showOkButton: SHOW_OK_BUTTON,
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
-  DateRangePicker: {
-    Component: DateRangePicker,
+  WeekStrip: {
+    name: "WeekStrip",
+    Component: WeekStrip,
     clientOnly: true,
     props: {
-      label: { type: "text", default: "Reporting period", label: "Label" },
-      placeholder: { type: "text", default: "No period", label: "Placeholder" },
-      scrollMode: {
-        type: "select",
-        default: "endless",
-        label: "Month scrolling",
-        options: [
-          { label: "Endless", value: "endless" },
-          { label: "Paged", value: "paged" },
-        ],
-      },
-      locale: {
-        type: "select",
-        default: "",
-        label: "Locale override",
-        options: [
-          { label: "Device", value: "" },
-          { label: "it-IT", value: "it-IT" },
-          { label: "en-US", value: "en-US" },
-          { label: "ja-JP", value: "ja-JP" },
-        ],
-      },
-      helperText: { type: "text", default: "", label: "Helper Text" },
-      clearable: { type: "boolean", default: true, label: "Clearable" },
-      limitToThisMonth: {
-        type: "boolean",
-        default: false,
-        label: "Valid range = this month",
-      },
-      noWeekends: {
-        type: "boolean",
-        default: false,
-        label: "Disable weekends",
-      },
-      disabled: { type: "boolean", default: false, label: "Disabled" },
+      locale: LOCALE,
+      gradient: { type: "boolean", default: false, label: "Brand gradient" },
     },
   },
   TimePicker: {
+    name: "TimePicker",
     Component: TimePicker,
     clientOnly: true,
     props: {
-      label: { type: "text", default: "Service time", label: "Label" },
-    },
-  },
-  Calendar: {
-    Component: Calendar,
-    clientOnly: true,
-    props: {
-      selectionMode: {
-        type: "select",
-        default: "single",
-        label: "Selection",
-        options: [
-          { label: "Single", value: "single" },
-          { label: "Range", value: "range" },
-          { label: "Multiple", value: "multiple" },
-        ],
-      },
-      scrollMode: {
-        type: "select",
-        default: "endless",
-        label: "Month scrolling",
-        options: [
-          { label: "Endless", value: "endless" },
-          { label: "Paged", value: "paged" },
-        ],
-      },
-      showToday: { type: "boolean", default: true, label: "Show 'Today'" },
-      keyboardNavigation: {
-        type: "boolean",
-        default: true,
-        label: "Keyboard nav (web)",
-      },
-      locale: {
-        type: "select",
-        default: "",
-        label: "Locale override",
-        options: [
-          { label: "Device", value: "" },
-          { label: "it-IT", value: "it-IT" },
-          { label: "en-US", value: "en-US" },
-          { label: "ja-JP", value: "ja-JP" },
-        ],
-      },
-      noWeekends: {
-        type: "boolean",
-        default: false,
-        label: "Disable weekends",
-      },
-    },
-  },
-  ClockPicker: {
-    Component: ClockPicker,
-    clientOnly: true,
-    props: {
-      inputType: {
-        type: "select",
-        default: "picker",
-        label: "Surface",
-        options: [
-          { label: "Clock dial", value: "picker" },
-          { label: "Text fields", value: "keyboard" },
-        ],
-      },
-      use24HourClock: {
-        type: "boolean",
-        default: false,
-        label: "Force 24h face",
-      },
-      minuteInterval: {
-        type: "select",
-        default: 1,
-        label: "Minute interval",
-        options: [
-          { label: "1", value: 1 },
-          { label: "5", value: 5 },
-          { label: "15", value: 15 },
-          { label: "30", value: 30 },
-        ],
-        // Only the dial snaps to it; the text fields take any two digits.
-        appliesWhen: (values) => values.inputType !== "keyboard",
-      },
-      locale: {
-        type: "select",
-        default: "",
-        label: "Locale override",
-        options: [
-          { label: "Device", value: "" },
-          { label: "it-IT", value: "it-IT" },
-          { label: "en-US", value: "en-US" },
-          { label: "ja-JP", value: "ja-JP" },
-        ],
-      },
-    },
-  },
-  ClockDial: {
-    Component: ClockDial,
-    props: {
-      unit: {
-        type: "select",
-        default: "hours",
-        label: "Unit",
-        options: [
-          { label: "Hours", value: "hours" },
-          { label: "Minutes", value: "minutes" },
-        ],
-      },
-      use24HourClock: {
-        type: "boolean",
-        default: true,
-        label: "24-hour clock",
-        // The minute face is the same twelve labels either way.
-        appliesWhen: (values) => values.unit === "hours",
-      },
-      minuteInterval: {
-        type: "number",
-        default: 5,
-        label: "Minute interval",
-        // The hour face has twelve fixed positions to snap to.
-        appliesWhen: (values) => values.unit === "minutes",
-      },
+      variant: VARIANT,
+      presentation: PRESENTATION,
+      fieldVariant: FIELD_VARIANT_PICKER,
+      ...PICKER_FIELD,
+      locale: LOCALE,
+      minuteInterval: MINUTE_INTERVAL,
+      use24HourClock: USE_24_HOUR_CLOCK,
+      defaultInputType: DEFAULT_INPUT_TYPE,
+      showOkButton: SHOW_OK_BUTTON,
+      disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   Rating: {
+    name: "Rating",
     Component: Rating,
-    controlled: { onChange: "value" },
     props: {
-      value: { type: "number", default: 3.5, label: "Value" },
       max: { type: "number", default: 5, label: "Max" },
       size: { type: "number", default: 24, label: "Size" },
+      interval: {
+        type: "select",
+        default: 1,
+        label: "Interval",
+        options: [
+          { label: "1", value: 1 },
+          { label: "0.5", value: 0.5 },
+        ],
+      },
+      icon: {
+        type: "icon",
+        default: "star",
+        label: "Icon",
+        // The empty icons are the `-outline` glyph of the same name.
+        withOutline: true,
+      },
+      required: { type: "boolean", default: false, label: "Required" },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
+    },
+  },
+  Upload: {
+    name: "Upload",
+    Component: Upload,
+    props: {
+      label: { type: "text", default: "", label: "Label" },
+      prompt: { type: "text", default: "", label: "Prompt" },
+      accept: {
+        type: "text",
+        default: "",
+        label: "Accept (image/*,.pdf)",
+      },
+      multiple: { type: "boolean", default: false, label: "Multiple" },
+      // Unset: no size limit.
+      maxSize: {
+        type: "number",
+        default: undefined,
+        label: "Max Size (bytes)",
+      },
+      // Only a list that takes several files has a limit to reach.
+      maxFiles: {
+        type: "number",
+        default: undefined,
+        label: "Max Files (with Multiple)",
+      },
+      variant: {
+        type: "select",
+        default: "dropzone",
+        label: "Variant",
+        options: [
+          { label: "Dropzone", value: "dropzone" },
+          { label: "Button", value: "button" },
+        ],
+      },
+      helperText: { type: "text", default: "", label: "Helper Text" },
+      error: { type: "text", default: "", label: "Error" },
       disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   HelperText: {
+    name: "HelperText",
     Component: HelperText,
     props: {
-      children: {
-        type: "text",
-        default: "Maximum 8 characters",
-        label: "Text",
-      },
+      children: { type: "text", default: "", label: "Text" },
       type: {
         type: "select",
         default: "info",

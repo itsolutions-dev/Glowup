@@ -1,12 +1,12 @@
 import { useState } from "react";
 import {
+  AlertDialog,
   Avatar,
   Banner,
   Box,
   Button,
   ButtonGroup,
   Chip,
-  ConfirmDialog,
   Divider,
   HStack,
   Icon,
@@ -14,7 +14,7 @@ import {
   ListSection,
   Select,
   Slider,
-  Toggle,
+  Switch,
   Typography,
   VStack,
   useTheme,
@@ -55,12 +55,12 @@ export default function Settings() {
   return (
     <Box
       radius="extraLarge"
-      bg="surface"
+      background="surface"
       borderWidth={1}
       borderColor="outlineVariant"
       style={{ overflow: "hidden" }}
     >
-      <VStack spacing="xs" p="l">
+      <VStack spacing="xs" padding={24}>
         <Typography
           variant="headlineSmall"
           style={{ color: theme.colors.onSurface }}
@@ -88,33 +88,33 @@ export default function Settings() {
 
       <ListSection title="Account" divider>
         <ListItem
-          leading={<Avatar name="Ada Lovelace" size={40} status="online" />}
-          secondary="ada@example.com"
-          trailing={<Chip label="Admin" size="small" mode="tonal" />}
-          onPress={() => {}}
-        >
-          Ada Lovelace
-        </ListItem>
+          icon={<Avatar name="Ada Lovelace" size={40} status="online" />}
+          secondaryText="ada@example.com"
+          action={<Chip label="Admin" size="small" variant="tonal" />}
+          onClick={() => {}}
+          primaryText="Ada Lovelace"
+        />
         <ListItem
-          leading={<Icon source="lock-outline" />}
-          secondary="Last changed 3 months ago"
-          trailing={<Icon source="chevron-right" />}
-          onPress={() => {}}
-        >
-          Password
-        </ListItem>
+          icon={<Icon source="lock-outline" />}
+          secondaryText="Last changed 3 months ago"
+          action={<Icon source="chevron-right" />}
+          onClick={() => {}}
+          primaryText="Password"
+        />
         <ListItem
-          leading={<Icon source="shield-check-outline" />}
-          secondary="Authenticator app"
-          trailing={<Chip label="On" size="small" icon="check" />}
-          onPress={() => {}}
-        >
-          Two-step verification
-        </ListItem>
+          icon={<Icon source="shield-check-outline" />}
+          secondaryText="Authenticator app"
+          action={<Chip label="On" size="small" icon="check" />}
+          onClick={() => {}}
+          primaryText="Two-step verification"
+        />
       </ListSection>
 
       <ListSection title="Appearance" divider>
-        <VStack spacing="m" px="m" pb="m">
+        <VStack
+          spacing="m"
+          style={{ paddingHorizontal: 16, paddingBottom: 16 }}
+        >
           <ButtonGroup
             type="connected"
             accessibilityLabel="Theme"
@@ -140,7 +140,7 @@ export default function Settings() {
           <Select
             label="Language"
             value={draft.language}
-            onSelect={(value) => set("language", value)}
+            onChange={(value) => set("language", value)}
             options={LANGUAGES}
           />
         </VStack>
@@ -148,41 +148,41 @@ export default function Settings() {
 
       <ListSection title="Notifications" divider>
         <ListItem
-          secondary="Mentions, replies and assignments"
-          trailing={
-            <Toggle
+          secondaryText="Mentions, replies and assignments"
+          action={
+            <Switch
+              accessibilityLabel="Push notifications"
               value={draft.push}
-              onValueChange={(value) => set("push", value)}
+              onChange={(value) => set("push", value)}
             />
           }
-        >
-          Push notifications
-        </ListItem>
+          primaryText="Push notifications"
+        />
         <ListItem
-          secondary="Everything that needs your attention"
-          trailing={
-            <Toggle
+          secondaryText="Everything that needs your attention"
+          action={
+            <Switch
+              accessibilityLabel="Email alerts"
               value={draft.email}
-              onValueChange={(value) => set("email", value)}
+              onChange={(value) => set("email", value)}
             />
           }
-        >
-          Email alerts
-        </ListItem>
+          primaryText="Email alerts"
+        />
         <ListItem
-          secondary="One summary every Monday"
-          trailing={
-            <Toggle
+          secondaryText="One summary every Monday"
+          action={
+            <Switch
+              accessibilityLabel="Weekly digest"
               value={draft.digest}
-              onValueChange={(value) => set("digest", value)}
+              onChange={(value) => set("digest", value)}
             />
           }
-        >
-          Weekly digest
-        </ListItem>
+          primaryText="Weekly digest"
+        />
       </ListSection>
 
-      <VStack spacing="s" p="l">
+      <VStack spacing="s" padding={24}>
         <Typography variant="titleSmall" style={{ color: theme.colors.error }}>
           Danger zone
         </Typography>
@@ -195,22 +195,25 @@ export default function Settings() {
             Delete the account and every project in it. This cannot be undone.
           </Typography>
           <Button
-            mode="outlined"
-            tone="error"
+            variant="outlined"
+            color="error"
             iconName="delete-outline"
-            onPress={() => setConfirmDelete(true)}
+            onClick={() => setConfirmDelete(true)}
           >
             Delete account
           </Button>
         </HStack>
       </VStack>
 
-      <ConfirmDialog
+      <AlertDialog
         visible={confirmDelete}
         title="Delete your account?"
         message="All 24 projects and their history will be removed permanently."
-        confirmText="Delete"
-        onConfirm={() => setConfirmDelete(false)}
+        actionText="Delete"
+        cancelText="Cancel"
+        disableBackdropClick={false}
+        disableEscapeKeyDown={false}
+        onAction={() => setConfirmDelete(false)}
         onCancel={() => setConfirmDelete(false)}
       />
     </Box>

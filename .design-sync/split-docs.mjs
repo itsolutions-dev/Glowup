@@ -37,7 +37,8 @@ const flush = () => {
 };
 
 for (const line of lines) {
-  const h2 = /^##\s+(?:\d+\.\s*)?(.+?)\s*$/.exec(line);
+  // "## 8. Layout" and "## 8b. Drag and Drop" both lose their number.
+  const h2 = /^##\s+(?:\d+[a-z]?\.\s*)?(.+?)\s*$/.exec(line);
   if (h2 && !line.startsWith("###")) {
     flush();
     const title = h2[1];
@@ -104,9 +105,7 @@ const EXTRA_DOCS = {
       "",
       "```tsx",
       "<ThemeProvider>",
-      "  <AlertProvider>",
-      "    <AlertProviderWrapper>{/* app */}</AlertProviderWrapper>",
-      "  </AlertProvider>",
+      "  <AlertProvider>{/* app */}</AlertProvider>",
       "</ThemeProvider>",
       "```",
       "",
@@ -121,16 +120,14 @@ const EXTRA_DOCS = {
       "themed modal on web. Wrap it inside `ThemeProvider`.",
       "",
       "Consumers raise an alert through the `Alert(title, message, buttons)`",
-      "singleton, which requires `AlertProviderWrapper` to be mounted below this",
-      "provider.",
+      "singleton, which this provider binds by itself.",
     ],
   ],
   AlertProviderWrapper: [
     "Providers",
     [
-      "Binds the `Alert(title, message, buttons)` singleton to the nearest",
-      "`AlertProvider`. Mount it directly inside `AlertProvider`; without it, calls",
-      "to `Alert()` only log a warning.",
+      "Deprecated: `AlertProvider` now binds the `Alert(title, message, buttons)`",
+      "singleton by itself, so this wrapper only renders its children.",
     ],
   ],
 };

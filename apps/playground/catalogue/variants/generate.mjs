@@ -50,13 +50,18 @@ const EXCLUDED = new Set([
   // (Card and Image also contain `<svg`, but inside data-URI strings, which
   // pass through untouched.)
   "Icon",
-  // A scrollable list built as a div with onScroll — that is a ScrollView in
-  // React Native, not a View with a handler.
-  "AnimatedFAB",
+  // The animated variant's demo is a scrollable list built as a div with
+  // onScroll — that is a ScrollView in React Native, not a View with a handler.
+  "FAB",
   // Measures its anchor with querySelector.
   "Autocomplete",
   // Lays its examples out with CSS grid.
   "Tooltip",
+  // Fake a drag in progress for the capture with querySelector and synthetic
+  // mouse events: web-only, and the site has its own "Drag and drop" section.
+  "DragDropProvider",
+  "Draggable",
+  "Droppable",
 ]);
 
 /**
@@ -70,8 +75,9 @@ const EXCLUDED = new Set([
  * overlay starts closed and opens from a trigger.
  */
 const PORTAL_OVERLAYS = new Set([
-  "Modal",
-  "ConfirmDialog",
+  "Dialog",
+  "AlertDialog",
+  "HoverCard",
   "BottomSheet",
   "Popover",
   "Menu",
@@ -87,7 +93,6 @@ const NOT_CATALOGUED = new Set([
   "ThemeProvider",
   "ToastProvider",
   "SafeAreaProvider",
-  "AppBar",
   "HStack",
   "VStack",
   // Parts previewed inside their parent's catalogue entry.
@@ -97,6 +102,9 @@ const NOT_CATALOGUED = new Set([
   "TableRow",
   "TableCell",
   "TableHeaderCell",
+  // Documented inside Form's page and CodeBlock's, not on pages of their own.
+  "FormField",
+  "HighlightedCode",
 ]);
 
 /** `WithIcons` → `With icons`, `FullWidth` → `Full width`. */
@@ -173,6 +181,16 @@ const enclosingObjectLiteral = (source, index) => {
   return undefined;
 };
 
+/** Whether `index` sits directly in a top-level `const name: ViewStyle = { … }`. */
+const isStyleConstant = (source, index) => {
+  const body = enclosingObjectLiteral(source, index);
+  if (!body) return false;
+  const start = source.lastIndexOf(body, index);
+  return /^const \w+: ViewStyle = $/m.test(
+    source.slice(source.lastIndexOf("\n", start) + 1, start),
+  );
+};
+
 /** Whether the style object around `index` already picks a main axis. */
 const declaresFlexDirection = (source, index) =>
   /\bflexDirection\s*:/.test(enclosingObjectLiteral(source, index) ?? "");
@@ -214,6 +232,26 @@ const convert = (source) => {
   out = out.replace(/\boverflowY:\s*"auto"/g, 'overflow: "scroll"');
   out = out.replace(/\boverflowX:\s*"auto"/g, 'overflow: "scroll"');
 
+  // A preview's frame is drawn for a desktop canvas: `width: 380` on its outer
+  // column. A phone has less than that once the page's margins are taken (the
+  // Pixel 8's 412 dp, 2/11: the cards ran past the right edge), so a frame as
+  // wide as a phone or wider fills what there is and stops at its width. On a
+  // wide screen nothing changes. Only a style constant's own `width` line, the
+  // frame, not a width written inline on an element inside it.
+  out = out.replace(
+    /^([ \t]+)width:\s*(\d+),[ \t]*$/gm,
+    (whole, indent, value, index) =>
+      Number(value) >= 320 && isStyleConstant(out, index)
+        ? `${indent}width: "100%",\n${indent}maxWidth: ${value},`
+        : whole,
+  );
+  // The same frame written inline, as a wrapper with nothing but a width.
+  out = out.replace(/<div style=\{\{ width: (\d+) \}\}>/g, (whole, value) =>
+    Number(value) >= 320
+      ? `<div style={{ width: "100%", maxWidth: ${value} }}>`
+      : whole,
+  );
+
   // `textAlign` on a layout wrapper is a browser-only inheritance trick: React
   // Native never inherits text styles, so the property does nothing on a View
   // and the previews that use it already repeat it on the Typography inside.
@@ -229,7 +267,8 @@ const convert = (source) => {
   // Import only what the converted file actually uses: an unused import is a
   // lint error, and not every preview has a layout wrapper or a style object.
   const needed = [
-    out.includes("<View") ? "View" : null,
+    // `<ViewportProvider` is not a View.
+    /<View[\s>]/.test(out) ? "View" : null,
     out.includes("ViewStyle") ? "type ViewStyle" : null,
   ].filter(Boolean);
 
@@ -254,8 +293,10 @@ const convert = (source) => {
 /** Exported preview functions, in the order the author wrote them. */
 const exportedVariants = (source) => {
   const found = [];
+  // The comment is the one right above the export: a body that may not hold
+  // `*/` keeps a comment above a helper from reaching down to the next export.
   const pattern =
-    /(\/\*\*([\s\S]*?)\*\/\s*)?export const ([A-Z][A-Za-z0-9]*)\s*=/g;
+    /(\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export const ([A-Z][A-Za-z0-9]*)\s*=/g;
   let match;
   while ((match = pattern.exec(source)) !== null) {
     const description = (match[2] ?? "")
@@ -268,8 +309,13 @@ const exportedVariants = (source) => {
   return found;
 };
 
-rmSync(OUT_DIR, { recursive: true, force: true });
+// The directory is overwritten in place and only files that are no longer
+// generated are removed, at the end. Deleting the whole directory first leaves
+// a moment with no `generated/index.ts`, and a Metro server that is running
+// then fails with "Unable to resolve module ./generated" until it is restarted
+// with a cleared cache.
 mkdirSync(OUT_DIR, { recursive: true });
+const written = new Set(["index.ts"]);
 
 const modules = [];
 const skipped = [];
@@ -326,6 +372,7 @@ ${variants
   const body = convert(source);
 
   writeFileSync(join(OUT_DIR, file), header + body + footer, "utf8");
+  written.add(file);
   modules.push({ component, file, count: variants.length });
 }
 
@@ -362,6 +409,11 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
+
+// What an earlier run wrote for a component that has since gone.
+for (const file of readdirSync(OUT_DIR)) {
+  if (!written.has(file)) rmSync(join(OUT_DIR, file), { force: true });
+}
 
 const total = modules.reduce((sum, m) => sum + m.count, 0);
 console.log(

@@ -16,7 +16,8 @@ const grid: ViewStyle = {
   flexDirection: "row",
   flexWrap: "wrap",
   gap: 12,
-  width: 380,
+  width: "100%",
+  maxWidth: 380,
 };
 
 const tile: ViewStyle = { width: 116, flexDirection: "row" };
@@ -58,10 +59,10 @@ export const Glow = () => (
       </Typography>
       <View style={{ height: 16 }} />
       <Button
-        mode="filled"
+        variant="filled"
         iconName="arrow-right"
-        iconPosition="right"
-        onPress={() => {}}
+        iconPosition="end"
+        onClick={() => {}}
       >
         Upgrade
       </Button>

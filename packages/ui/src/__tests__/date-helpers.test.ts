@@ -3,6 +3,7 @@ import {
   applyRangeSelection,
   EMPTY_RANGE,
   formatDateInput,
+  getDateInputHint,
   getDeviceLocale,
   parseDateInput,
   toggleMultipleSelection,
@@ -14,6 +15,15 @@ describe("parseDateInput", () => {
   it("reads the locale's field order", () => {
     expect(parseDateInput("22/11/2023", "it-IT")).toEqual(day(2023, 11, 22));
     expect(parseDateInput("11/22/2023", "en-US")).toEqual(day(2023, 11, 22));
+  });
+
+  it("reads digits typed without separators, in the locale's order", () => {
+    expect(parseDateInput("05112026", "it-IT")).toEqual(day(2026, 11, 5));
+    expect(parseDateInput("051126", "it-IT")).toEqual(day(2026, 11, 5));
+    expect(parseDateInput("11052026", "en-US")).toEqual(day(2026, 11, 5));
+    // Still being typed, or not a date.
+    expect(parseDateInput("0511202", "it-IT")).toBeNull();
+    expect(parseDateInput("31022026", "it-IT")).toBeNull();
   });
 
   it("rejects dates that do not exist instead of rolling them over", () => {
@@ -93,5 +103,18 @@ describe("getDeviceLocale", () => {
     const locale = getDeviceLocale();
     expect(typeof locale).toBe("string");
     expect(locale.length).toBeGreaterThan(0);
+  });
+});
+
+describe("getDateInputHint", () => {
+  it("spells the typing hint in the locale's order and letters", () => {
+    expect(getDateInputHint("en-US")).toBe("MM/DD/YYYY");
+    expect(getDateInputHint("en-GB")).toBe("DD/MM/YYYY");
+    expect(getDateInputHint("it-IT")).toBe("GG/MM/AAAA");
+    expect(getDateInputHint("de-DE")).toBe("TT.MM.JJJJ");
+  });
+
+  it("keeps English's letters for a script without letter case", () => {
+    expect(getDateInputHint("ja-JP")).toMatch(/^Y{4}.M{2}.D{2}$/);
   });
 });

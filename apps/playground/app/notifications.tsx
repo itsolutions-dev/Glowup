@@ -9,12 +9,12 @@ import {
   ListItem,
   ListSection,
   Skeleton,
-  Toggle,
+  StatusBadge,
+  Switch,
   Typography,
   VStack,
   useTheme,
   type MaterialCommunityIconsGlyphs,
-  HelperText,
 } from "@its/glowup-ui";
 import {
   DEFAULT_FOREGROUND,
@@ -32,12 +32,12 @@ import {
   type ForegroundPresentation,
   type NotificationCategory,
   type NotificationsEvent,
+  type PermissionStatus,
   type WebPushConfig,
   type WebPushPayload,
 } from "@its/glowup-notifications";
 
 import { CodeBlock } from "../site/CodeBlock";
-import { DevicePermission } from "../site/DevicePermission";
 import { Page, Section } from "../site/Page";
 
 const DEMO_CHANNEL = "demo";
@@ -118,8 +118,8 @@ const EnableNotifications = () => {
   const { status, canAskAgain, request, openSettings } = useNotificationPermission();
   if (status === "granted") return null;
   return canAskAgain
-    ? <Button onPress={() => request()}>Allow notifications</Button>
-    : <Button onPress={openSettings}>Open settings</Button>;
+    ? <Button onClick={() => request()}>Allow notifications</Button>
+    : <Button onClick={openSettings}>Open settings</Button>;
 };`;
 
 interface LoggedEvent {
@@ -150,6 +150,17 @@ const PRESENTATION_ROWS: {
     description: "Apply the badge count the payload carries.",
   },
 ];
+
+const STATUS_BADGE: Record<
+  PermissionStatus,
+  { label: string; type: "success" | "error" | "warning" }
+> = {
+  granted: { label: "Granted", type: "success" },
+  provisional: { label: "Provisional", type: "success" },
+  undetermined: { label: "Not asked", type: "warning" },
+  denied: { label: "Denied", type: "error" },
+  unsupported: { label: "Unsupported", type: "warning" },
+};
 
 const describeEvent = (
   event: NotificationsEvent,
@@ -282,18 +293,46 @@ export default function NotificationsPage() {
   );
 }
 
-const PermissionSection = () => (
-  <Section
-    title="Permission"
-    description="Read on mount and again whenever the app returns to the foreground, so it is right after a trip to system settings. On Android the demo channel exists before the prompt is shown."
-  >
-    <DevicePermission
-      {...useNotificationPermission()}
-      requestLabel="Allow notifications"
-      requestIcon="bell-outline"
-    />
-  </Section>
-);
+const PermissionSection = () => {
+  const { status, canAskAgain, request, openSettings } =
+    useNotificationPermission();
+  const [busy, setBusy] = useState(false);
+  const badge = STATUS_BADGE[status];
+  const allowed = status === "granted" || status === "provisional";
+
+  const ask = async () => {
+    setBusy(true);
+    try {
+      await request();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section
+      title="Permission"
+      description="Read on mount and again whenever the app returns to the foreground, so it is right after a trip to system settings. On Android the demo channel exists before the prompt is shown."
+    >
+      <HStack spacing="m" align="center" wrap>
+        <StatusBadge label={badge.label} type={badge.type} />
+        {status === "unsupported" || allowed ? null : canAskAgain ? (
+          <Button iconName="bell-outline" loading={busy} onClick={ask}>
+            Allow notifications
+          </Button>
+        ) : (
+          <Button
+            variant="outlined"
+            iconName="cog-outline"
+            onClick={openSettings}
+          >
+            Open settings
+          </Button>
+        )}
+      </HStack>
+    </Section>
+  );
+};
 
 const TokenSection = () => {
   const { theme } = useTheme();
@@ -313,10 +352,14 @@ const TokenSection = () => {
   } else if (status === "error") {
     body = (
       <VStack spacing="s" align="flex-start">
-        <HelperText type="error" padding="none">
+        <Typography variant="bodyMedium" style={{ color: theme.colors.error }}>
           {String(error)}
-        </HelperText>
-        <Button mode="text" iconName="refresh" onPress={() => void refresh()}>
+        </Typography>
+        <Button
+          variant="text"
+          iconName="refresh"
+          onClick={() => void refresh()}
+        >
           Try again
         </Button>
       </VStack>
@@ -359,18 +402,15 @@ const ForegroundSection = ({
         {PRESENTATION_ROWS.map((row) => (
           <ListItem
             key={row.key}
-            secondary={row.description}
-            trailing={
-              <Toggle
+            secondaryText={row.description}
+            action={
+              <Switch
                 value={value[row.key]}
-                onValueChange={(next) =>
-                  onChange({ ...value, [row.key]: next })
-                }
+                onChange={(next) => onChange({ ...value, [row.key]: next })}
               />
             }
-          >
-            {row.label}
-          </ListItem>
+            primaryText={row.label}
+          />
         ))}
       </ListSection>
     </Section>
@@ -428,11 +468,11 @@ const TrySection = () => {
     >
       <HStack>
         <Button
-          mode="tonal"
+          variant="tonal"
           iconName="send-outline"
           disabled={!allowed}
           loading={scheduled}
-          onPress={send}
+          onClick={send}
         >
           Send a test notification
         </Button>
@@ -479,34 +519,34 @@ const BadgeSection = () => {
       </Typography>
       <HStack spacing="s" wrap>
         <Button
-          mode="outlined"
+          variant="outlined"
           iconName="refresh"
           disabled={!isNotificationsSupported}
-          onPress={() => void refresh()}
+          onClick={() => void refresh()}
         >
           Read
         </Button>
         <Button
-          mode="outlined"
+          variant="outlined"
           iconName="numeric-3-circle-outline"
           disabled={!isNotificationsSupported}
-          onPress={run(() => setBadgeCount(3))}
+          onClick={run(() => setBadgeCount(3))}
         >
           Set badge to 3
         </Button>
         <Button
-          mode="outlined"
+          variant="outlined"
           iconName="close-circle-outline"
           disabled={!isNotificationsSupported}
-          onPress={run(clearBadge)}
+          onClick={run(clearBadge)}
         >
           Clear badge
         </Button>
         <Button
-          mode="outlined"
+          variant="outlined"
           iconName="notification-clear-all"
           disabled={!isNotificationsSupported}
-          onPress={run(dismissAllNotifications)}
+          onClick={run(dismissAllNotifications)}
         >
           Dismiss delivered
         </Button>
@@ -543,21 +583,20 @@ const EventLogSection = ({
               return (
                 <ListItem
                   key={key}
-                  leading={
+                  icon={
                     <Icon
                       source={icon}
                       size={24}
                       color={theme.colors.onSurfaceVariant}
                     />
                   }
-                  secondary={`${at} · ${detail}`}
-                >
-                  {title}
-                </ListItem>
+                  secondaryText={`${at} · ${detail}`}
+                  primaryText={title}
+                />
               );
             })}
           </ListSection>
-          <Button mode="text" iconName="delete-outline" onPress={onClear}>
+          <Button variant="text" iconName="delete-outline" onClick={onClear}>
             Clear
           </Button>
         </VStack>

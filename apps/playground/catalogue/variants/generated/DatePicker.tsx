@@ -9,7 +9,8 @@ import { DatePicker } from "@its/glowup-ui";
 // `DateTimePicker` carries its own marginBottom, so the column takes no gap.
 const stack: ViewStyle = {
   flexDirection: "column",
-  width: 340,
+  width: "100%",
+  maxWidth: 340,
 };
 
 const noop = () => {};
@@ -28,19 +29,14 @@ const nextWeek = new Date(2024, 4, 22);
 export const Basic = () => (
   <View style={stack}>
     <DatePicker label="Invoice date" value={later} onChange={noop} />
-    <DatePicker
-      label="Invoice date"
-      value={null}
-      placeholder="Not set"
-      onChange={noop}
-    />
+    {/* Empty, the typed-entry field shows the locale's date mask. */}
+    <DatePicker label="Invoice date" value={null} onChange={noop} />
   </View>
 );
 
 /**
  * Only `mode` is locked, so `selectionMode` still switches the shape of the
  * value: one `Date`, a `{ startDate, endDate }` pair, or an array of days.
- * (`DateRangePicker` is this same component with the range mode fixed too.)
  */
 export const SelectionModes = () => (
   <View style={stack}>
@@ -84,6 +80,28 @@ export const States = () => (
   </View>
 );
 
+/**
+ * `variant="static"` draws the calendar inline, in the page: no field, no
+ * dialog, no OK. Every tap reports through `onChange` at once, so it is the
+ * calendar to put beside a list rather than behind a field.
+ */
+export const Static = () => (
+  <View style={stack}>
+    <DatePicker variant="static" value={later} onChange={noop} />
+  </View>
+);
+
+export const StaticRange = () => (
+  <View style={stack}>
+    <DatePicker
+      variant="static"
+      selectionMode="range"
+      value={{ startDate: today, endDate: later }}
+      onChange={noop}
+    />
+  </View>
+);
+
 export const variants: Variant[] = [
   {
     name: "Basic",
@@ -96,12 +114,24 @@ export const variants: Variant[] = [
     name: "SelectionModes",
     title: "Selection modes",
     description:
-      "Only `mode` is locked, so `selectionMode` still switches the shape of the value: one `Date`, a `{ startDate, endDate }` pair, or an array of days. (`DateRangePicker` is this same component with the range mode fixed too.)",
+      "Only `mode` is locked, so `selectionMode` still switches the shape of the value: one `Date`, a `{ startDate, endDate }` pair, or an array of days.",
     render: SelectionModes,
   },
   {
     name: "States",
     title: "States",
     render: States,
+  },
+  {
+    name: "Static",
+    title: "Static",
+    description:
+      '`variant="static"` draws the calendar inline, in the page: no field, no dialog, no OK. Every tap reports through `onChange` at once, so it is the calendar to put beside a list rather than behind a field.',
+    render: Static,
+  },
+  {
+    name: "StaticRange",
+    title: "Static range",
+    render: StaticRange,
   },
 ];

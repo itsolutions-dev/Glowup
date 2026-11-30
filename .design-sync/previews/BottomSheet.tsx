@@ -22,34 +22,34 @@ export const FilterSheet = () => (
   <div style={behind}>
     <Typography variant="headlineSmall">Components</Typography>
     <Typography variant="bodyMedium">34 results</Typography>
-    <BottomSheet visible title="Filter components" onDismiss={() => {}}>
+    <BottomSheet visible title="Filter components" onClose={() => {}}>
       <div style={column}>
         <Typography variant="labelLarge">Group</Typography>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Chip
             label="Buttons & actions"
             size="small"
-            mode="tonal"
+            variant="tonal"
             selected
-            onPress={() => {}}
+            onClick={() => {}}
           />
           <Chip
             label="Inputs & forms"
             size="small"
-            mode="outlined"
-            onPress={() => {}}
+            variant="outlined"
+            onClick={() => {}}
           />
           <Chip
             label="Feedback"
             size="small"
-            mode="outlined"
-            onPress={() => {}}
+            variant="outlined"
+            onClick={() => {}}
           />
           <Chip
             label="Navigation"
             size="small"
-            mode="outlined"
-            onPress={() => {}}
+            variant="outlined"
+            onClick={() => {}}
           />
         </div>
         <div style={{ height: 4 }} />
@@ -60,19 +60,19 @@ export const FilterSheet = () => (
           <Chip
             label="Stable"
             size="small"
-            mode="tonal"
+            variant="tonal"
             selected
-            onPress={() => {}}
+            onClick={() => {}}
           />
           <Chip
             label="Deprecated"
             size="small"
-            mode="outlined"
-            onPress={() => {}}
+            variant="outlined"
+            onClick={() => {}}
           />
         </div>
         <div style={{ height: 12 }} />
-        <Button mode="filled" fullWidth onPress={() => {}}>
+        <Button variant="filled" fullWidth onClick={() => {}}>
           Show 12 components
         </Button>
       </div>
@@ -84,38 +84,39 @@ export const ActionSheet = () => (
   <div style={behind}>
     <Typography variant="headlineSmall">Chip</Typography>
     <Typography variant="bodyMedium">Buttons &amp; actions</Typography>
-    <BottomSheet visible title="Chip" onDismiss={() => {}}>
+    <BottomSheet visible title="Chip" onClose={() => {}}>
       <div style={column}>
         <Button
-          mode="text"
+          variant="text"
           fullWidth
           iconName="pencil-outline"
-          onPress={() => {}}
+          onClick={() => {}}
         >
           Edit props
         </Button>
         <Button
-          mode="text"
+          variant="text"
           fullWidth
           iconName="content-copy"
-          onPress={() => {}}
+          onClick={() => {}}
         >
           Duplicate component
         </Button>
         <Button
-          mode="text"
+          variant="text"
           fullWidth
           iconName="share-variant"
-          onPress={() => {}}
+          onClick={() => {}}
         >
           Share preview link
         </Button>
         <Divider contentSpacing={0} />
         <Button
-          mode="text"
+          variant="text"
           fullWidth
           iconName="delete-outline"
-          onPress={() => {}}
+          color="error"
+          onClick={() => {}}
         >
           Delete
         </Button>
@@ -124,25 +125,24 @@ export const ActionSheet = () => (
   </div>
 );
 
+// Without the handle the sheet has no top inset of its own (header and
+// content both start flush with the rounded edge), so the content brings its
+// own top padding and section label instead of the `title` prop.
 export const NoHandle = () => (
   <div style={behind}>
-    <BottomSheet
-      visible
-      showHandle={false}
-      title="Sort by"
-      onDismiss={() => {}}
-    >
-      <div style={column}>
+    <BottomSheet visible showHandle={false} onClose={() => {}}>
+      <div style={{ ...column, paddingTop: 24 }}>
+        <Typography variant="titleMedium">Sort by</Typography>
         <Chip
           label="Recently updated"
-          mode="tonal"
+          variant="tonal"
           selected
-          onPress={() => {}}
+          onClick={() => {}}
         />
-        <Chip label="Name A–Z" mode="outlined" onPress={() => {}} />
-        <Chip label="Most used" mode="outlined" onPress={() => {}} />
+        <Chip label="Name A–Z" variant="outlined" onClick={() => {}} />
+        <Chip label="Most used" variant="outlined" onClick={() => {}} />
         <div style={{ height: 8 }} />
-        <Button mode="filled" fullWidth onPress={() => {}}>
+        <Button variant="filled" fullWidth onClick={() => {}}>
           Apply
         </Button>
       </div>
@@ -156,7 +156,7 @@ export const ReleaseNotes = () => (
       visible
       title="Release notes 0.1.0"
       maxHeightRatio={0.5}
-      onDismiss={() => {}}
+      onClose={() => {}}
     >
       <div style={column}>
         <Typography variant="bodyMedium">
@@ -165,9 +165,37 @@ export const ReleaseNotes = () => (
           the body scrolls.
         </Typography>
         <div style={{ height: 8 }} />
-        <Button mode="tonal" fullWidth onPress={() => {}}>
+        <Button variant="tonal" fullWidth onClick={() => {}}>
           Read the full changelog
         </Button>
+      </div>
+    </BottomSheet>
+  </div>
+);
+
+export const WithActions = () => (
+  <div style={behind}>
+    <BottomSheet
+      visible
+      title="Share preview"
+      showCloseButton
+      onClose={() => {}}
+      actions={
+        <>
+          <Button variant="text" onClick={() => {}}>
+            Cancel
+          </Button>
+          <Button variant="filled" onClick={() => {}}>
+            Copy link
+          </Button>
+        </>
+      }
+    >
+      <div style={{ ...column, paddingBottom: 16 }}>
+        <Typography variant="bodyMedium">
+          Anyone with the link sees this component page. The actions stay fixed
+          below the content, which scrolls on its own.
+        </Typography>
       </div>
     </BottomSheet>
   </div>

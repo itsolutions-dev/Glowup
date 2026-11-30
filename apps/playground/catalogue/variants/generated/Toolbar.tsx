@@ -7,7 +7,8 @@ import type { Variant } from "../types";
 import { FAB, IconButton, Toolbar } from "@its/glowup-ui";
 
 const stage: ViewStyle = {
-  width: 400,
+  width: "100%",
+  maxWidth: 400,
   flexDirection: "row",
   justifyContent: "center",
 };
@@ -22,7 +23,7 @@ const formatting = [
     key={icon}
     icon={icon as "format-bold"}
     accessibilityLabel={icon.replace("format-", "")}
-    onPress={() => {}}
+    onClick={() => {}}
   />
 ));
 
@@ -57,7 +58,9 @@ export const WithFab = () => (
       variant="floating"
       safeArea={false}
       accessibilityLabel="Formatting"
-      fab={<FAB icon="plus" placement="inline" onPress={() => {}} />}
+      fab={
+        <FAB icon="plus" label="New" placement="inline" onClick={() => {}} />
+      }
     >
       {formatting}
     </Toolbar>
@@ -81,7 +84,7 @@ export const Docked = () => (
           key={icon}
           icon={icon as "heart-outline"}
           accessibilityLabel={icon.replace("-outline", "")}
-          onPress={() => {}}
+          onClick={() => {}}
         />
       ))}
     </Toolbar>

@@ -12,19 +12,28 @@ const Kinds = () => {
 
   return (
     <View style={demo.row}>
-      <Button mode="tonal" onPress={() => toast.success("Changes saved")}>
+      <Button variant="tonal" onClick={() => toast.success("Changes saved")}>
         Success
       </Button>
+      <Button variant="tonal" onClick={() => toast.info("Update available")}>
+        Info
+      </Button>
       <Button
-        mode="tonal"
-        tone="error"
-        onPress={() => toast.error("Upload failed")}
+        variant="tonal"
+        onClick={() => toast.warning("Storage is almost full")}
+      >
+        Warning
+      </Button>
+      <Button
+        variant="tonal"
+        color="error"
+        onClick={() => toast.error("Upload failed")}
       >
         Error
       </Button>
       <Button
-        mode="outlined"
-        onPress={() => toast.show({ message: "Draft restored" })}
+        variant="outlined"
+        onClick={() => toast.show({ message: "Draft restored" })}
       >
         Default
       </Button>
@@ -38,12 +47,12 @@ const WithAction = () => {
   return (
     <View style={demo.row}>
       <Button
-        mode="filled"
-        onPress={() =>
+        variant="filled"
+        onClick={() =>
           toast.error("Upload failed", {
             action: {
               label: "Retry",
-              onPress: () => toast.success("Uploaded"),
+              onClick: () => toast.success("Uploaded"),
             },
           })
         }
@@ -57,14 +66,48 @@ const WithAction = () => {
   );
 };
 
+const Placement = () => {
+  const toast = useToast();
+
+  return (
+    <View style={demo.row}>
+      <Button
+        variant="tonal"
+        onClick={() =>
+          toast.info("Sync paused", {
+            variant: "outlined",
+            position: "top-right",
+          })
+        }
+      >
+        Outlined, top right
+      </Button>
+      <Button
+        variant="tonal"
+        onClick={() =>
+          toast.warning("Connection lost", {
+            onClose: () => {},
+          })
+        }
+      >
+        Stays until closed
+      </Button>
+      <Typography variant="bodySmall">
+        variant and position are per toast; with onClose it shows a close button
+        and waits for it instead of timing out.
+      </Typography>
+    </View>
+  );
+};
+
 const Queued = () => {
   const toast = useToast();
 
   return (
     <View style={demo.row}>
       <Button
-        mode="tonal"
-        onPress={() => {
+        variant="tonal"
+        onClick={() => {
           toast.show({ message: "First", duration: 2000 });
           toast.show({ message: "Second", duration: 2000 });
           toast.show({ message: "Third", duration: 2000 });
@@ -73,8 +116,8 @@ const Queued = () => {
         Raise three
       </Button>
       <Button
-        mode="outlined"
-        onPress={() =>
+        variant="outlined"
+        onClick={() =>
           toast.show({
             id: "sync",
             message: `Syncing — ${new Date().toLocaleTimeString()}`,
@@ -94,6 +137,11 @@ const Queued = () => {
 export const variants: Variant[] = [
   { name: "Kinds", title: "Kinds", render: Kinds },
   { name: "WithAction", title: "With an action", render: WithAction },
+  {
+    name: "Placement",
+    title: "Variant and position",
+    render: Placement,
+  },
   {
     name: "Queued",
     title: "Queueing",

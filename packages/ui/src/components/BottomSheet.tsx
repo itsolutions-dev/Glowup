@@ -9,40 +9,68 @@ import {
   Modal as NativeModal,
   Animated,
   Pressable,
+  ScrollView,
   View,
   StyleSheet,
   Platform,
   useWindowDimensions,
   GestureResponderEvent,
 } from "react-native";
+import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
+import { ToastLayer } from "./internal/ToastLayer";
+import KeyboardFrame from "./internal/KeyboardFrame";
+import { useReduceMotion } from "./internal/useReduceMotion";
 import Typography from "./Typography";
+import IconButton from "./IconButton";
+import Divider from "./Divider";
 
 export interface BottomSheetProps {
+  /** Whether the sheet is open. */
   visible: boolean;
-  onDismiss: () => void;
+  /** Called by the close button, a tap on the scrim, a drag down past the threshold and Android back. */
+  onClose: () => void;
   children: React.ReactNode;
   title?: string;
+  /** Adds a close button at the end of the title row. Defaults to `false`. */
+  showCloseButton?: boolean;
+  /**
+   * Accessible name of the close button and of the scrim. Defaults to
+   * `"Close"` (the scrim's to `"Close bottom sheet"`).
+   */
+  closeText?: string;
+  /**
+   * A row of buttons fixed at the bottom, below a divider, while the content
+   * above it scrolls (named like `Dialog`'s `actions`).
+   */
+  actions?: React.ReactNode;
   showHandle?: boolean;
   dismissOnScrimTap?: boolean;
   /** Max sheet height as a fraction of the window height. */
   maxHeightRatio?: number;
+  testID?: string;
 }
 
 const DISMISS_THRESHOLD = 120;
 
 const BottomSheet = ({
   visible,
-  onDismiss,
+  onClose,
   children,
   title,
+  showCloseButton = false,
+  closeText,
+  actions,
   showHandle = true,
   dismissOnScrimTap = true,
   maxHeightRatio = 0.85,
+  testID,
 }: BottomSheetProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const window = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const duration = reduceMotion ? 0 : 250;
 
   const [shouldRender, setShouldRender] = useState(visible);
   // useState lazy init: stable Animated.Value, works on react-native-web
@@ -66,15 +94,22 @@ const BottomSheet = ({
     if (visible) {
       translateY.setValue(windowHeight.current);
       Animated.parallel([
-        Animated.spring(translateY, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 60,
-          friction: 12,
-        }),
+        // Reduced motion: in place at once, as the side panels.
+        reduceMotion
+          ? Animated.timing(translateY, {
+              toValue: 0,
+              duration: 0,
+              useNativeDriver: true,
+            })
+          : Animated.spring(translateY, {
+              toValue: 0,
+              useNativeDriver: true,
+              tension: 60,
+              friction: 12,
+            }),
         Animated.timing(scrimOpacity, {
           toValue: 1,
-          duration: 250,
+          duration,
           useNativeDriver: true,
         }),
       ]).start();
@@ -82,12 +117,12 @@ const BottomSheet = ({
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: windowHeight.current,
-          duration: 250,
+          duration,
           useNativeDriver: true,
         }),
         Animated.timing(scrimOpacity, {
           toValue: 0,
-          duration: 250,
+          duration,
           useNativeDriver: true,
         }),
       ]).start(({ finished }) => {
@@ -95,6 +130,8 @@ const BottomSheet = ({
         if (finished) setShouldRender(false);
       });
     }
+    // `reduceMotion` is read, not a trigger: the run starts when `visible` changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, translateY, scrimOpacity]);
 
   const handleDragStart = useCallback((event: GestureResponderEvent) => {
@@ -113,7 +150,7 @@ const BottomSheet = ({
     (event: GestureResponderEvent) => {
       const dy = event.nativeEvent.pageY - dragStartY.current;
       if (dy > DISMISS_THRESHOLD) {
-        onDismiss();
+        onClose();
       } else {
         Animated.spring(translateY, {
           toValue: 0,
@@ -123,7 +160,7 @@ const BottomSheet = ({
         }).start();
       }
     },
-    [translateY, onDismiss],
+    [translateY, onClose],
   );
 
   if (!shouldRender) return null;
@@ -133,50 +170,81 @@ const BottomSheet = ({
       visible={shouldRender}
       transparent
       animationType="none"
-      onRequestClose={onDismiss}
+      onRequestClose={onClose}
     >
-      <View style={styles.root}>
-        <Animated.View style={[styles.scrim, { opacity: scrimOpacity }]}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={dismissOnScrimTap ? onDismiss : undefined}
-            accessibilityLabel="Close bottom sheet"
-          />
-        </Animated.View>
+      <KeyboardFrame>
+        <View style={styles.root} testID={testID}>
+          <Animated.View style={[styles.scrim, { opacity: scrimOpacity }]}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={dismissOnScrimTap ? onClose : undefined}
+              accessibilityLabel={closeText ?? "Close bottom sheet"}
+            />
+          </Animated.View>
 
-        <Animated.View
-          style={[
-            styles.sheet,
-            {
-              maxHeight: window.height * maxHeightRatio,
-              transform: [{ translateY }],
-            },
-          ]}
-          accessibilityViewIsModal
-        >
-          {showHandle && (
-            <View
-              style={styles.handleArea}
-              onStartShouldSetResponder={() => true}
-              onMoveShouldSetResponder={() => true}
-              onResponderGrant={handleDragStart}
-              onResponderMove={handleDragMove}
-              onResponderRelease={handleDragEnd}
-              onResponderTerminate={handleDragEnd}
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                maxHeight: window.height * maxHeightRatio,
+                transform: [{ translateY }],
+              },
+            ]}
+            accessibilityViewIsModal
+          >
+            {showHandle && (
+              <View
+                style={styles.handleArea}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderGrant={handleDragStart}
+                onResponderMove={handleDragMove}
+                onResponderRelease={handleDragEnd}
+                onResponderTerminate={handleDragEnd}
+              >
+                <View style={styles.handle} />
+              </View>
+            )}
+
+            {(!!title || showCloseButton) && (
+              <View style={styles.header}>
+                <Typography
+                  variant="titleLarge"
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                  style={[styles.title, showCloseButton && styles.titleStart]}
+                >
+                  {title ?? ""}
+                </Typography>
+                {showCloseButton && (
+                  <IconButton
+                    icon="close"
+                    accessibilityLabel={closeText ?? "Close"}
+                    onClick={onClose}
+                  />
+                )}
+              </View>
+            )}
+
+            {/* Scrolls on its own, so a tall sheet keeps its actions in view. */}
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
             >
-              <View style={styles.handle} />
-            </View>
-          )}
+              {children}
+            </ScrollView>
 
-          {!!title && (
-            <Typography variant="titleLarge" style={styles.title}>
-              {title}
-            </Typography>
-          )}
-
-          <View style={styles.content}>{children}</View>
-        </Animated.View>
-      </View>
+            {actions != null && (
+              <>
+                <Divider />
+                <View style={styles.actions}>{actions}</View>
+              </>
+            )}
+          </Animated.View>
+          <ToastLayer active={visible} />
+        </View>
+      </KeyboardFrame>
     </NativeModal>
   );
 };
@@ -195,7 +263,7 @@ const makeStyles = (theme: Theme) =>
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
+      backgroundColor: rgba(theme.colors.scrim, 0.5),
     },
     sheet: {
       backgroundColor: theme.colors.surfaceContainerLow,
@@ -207,10 +275,10 @@ const makeStyles = (theme: Theme) =>
       maxWidth: 640,
       ...Platform.select({
         web: {
-          boxShadow: "0 -4px 20px rgba(0,0,0,0.15)",
+          boxShadow: `0 -4px 20px ${rgba(theme.colors.shadow, 0.15)}`,
         },
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: -4 },
           shadowOpacity: 0.15,
           shadowRadius: 20,
@@ -234,12 +302,29 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.onSurfaceVariant,
       opacity: 0.4,
     },
-    title: {
-      textAlign: "center",
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: theme.spacing.m,
       marginBottom: theme.spacing.s,
+    },
+    title: {
+      flex: 1,
+      textAlign: "center",
       color: theme.colors.onSurface,
     },
+    // With a close button the title sits at the start, like a side sheet's.
+    titleStart: { textAlign: "left" },
+    scroll: { flexShrink: 1 },
     content: {
       paddingHorizontal: theme.spacing.m,
+    },
+    actions: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      gap: theme.spacing.s,
+      paddingHorizontal: theme.spacing.m,
+      paddingTop: theme.spacing.m,
     },
   });

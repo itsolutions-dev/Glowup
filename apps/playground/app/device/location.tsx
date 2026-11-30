@@ -10,7 +10,7 @@ import {
   ListSection,
   Skeleton,
   StatusBadge,
-  Toggle,
+  Switch,
   ToggleButtonGroup,
   Typography,
   VStack,
@@ -99,8 +99,8 @@ function NearbyShops() {
 
   if (!granted) {
     return permission.canAskAgain
-      ? <Button onPress={permission.request}>Use my location</Button>
-      : <Button onPress={permission.openSettings}>Open settings</Button>;
+      ? <Button onClick={permission.request}>Use my location</Button>
+      : <Button onClick={permission.openSettings}>Open settings</Button>;
   }
   if (error?.code === "services-disabled") return <TurnOnLocation />;
   return <ShopList near={position?.coords} loading={isLoading} onRetry={refresh} />;
@@ -131,23 +131,30 @@ const PositionList = ({ position }: { position: GeoPosition }) => {
   const { coords } = position;
   return (
     <ListSection>
-      <ListItem secondary={coords.latitude.toFixed(6)}>Latitude</ListItem>
-      <ListItem secondary={coords.longitude.toFixed(6)}>Longitude</ListItem>
       <ListItem
-        secondary={
+        secondaryText={coords.latitude.toFixed(6)}
+        primaryText="Latitude"
+      />
+      <ListItem
+        secondaryText={coords.longitude.toFixed(6)}
+        primaryText="Longitude"
+      />
+      <ListItem
+        secondaryText={
           coords.accuracy === null ? "—" : `± ${Math.round(coords.accuracy)} m`
         }
-      >
-        Accuracy
-      </ListItem>
+        primaryText="Accuracy"
+      />
       <ListItem
-        secondary={
+        secondaryText={
           coords.altitude === null ? "—" : `${Math.round(coords.altitude)} m`
         }
-      >
-        Altitude
-      </ListItem>
-      <ListItem secondary={formatTime(position.timestamp)}>Taken at</ListItem>
+        primaryText="Altitude"
+      />
+      <ListItem
+        secondaryText={formatTime(position.timestamp)}
+        primaryText="Taken at"
+      />
     </ListSection>
   );
 };
@@ -277,18 +284,23 @@ const CurrentPositionSection = ({ granted }: { granted: boolean }) => {
       />
       <ListSection>
         <ListItem
-          secondary="maxAge: 60 000 — fast, but the user may have moved since."
-          trailing={<Toggle value={useCache} onValueChange={setUseCache} />}
-        >
-          Accept a fix up to a minute old
-        </ListItem>
+          secondaryText="maxAge: 60 000 — fast, but the user may have moved since."
+          action={
+            <Switch
+              accessibilityLabel="Accept a fix up to a minute old"
+              value={useCache}
+              onChange={setUseCache}
+            />
+          }
+          primaryText="Accept a fix up to a minute old"
+        />
       </ListSection>
       <HStack>
         <Button
           iconName="crosshairs-gps"
           disabled={!granted}
           loading={isLoading}
-          onPress={refresh}
+          onClick={refresh}
         >
           Locate me
         </Button>
@@ -318,21 +330,21 @@ const WatchSection = ({ granted }: { granted: boolean }) => {
     >
       <ListSection>
         <ListItem
-          secondary={
+          secondaryText={
             granted
               ? "accuracy: high · distanceInterval: 5"
               : "Needs the permission."
           }
-          trailing={
-            <Toggle
+          action={
+            <Switch
+              accessibilityLabel="Follow my position"
               value={following && granted}
               disabled={!granted}
-              onValueChange={setFollowing}
+              onChange={setFollowing}
             />
           }
-        >
-          Follow my position
-        </ListItem>
+          primaryText="Follow my position"
+        />
       </ListSection>
       {error ? <ErrorLine error={error} /> : null}
       {position ? (
@@ -368,9 +380,9 @@ const CompassSection = ({ granted }: { granted: boolean }) => {
       <HStack>
         <Button
           iconName={following ? "compass-off-outline" : "compass-outline"}
-          mode={following ? "outlined" : "filled"}
+          variant={following ? "outlined" : "filled"}
           disabled={!granted || noCompass}
-          onPress={() => setFollowing((value) => !value)}
+          onClick={() => setFollowing((value) => !value)}
         >
           {following ? "Stop the compass" : "Start the compass"}
         </Button>
@@ -399,30 +411,29 @@ const CompassSection = ({ granted }: { granted: boolean }) => {
             </Typography>
           </HStack>
           <ListSection>
-            <ListItem secondary={formatDegrees(heading.magneticHeading)}>
-              Magnetic north
-            </ListItem>
             <ListItem
-              secondary={
+              secondaryText={formatDegrees(heading.magneticHeading)}
+              primaryText="Magnetic north"
+            />
+            <ListItem
+              secondaryText={
                 heading.trueHeading === null
                   ? "Needs a location fix first"
                   : formatDegrees(heading.trueHeading)
               }
-            >
-              True north
-            </ListItem>
+              primaryText="True north"
+            />
             <ListItem
-              secondary={
+              secondaryText={
                 heading.accuracy === "unreliable"
                   ? "Move the device in a figure eight to calibrate."
                   : undefined
               }
-              trailing={
+              action={
                 <StatusBadge label={accuracy.label} type={accuracy.type} />
               }
-            >
-              Accuracy
-            </ListItem>
+              primaryText="Accuracy"
+            />
           </ListSection>
         </VStack>
       ) : following && granted && !error ? (
@@ -538,7 +549,7 @@ const GeocodingSection = ({ granted }: { granted: boolean }) => {
       <Input
         label="Address"
         value={address}
-        onChangeText={setAddress}
+        onChange={setAddress}
         leadingIcon="map-search-outline"
         disabled={isSupported === false}
       />
@@ -547,7 +558,7 @@ const GeocodingSection = ({ granted }: { granted: boolean }) => {
           iconName="magnify"
           disabled={isSupported === false || address.trim() === ""}
           loading={places.status === "loading"}
-          onPress={search}
+          onClick={search}
         >
           Find
         </Button>
@@ -558,23 +569,22 @@ const GeocodingSection = ({ granted }: { granted: boolean }) => {
         render={(place, index) => (
           <ListItem
             key={index}
-            secondary={
+            secondaryText={
               place.accuracy === null
                 ? "Accuracy unknown"
                 : `± ${Math.round(place.accuracy)} m`
             }
-          >
-            {`${place.latitude.toFixed(6)}, ${place.longitude.toFixed(6)}`}
-          </ListItem>
+            primaryText={`${place.latitude.toFixed(6)}, ${place.longitude.toFixed(6)}`}
+          />
         )}
       />
       <HStack>
         <Button
           iconName="map-marker-question-outline"
-          mode="outlined"
+          variant="outlined"
           disabled={isSupported === false || !granted}
           loading={here.isLoading || addresses.status === "loading"}
-          onPress={here.refresh}
+          onClick={here.refresh}
         >
           What is here?
         </Button>
@@ -586,12 +596,11 @@ const GeocodingSection = ({ granted }: { granted: boolean }) => {
         render={(found, index) => (
           <ListItem
             key={index}
-            secondary={[found.region, found.isoCountryCode, found.timezone]
+            secondaryText={[found.region, found.isoCountryCode, found.timezone]
               .filter(Boolean)
               .join(" · ")}
-          >
-            {formatAddress(found)}
-          </ListItem>
+            primaryText={formatAddress(found)}
+          />
         )}
       />
     </Section>

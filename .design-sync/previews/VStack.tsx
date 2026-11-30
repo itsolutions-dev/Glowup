@@ -7,8 +7,8 @@ export const Spacing = () => (
       <VStack
         key={gap}
         spacing={gap}
-        p="s"
-        bg="surfaceContainerLow"
+        padding={8}
+        background="surfaceContainerLow"
         radius="medium"
       >
         <Typography variant="labelSmall">spacing=&quot;{gap}&quot;</Typography>
@@ -26,12 +26,12 @@ export const Alignment = () => (
         key={align}
         align={align}
         spacing="xs"
-        p="s"
-        bg="surfaceContainerLow"
+        padding={8}
+        background="surfaceContainerLow"
         radius="medium"
       >
         <Typography variant="labelSmall">align=&quot;{align}&quot;</Typography>
-        <Button mode="tonal" onPress={() => {}}>
+        <Button variant="tonal" onClick={() => {}}>
           Continue
         </Button>
       </VStack>
@@ -40,18 +40,40 @@ export const Alignment = () => (
 );
 
 export const FormColumn = () => (
-  <VStack spacing="s" p="m" bg="surfaceContainerLow" radius="large" width={360}>
+  <VStack
+    spacing="s"
+    padding={16}
+    background="surfaceContainerLow"
+    radius="large"
+    width={360}
+  >
     <Typography variant="titleMedium">Delete workspace</Typography>
     <Typography variant="bodyMedium">
       This removes every component, token and screen. It cannot be undone.
     </Typography>
     <VStack spacing="xs" align="stretch">
-      <Button mode="filled" tone="error" onPress={() => {}}>
+      <Button variant="filled" color="error" onClick={() => {}}>
         Delete workspace
       </Button>
-      <Button mode="text" onPress={() => {}}>
+      <Button variant="text" onClick={() => {}}>
         Cancel
       </Button>
     </VStack>
+  </VStack>
+);
+
+/** `dividers` draws a hairline between the children. */
+export const Dividers = () => (
+  <VStack
+    spacing="s"
+    dividers
+    padding={8}
+    background="surfaceContainerLow"
+    radius="medium"
+    width={360}
+  >
+    <Typography variant="bodyMedium">Profile</Typography>
+    <Typography variant="bodyMedium">Notifications</Typography>
+    <Typography variant="bodyMedium">Security</Typography>
   </VStack>
 );

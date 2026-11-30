@@ -8,17 +8,17 @@ import { AspectRatio, HStack, Typography } from "@its/glowup-ui";
 const band = (ratio: number, label: string) => (
   <AspectRatio
     ratio={ratio}
-    bg="primaryContainer"
+    background="primaryContainer"
     radius="medium"
     width={180}
-    p="s"
+    padding={8}
   >
     <Typography variant="labelMedium">{label}</Typography>
   </AspectRatio>
 );
 
 export const Ratios = () => (
-  <HStack spacing="m" wrap width={480} align="flex-start">
+  <HStack spacing="m" wrap width={600} align="flex-start">
     {band(16 / 9, "16:9")}
     {band(4 / 3, "4:3")}
     {band(1, "1:1")}
@@ -28,10 +28,10 @@ export const Ratios = () => (
 export const AsAMediaSlot = () => (
   <AspectRatio
     ratio={16 / 9}
-    bg="tertiaryContainer"
+    background="tertiaryContainer"
     radius="large"
     width={360}
-    p="m"
+    padding={16}
   >
     <Typography variant="titleMedium">Release banner</Typography>
     <Typography variant="bodySmall">

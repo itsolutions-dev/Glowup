@@ -1,38 +1,47 @@
-import { useCallback, useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useMemo, useRef } from "react";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ScrollView,
+} from "react-native";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import Icons from "@expo/vector-icons/MaterialCommunityIcons";
 import {
   Divider,
   EmptyState,
+  FAB,
+  ScrollArea,
   Typography,
   useTheme,
   type PressableState,
   type Theme,
 } from "@its/glowup-ui";
 
-import ComponentPreview from "../../catalogue/ComponentPreview";
-import { ComponentRegistry, defaultsOf } from "../../catalogue/registry";
+import { ComponentRegistry } from "../../catalogue/registry";
 import {
   CATEGORY_OF,
   FLAT_ORDER,
   TOTAL_COUNT,
 } from "../../catalogue/categories";
-import { buildSnippet } from "../../catalogue/snippet";
+import { descriptionOf } from "../../catalogue/descriptions";
+import { exampleFor } from "../../catalogue/examples";
+import type { ComponentMetadata } from "../../catalogue/types";
 import { VARIANTS_BY_COMPONENT } from "../../catalogue/variants";
-import { CodeBlock } from "../../site/CodeBlock";
 import { DemoErrorBoundary } from "../../site/ErrorBoundary";
+import { LiveExample } from "../../site/LiveExample";
+import {
+  OnThisPage,
+  useScrollSpy,
+  type PageSection,
+} from "../../site/OnThisPage";
 import { PageHead, Section } from "../../site/Page";
-import { PropControls } from "../../site/PropControls";
 import { PropsTable } from "../../site/PropsTable";
-import { docFor, requiredPropsOf } from "../../site/propsData";
+import { docFor } from "../../site/propsData";
 import { useLayout } from "../../site/breakpoints";
 import { useHydrated } from "../../site/useHydrated";
-import {
-  StageWidthPicker,
-  stageWidthStyle,
-  type StageWidth,
-} from "../../site/Stage";
 import { GITHUB_URL } from "../../site/siteNav";
 
 // The name comes from the URL, so only the registry's own keys count:
@@ -55,42 +64,17 @@ export function generateStaticParams(): { name: string }[] {
 export default function ComponentPage() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const { theme } = useTheme();
-  const layout = useLayout();
-  const hydrated = useHydrated();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const meta = entryFor(name);
-  const [stageWidth, setStageWidth] = useState<StageWidth>("full");
-
-  // The layout keeps this page mounted across catalogue navigation, so the
-  // props of the component being left behind must not leak onto the next one.
-  // The component name is stored alongside the values and the pair is reset
-  // during render — React's own way to adjust state when a prop changes, and
-  // one frame earlier than an effect would manage.
-  const [edited, setEdited] = useState(() => ({
-    name: name ?? "",
-    values: defaultsOf(name ?? ""),
-  }));
-  if (edited.name !== (name ?? "")) {
-    setEdited({ name: name ?? "", values: defaultsOf(name ?? "") });
-  }
-  const props = edited.values;
-
-  const updateProp = useCallback((key: string, value: any) => {
-    setEdited((previous) => ({
-      ...previous,
-      values: { ...previous.values, [key]: value },
-    }));
-  }, []);
-
-  const reset = useCallback(
-    () => setEdited({ name: name ?? "", values: defaultsOf(name ?? "") }),
-    [name],
-  );
 
   if (!name || !meta) {
     return (
-      <ScrollView contentContainerStyle={styles.missing}>
+      <ScrollArea
+        style={styles.fill}
+        contentContainerStyle={styles.missing}
+        testID="page-scroller"
+      >
         <PageHead
           title="Component not found"
           description="This component is not in the Glowup catalogue."
@@ -105,9 +89,27 @@ export default function ComponentPage() {
             onPress: () => router.replace("/components"),
           }}
         />
-      </ScrollView>
+      </ScrollArea>
     );
   }
+
+  // Keyed: the layout keeps this route mounted across catalogue navigation, and
+  // the scroll position, the section being read and the typed code must not
+  // follow the reader to the next component.
+  return <ComponentView key={name} name={name} meta={meta} />;
+}
+
+const ComponentView = ({
+  name,
+  meta,
+}: {
+  name: string;
+  meta: ComponentMetadata;
+}) => {
+  const { theme } = useTheme();
+  const layout = useLayout();
+  const hydrated = useHydrated();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const doc = docFor(name);
   const category = CATEGORY_OF[name];
@@ -116,176 +118,174 @@ export default function ComponentPage() {
   const next =
     index < FLAT_ORDER.length - 1 ? FLAT_ORDER[index + 1] : undefined;
   const variants = VARIANTS_BY_COMPONENT[name] ?? [];
-  const snippet = buildSnippet(name, meta, props, requiredPropsOf(name));
-  const description =
-    doc?.description ??
-    `${name} — a Material You ${category?.toLowerCase() ?? "UI"} component for React Native and web.`;
+  const example = exampleFor(name);
+  const description = descriptionOf(name, category);
+
+  // The sections that exist on this page, in order: the links of "On this page"
+  // and what the scroll spy follows.
+  const sections: PageSection[] = [
+    ...(example ? [{ id: "example", label: "Example" }] : []),
+    ...(variants.length > 0 ? [{ id: "variants", label: "Variants" }] : []),
+    ...(doc ? [{ id: "api", label: "API reference" }] : []),
+  ];
+  const scrollRef = useRef<ScrollView>(null);
+  const spy = useScrollSpy(
+    sections.map((section) => section.id),
+    scrollRef,
+  );
+  // The window's size is the server's while hydrating, so the first client
+  // render has no column, like the HTML.
+  const showLinks =
+    Platform.OS === "web" && layout.hasThirdColumn && sections.length > 1;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.page}
-      showsVerticalScrollIndicator={false}
-    >
-      <PageHead title={name} description={description} />
-
-      <View style={[styles.column, { maxWidth: layout.contentMaxWidth }]}>
-        <View style={styles.header}>
-          <Typography
-            variant="labelSmall"
-            style={[styles.eyebrow, { color: theme.colors.primary }]}
-          >
-            {(category ?? "").toUpperCase()} ·{" "}
-            {String(index + 1).padStart(2, "0")} / {TOTAL_COUNT}
-          </Typography>
-          <Typography
-            variant={layout.isCompact ? "headlineSmall" : "headlineMedium"}
-            style={{ color: theme.colors.onSurface }}
-          >
-            {name}
-          </Typography>
-          <Typography
-            variant="bodyLarge"
-            style={{ color: theme.colors.onSurfaceVariant }}
-          >
-            {description}
-          </Typography>
-          {doc ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={`View ${name} source on GitHub`}
-              onPress={() =>
-                Linking.openURL(`${GITHUB_URL}/blob/master/${doc.source}`)
-              }
-              style={({ hovered }: PressableState) => [
-                styles.sourceLink,
-                hovered && { opacity: 0.7 },
-              ]}
-            >
-              <Icons
-                name="file-code-outline"
-                size={14}
-                color={theme.colors.primary}
-              />
-              <Typography
-                variant="labelMedium"
-                style={{ color: theme.colors.primary }}
-              >
-                {doc.source}
-              </Typography>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={styles.stageBlock}>
-          <View style={styles.stageToolbar}>
-            <Typography
-              variant="labelSmall"
-              style={[styles.eyebrow, { color: theme.colors.onSurfaceVariant }]}
-            >
-              Live demo
-            </Typography>
-            <StageWidthPicker value={stageWidth} onChange={setStageWidth} />
-          </View>
-
-          {/* The cap goes on the stage, not on a wrapper inside it. Capping an
-              inner box that is already wider than its content changes nothing
-              anyone can see: the frame stayed 912px and the demo never
-              reflowed. Narrowing the frame itself is both the feedback that
-              the viewport changed and the constraint the demo lays out in. */}
-          <View style={[styles.stage, stageWidthStyle(stageWidth)]}>
-            <View style={styles.stageInner}>
-              <DemoErrorBoundary label={name}>
-                <ComponentPreview
-                  selectedComponentName={name}
-                  activeMeta={meta}
-                  componentProps={props}
-                  updateProp={updateProp}
-                />
-              </DemoErrorBoundary>
-            </View>
-          </View>
-        </View>
+    <View style={styles.screen}>
+      <ScrollArea
+        ref={scrollRef}
+        onScroll={spy.onScroll}
+        style={styles.fill}
+        contentContainerStyle={styles.page}
+        testID="page-scroller"
+      >
+        <PageHead title={name} description={description} />
 
         <View
-          style={[
-            styles.controlsAndCode,
-            layout.hasSidebar && styles.controlsAndCodeWide,
-          ]}
+          onLayout={spy.track("column")}
+          style={[styles.column, { maxWidth: layout.contentMaxWidth }]}
         >
-          <View style={styles.controlsColumn}>
-            <PropControls
-              meta={meta}
-              values={props}
-              onChange={updateProp}
-              onReset={reset}
-            />
-          </View>
-          <View style={styles.codeColumn}>
+          <View style={styles.header}>
             <Typography
               variant="labelSmall"
-              style={[styles.eyebrow, { color: theme.colors.onSurfaceVariant }]}
+              style={[styles.eyebrow, { color: theme.colors.primary }]}
             >
-              Usage
+              {(category ?? "").toUpperCase()} ·{" "}
+              {String(index + 1).padStart(2, "0")} / {TOTAL_COUNT}
             </Typography>
-            <CodeBlock code={snippet} title={`${name}.tsx`} />
+            <Typography
+              variant={layout.isCompact ? "headlineSmall" : "headlineMedium"}
+              style={{ color: theme.colors.onSurface }}
+            >
+              {name}
+            </Typography>
+            <Typography
+              variant="bodyLarge"
+              style={{ color: theme.colors.onSurfaceVariant }}
+            >
+              {description}
+            </Typography>
+            {doc ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`View ${name} source on GitHub`}
+                onPress={() =>
+                  Linking.openURL(`${GITHUB_URL}/blob/master/${doc.source}`)
+                }
+                style={({ hovered }: PressableState) => [
+                  styles.sourceLink,
+                  hovered && { opacity: 0.7 },
+                ]}
+              >
+                <Icons
+                  name="file-code-outline"
+                  size={14}
+                  color={theme.colors.primary}
+                />
+                <Typography
+                  variant="labelMedium"
+                  style={{ color: theme.colors.primary }}
+                >
+                  {doc.source}
+                </Typography>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {/* The main column and, on a wide window, "On this page" beside it. The
+            row is always there so the example is not remounted (and its typed
+            code lost) when the window crosses the breakpoint. */}
+          <View onLayout={spy.track("row")} style={styles.row}>
+            <View style={styles.main}>
+              {/* The page is its one example: the stage, the code and the controls. */}
+              {example ? (
+                <View onLayout={spy.track("example")}>
+                  <LiveExample name={name} example={example} meta={meta} />
+                </View>
+              ) : null}
+
+              {variants.length > 0 && (
+                <Section
+                  title="Variants"
+                  description="The states and shapes this component is meant to be used in."
+                  onLayout={spy.track("variants")}
+                >
+                  {variants.map((variant) => (
+                    <View key={variant.name} style={styles.variant}>
+                      <Typography
+                        variant="titleSmall"
+                        style={{ color: theme.colors.onSurface }}
+                      >
+                        {variant.title}
+                      </Typography>
+                      {variant.description ? (
+                        <Typography
+                          variant="bodySmall"
+                          style={{ color: theme.colors.onSurfaceVariant }}
+                        >
+                          {variant.description}
+                        </Typography>
+                      ) : null}
+                      <View style={styles.variantStage}>
+                        <DemoErrorBoundary label={`${name} — ${variant.title}`}>
+                          {/* The same rule as the stage: see `clientOnly`. */}
+                          {(hydrated || !meta.clientOnly) && <variant.render />}
+                        </DemoErrorBoundary>
+                      </View>
+                    </View>
+                  ))}
+                </Section>
+              )}
+
+              {doc ? (
+                <Section
+                  title="API reference"
+                  description="Generated from the library's TypeScript, so it cannot drift from the implementation."
+                  onLayout={spy.track("api")}
+                >
+                  <PropsTable doc={doc} />
+                </Section>
+              ) : null}
+            </View>
+
+            {showLinks ? (
+              <View style={styles.links}>
+                <OnThisPage
+                  sections={sections}
+                  active={spy.active}
+                  onSelect={spy.scrollToSection}
+                />
+              </View>
+            ) : null}
+          </View>
+
+          <Divider />
+
+          <View style={styles.pager}>
+            {previous ? (
+              <PagerLink name={previous} direction="previous" />
+            ) : (
+              <View style={styles.pagerSpacer} />
+            )}
+            {next ? <PagerLink name={next} direction="next" /> : null}
           </View>
         </View>
+      </ScrollArea>
 
-        {variants.length > 0 && (
-          <Section
-            title="Variants"
-            description="The states and shapes this component is meant to be used in."
-          >
-            {variants.map((variant) => (
-              <View key={variant.name} style={styles.variant}>
-                <Typography
-                  variant="titleSmall"
-                  style={{ color: theme.colors.onSurface }}
-                >
-                  {variant.title}
-                </Typography>
-                {variant.description ? (
-                  <Typography
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {variant.description}
-                  </Typography>
-                ) : null}
-                <View style={styles.variantStage}>
-                  <DemoErrorBoundary label={`${name} — ${variant.title}`}>
-                    {/* The same rule as the stage: see `clientOnly`. */}
-                    {(hydrated || !meta.clientOnly) && <variant.render />}
-                  </DemoErrorBoundary>
-                </View>
-              </View>
-            ))}
-          </Section>
-        )}
-
-        {doc ? (
-          <Section
-            title="API reference"
-            description="Generated from the library's TypeScript, so it cannot drift from the implementation."
-          >
-            <PropsTable doc={doc} />
-          </Section>
-        ) : null}
-
-        <Divider />
-
-        <View style={styles.pager}>
-          {previous ? (
-            <PagerLink name={previous} direction="previous" />
-          ) : (
-            <View style={styles.pagerSpacer} />
-          )}
-          {next ? <PagerLink name={next} direction="next" /> : null}
-        </View>
-      </View>
-    </ScrollView>
+      {spy.scrolled ? (
+        <FAB icon="arrow-up" label="Back to top" onClick={spy.scrollToTop} />
+      ) : null}
+    </View>
   );
-}
+};
 
 const PagerLink = ({
   name,
@@ -355,7 +355,7 @@ const makeStyles = (theme: Theme) =>
     page: {
       flexGrow: 1,
       alignItems: "center",
-      paddingHorizontal: theme.spacing.l,
+      paddingHorizontal: theme.spacing.m,
       paddingTop: theme.spacing.l,
       paddingBottom: theme.spacing.xl * 2,
     },
@@ -364,7 +364,26 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "center",
       padding: theme.spacing.l,
     },
+    screen: { flex: 1 },
+    // What a ScrollView does by itself, for the `ScrollArea` view around it.
+    fill: { flexGrow: 1, flexShrink: 1 },
     column: { width: "100%", gap: theme.spacing.xl },
+    // The content and, on a wide window, the links; both inside the column's
+    // `contentMaxWidth`, so the links take their room from the content.
+    row: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: theme.spacing.l,
+    },
+    main: { flex: 1, minWidth: 0, gap: theme.spacing.xl },
+    // Stays in view while the page scrolls (web only: this column is not drawn
+    // anywhere else).
+    links: {
+      width: 160,
+      ...(Platform.OS === "web"
+        ? ({ position: "sticky", top: theme.spacing.l } as object)
+        : null),
+    },
     header: { gap: theme.spacing.xs },
     eyebrow: {
       textTransform: "uppercase",
@@ -377,33 +396,6 @@ const makeStyles = (theme: Theme) =>
       gap: theme.spacing.xs,
       marginTop: theme.spacing.xs,
     },
-    stageBlock: { gap: theme.spacing.s },
-    stageToolbar: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      flexWrap: "wrap",
-      gap: theme.spacing.s,
-    },
-    stage: {
-      minHeight: 260,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: theme.spacing.l,
-      borderRadius: theme.shape.large,
-      borderWidth: 1,
-      borderColor: theme.colors.outlineVariant,
-      backgroundColor: theme.colors.surfaceContainerLow,
-    },
-    stageInner: {
-      width: "100%",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    controlsAndCode: { gap: theme.spacing.l },
-    controlsAndCodeWide: { flexDirection: "row", alignItems: "flex-start" },
-    controlsColumn: { flex: 1, minWidth: 0 },
-    codeColumn: { flex: 1, minWidth: 0, gap: theme.spacing.s },
     variant: { gap: theme.spacing.xs },
     variantStage: {
       padding: theme.spacing.l,

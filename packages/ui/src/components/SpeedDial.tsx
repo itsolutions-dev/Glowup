@@ -1,6 +1,13 @@
 import React, { useState, useMemo } from "react";
-import { View, Text, Pressable, StyleSheet, Animated } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Animated,
+  Platform,
+} from "react-native";
+import { useInsets } from "./internal/useInsets";
 import FAB from "./FAB";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs } from "./types";
@@ -14,6 +21,8 @@ export interface SpeedDialAction {
   label: string;
   icon: MaterialCommunityIconsGlyphs;
   onPress: () => void;
+  /** Finds this action's button in tests. */
+  testID?: string;
 }
 
 export interface SpeedDialProps {
@@ -22,16 +31,40 @@ export interface SpeedDialProps {
   position?: SpeedDialPosition;
   /** Mount with the action stack already expanded. Uncontrolled after that. */
   defaultOpen?: boolean;
+  /**
+   * Web: a mouse over the trigger opens the actions, and leaving them closes
+   * them, as a desktop speed dial does. A touch or a click still toggles.
+   * Defaults to `false`.
+   */
+  openOnHover?: boolean;
+  /** Accessible name of the closed trigger. Defaults to `"Open actions"`. */
+  openLabel?: string;
+  /** Accessible name of the open trigger. Defaults to `"Close actions"`. */
+  closeLabel?: string;
+  /** Finds the trigger in tests (the button that opens and closes the actions). */
+  testID?: string;
 }
+
+type PointerHandler = (event: {
+  nativeEvent: { pointerType?: string };
+}) => void;
 
 const SpeedDial = ({
   actions,
   mainIcon,
   position = "bottom-right",
   defaultOpen = false,
+  openOnHover = false,
+  openLabel = "Open actions",
+  closeLabel = "Close actions",
+  testID,
 }: SpeedDialProps) => {
   const [open, setOpen] = useState(defaultOpen);
-  const insets = useSafeAreaInsets();
+  // True once the close spring has settled: the invisible actions are then
+  // disabled, which takes them out of the web tab order. Not before, or they
+  // would turn grey while still shrinking away.
+  const [settledClosed, setSettledClosed] = useState(!defaultOpen);
+  const insets = useInsets();
 
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -43,20 +76,35 @@ const SpeedDial = ({
 
   const toggle = () => {
     const toValue = open ? 0 : 1;
+    if (!open) setSettledClosed(false);
     Animated.spring(anim, {
       toValue,
       useNativeDriver: true,
       tension: 50,
       friction: 7,
-    }).start();
+    }).start(({ finished }) => {
+      if (finished && toValue === 0) setSettledClosed(true);
+    });
     setOpen(!open);
   };
+
+  // Only a mouse hovers: a touch on the web also sends pointer events, and
+  // must keep toggling on press.
+  const onHover =
+    openOnHover && Platform.OS === "web"
+      ? (to: boolean): PointerHandler =>
+          ({ nativeEvent }) => {
+            if (nativeEvent.pointerType === "mouse" && open !== to) toggle();
+          }
+      : undefined;
 
   return (
     <View style={styles.container}>
       {open && <Pressable style={StyleSheet.absoluteFill} onPress={toggle} />}
 
       <View
+        // Leaving the trigger for the actions above it keeps them open.
+        {...(onHover && { onPointerLeave: onHover(false) })}
         style={[
           { alignItems: isLeft ? "flex-start" : "flex-end" },
           cornerStyle(position, insets),
@@ -77,6 +125,7 @@ const SpeedDial = ({
             return (
               <Animated.View
                 key={action.id}
+                aria-hidden={!open}
                 style={[
                   styles.actionRow,
                   { flexDirection: isLeft ? "row-reverse" : "row" },
@@ -98,16 +147,19 @@ const SpeedDial = ({
                       theme.typography.labelLarge,
                       { color: theme.colors.onSurface },
                     ]}
-                    accessibilityLabel={action.label}
-                    accessibilityRole="text"
+                    // The button beside it carries the same name.
+                    aria-hidden
                   >
                     {action.label}
                   </Text>
                 </View>
 
                 <FAB
+                  testID={action.testID}
                   icon={action.icon}
-                  onPress={() => {
+                  label={action.label}
+                  disabled={settledClosed}
+                  onClick={() => {
                     action.onPress();
                     toggle();
                   }}
@@ -120,25 +172,20 @@ const SpeedDial = ({
           })}
         </View>
 
-        <Animated.View
-          style={{
-            transform: [
-              {
-                rotate: anim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ["0deg", "45deg"],
-                }),
-              },
-            ],
-          }}
-        >
+        {/* Open, the trigger becomes the close button (the M3 FAB menu), and
+            says so to a screen reader. */}
+        {/* Opened from the trigger only: the collapsed actions keep their
+            layout box above it, invisible. */}
+        <View {...(onHover && { onPointerEnter: onHover(true) })}>
           <FAB
-            icon={mainIcon}
-            onPress={toggle}
-            size="regular"
+            testID={testID}
+            icon={open ? "close" : mainIcon}
+            label={open ? closeLabel : openLabel}
+            onClick={toggle}
+            size="medium"
             placement="inline"
           />
-        </Animated.View>
+        </View>
       </View>
     </View>
   );

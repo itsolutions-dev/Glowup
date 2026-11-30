@@ -91,11 +91,11 @@ return (
     style={styles.preview}
   >
     {/* Material controls, drawn over the preview */}
-    <IconButton icon="camera-flip-outline" mode="tonal"
-      accessibilityLabel="Switch camera" onPress={flip} />
-    <IconButton icon="camera-iris" mode="filled" size="large"
+    <IconButton icon="camera-flip-outline" variant="tonal"
+      accessibilityLabel="Switch camera" onClick={flip} />
+    <IconButton icon="camera-iris" variant="filled" size="large"
       accessibilityLabel="Take a photo" disabled={!ready}
-      onPress={async () => setPicture(await camera.current?.takePicture())} />
+      onClick={async () => setPicture(await camera.current?.takePicture())} />
   </CameraView>
 );`;
 
@@ -299,9 +299,18 @@ const CameraRecipe = ({
       <EmptyState
         icon="camera-outline"
         title="Camera access"
-        description="The preview starts once the camera is allowed."
+        description={
+          mode === "video"
+            ? "Video starts once the camera and the microphone are allowed."
+            : "The preview starts once the camera is allowed."
+        }
         action={{
-          label: "Allow the camera",
+          // In Video the camera may be allowed already and only the microphone
+          // missing: the button asks for both, the OS shows what is left (9/11).
+          label:
+            mode === "video"
+              ? "Allow camera and microphone"
+              : "Allow the camera",
           iconName: "shield-check-outline",
           onPress: () => void onAllow(),
         }}
@@ -336,17 +345,17 @@ const CameraRecipe = ({
               <HStack spacing="s">
                 <IconButton
                   icon={FLASH_ICON[flash]}
-                  mode="tonal"
+                  variant="tonal"
                   accessibilityLabel={`Flash: ${flash}`}
                   disabled={mode === "scan" || recording}
-                  onPress={() => setFlash(NEXT_FLASH[flash])}
+                  onClick={() => setFlash(NEXT_FLASH[flash])}
                 />
                 <IconButton
                   icon="camera-flip-outline"
-                  mode="tonal"
+                  variant="tonal"
                   accessibilityLabel="Switch camera"
                   disabled={recording}
-                  onPress={() =>
+                  onClick={() =>
                     setFacing(facing === "back" ? "front" : "back")
                   }
                 />
@@ -363,17 +372,17 @@ const CameraRecipe = ({
               ) : mode === "photo" ? (
                 <IconButton
                   icon="camera-iris"
-                  mode="filled"
+                  variant="filled"
                   size="large"
                   accessibilityLabel="Take a photo"
                   disabled={!ready}
                   loading={busy}
-                  onPress={takePicture}
+                  onClick={takePicture}
                 />
               ) : (
                 <IconButton
                   icon={recording ? "stop" : "record-rec"}
-                  mode="filled"
+                  variant="filled"
                   size="large"
                   selected={recording}
                   accessibilityLabel={
@@ -382,7 +391,7 @@ const CameraRecipe = ({
                   disabled={!ready}
                   // Resolves only when the recording ends: don't hand the
                   // press a promise to wait on.
-                  onPress={() => void toggleRecording()}
+                  onClick={() => void toggleRecording()}
                 />
               )}
             </HStack>
@@ -414,9 +423,10 @@ const ResultView = ({ result }: { result: Result | null }) => {
   if (result.kind === "code") {
     return (
       <ListSection>
-        <ListItem secondary={result.barcode.data}>
-          {`Scanned ${result.barcode.type} at ${new Date(result.at).toLocaleTimeString()}`}
-        </ListItem>
+        <ListItem
+          secondaryText={result.barcode.data}
+          primaryText={`Scanned ${result.barcode.type} at ${new Date(result.at).toLocaleTimeString()}`}
+        />
       </ListSection>
     );
   }
@@ -431,18 +441,20 @@ const ResultView = ({ result }: { result: Result | null }) => {
           radius="large"
         />
         <ListSection>
-          <ListItem secondary={`${picture.width} × ${picture.height}`}>
-            Photo
-          </ListItem>
+          <ListItem
+            secondaryText={`${picture.width} × ${picture.height}`}
+            primaryText="Photo"
+          />
         </ListSection>
       </View>
     );
   }
   return (
     <ListSection>
-      <ListItem secondary={result.video.uri}>
-        Video saved to the cache directory
-      </ListItem>
+      <ListItem
+        secondaryText={result.video.uri}
+        primaryText="Video saved to the cache directory"
+      />
     </ListSection>
   );
 };

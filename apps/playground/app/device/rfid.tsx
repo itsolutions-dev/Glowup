@@ -8,7 +8,7 @@ import {
   ListItem,
   ListSection,
   StatusBadge,
-  Toggle,
+  Switch,
   Typography,
   VStack,
   useTheme,
@@ -250,16 +250,16 @@ const ReaderSection = () => {
           {discovery.isDiscovering ? (
             <Button
               iconName="stop"
-              mode="outlined"
-              onPress={() => run(discovery.stop)}
+              variant="outlined"
+              onClick={() => run(discovery.stop)}
             >
               Stop searching
             </Button>
           ) : (
             <Button
               iconName="magnify"
-              mode="outlined"
-              onPress={() => run(() => discovery.start())}
+              variant="outlined"
+              onClick={() => run(() => discovery.start())}
             >
               Search readers
             </Button>
@@ -267,9 +267,9 @@ const ReaderSection = () => {
           {connected ? (
             <Button
               iconName="link-off"
-              mode="outlined"
+              variant="outlined"
               loading={busy}
-              onPress={() =>
+              onClick={() =>
                 run(async () => {
                   await reader.disconnect();
                   setDetails(null);
@@ -285,16 +285,15 @@ const ReaderSection = () => {
             {discovery.readers.map((found) => (
               <ListItem
                 key={found.id}
-                onPress={() => connect(found.id)}
-                secondary={`${found.id} · ${found.rssi} dBm`}
-                trailing={
+                onClick={() => connect(found.id)}
+                secondaryText={`${found.id} · ${found.rssi} dBm`}
+                action={
                   found.id === reader.readerId ? (
                     <StatusBadge label="This one" type={badge.type} />
                   ) : undefined
                 }
-              >
-                {found.name ?? "Unnamed reader"}
-              </ListItem>
+                primaryText={found.name ?? "Unnamed reader"}
+              />
             ))}
           </ListSection>
         ) : (
@@ -331,22 +330,21 @@ const TagRow = ({
   onLocate: (epc: string) => void;
 }) => (
   <ListItem
-    onPress={() => onLocate(tag.epc)}
-    secondary={[
+    onClick={() => onLocate(tag.epc)}
+    secondaryText={[
       `${Math.round(tag.averageRssi)} dBm`,
       `${tag.readCount} reads`,
       tag.tid && `TID ${tag.tid}`,
     ]
       .filter(Boolean)
       .join(" · ")}
-    trailing={
+    action={
       <View style={{ width: 96 }}>
         <LinearProgress progress={tag.proximity} />
       </View>
     }
-  >
-    {tag.epc}
-  </ListItem>
+    primaryText={tag.epc}
+  />
 );
 
 const InventorySection = ({
@@ -375,38 +373,38 @@ const InventorySection = ({
         {inventory.isRunning ? (
           <Button
             iconName="stop"
-            mode="outlined"
-            onPress={() => run(inventory.stop)}
+            variant="outlined"
+            onClick={() => run(inventory.stop)}
           >
             Stop
           </Button>
         ) : (
-          <Button iconName="contactless-payment" onPress={start}>
+          <Button iconName="contactless-payment" onClick={start}>
             Scan
           </Button>
         )}
         <Button
           iconName="broom"
-          mode="outlined"
+          variant="outlined"
           disabled={inventory.tags.length === 0}
-          onPress={inventory.clear}
+          onClick={inventory.clear}
         >
           Clear
         </Button>
         {simulated && trigger.isSupported ? (
           <Button
             iconName="gesture-tap-hold"
-            mode="outlined"
+            variant="outlined"
             disabled={reader.state !== "connected"}
-            onPress={() => pullDemoTrigger(getDemo())}
+            onClick={() => pullDemoTrigger(getDemo())}
           >
             Pull the trigger (2 s)
           </Button>
         ) : null}
         <HStack spacing="s" align="center">
-          <Toggle
+          <Switch
             value={tid}
-            onValueChange={setTid}
+            onChange={setTid}
             disabled={inventory.isRunning || !reader.capabilities.tid}
           />
           <Typography variant="bodyMedium">Read TIDs</Typography>
@@ -453,14 +451,14 @@ const SingleReadSection = ({
         <Button
           iconName="tag-outline"
           loading={single.isReading}
-          onPress={() => run(() => single.read({ tid }))}
+          onClick={() => run(() => single.read({ tid }))}
         >
           Read
         </Button>
         <HStack spacing="s" align="center">
-          <Toggle
+          <Switch
             value={tid}
-            onValueChange={setTid}
+            onChange={setTid}
             disabled={!reader.capabilities.tid}
           />
           <Typography variant="bodyMedium">With the TID</Typography>
@@ -495,15 +493,15 @@ const LocateSection = ({ epc }: { epc: string | null }) => {
             {locate.isLocating ? (
               <Button
                 iconName="stop"
-                mode="outlined"
-                onPress={() => run(locate.stop)}
+                variant="outlined"
+                onClick={() => run(locate.stop)}
               >
                 Stop
               </Button>
             ) : (
               <Button
                 iconName="crosshairs-gps"
-                onPress={() => run(() => locate.start(searching))}
+                onClick={() => run(() => locate.start(searching))}
               >
                 Start the search
               </Button>

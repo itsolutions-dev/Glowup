@@ -1,13 +1,23 @@
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, StyleProp, ViewStyle } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  StyleProp,
+  View,
+  ViewStyle,
+} from "react-native";
 import Icons from "./Glyph";
-import { useTheme, getGlowStyles } from "../providers/ThemeProvider";
+import { useTheme, getFocusRing } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { useStateLayer } from "./TouchableRipple";
 import CircularProgress from "./Progress/CircularProgress";
+import Badge from "./Badge";
+import Tooltip from "./Tooltip";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
+import { a11yState } from "./internal/a11yState";
 
-export type IconButtonMode = "standard" | "filled" | "tonal" | "outlined";
+export type IconButtonVariant = "standard" | "filled" | "tonal" | "outlined";
 export type IconButtonSize = "small" | "medium" | "large";
 
 const SIZES: Record<IconButtonSize, { box: number; icon: number }> = {
@@ -18,12 +28,25 @@ const SIZES: Record<IconButtonSize, { box: number; icon: number }> = {
 
 export interface IconButtonProps {
   icon: MaterialCommunityIconsGlyphs;
-  onPress?: () => void;
+  onClick?: () => void;
   /** M3 icon-button container styles. Defaults to `"standard"`. */
-  mode?: IconButtonMode;
+  variant?: IconButtonVariant;
+  /**
+   * Colour role of the button. Left out, it keeps the neutral M3 look
+   * (`onSurfaceVariant`, `primary` once selected).
+   */
+  color?: ColorRole;
+  /**
+   * A tooltip with this text: on hover or focus on the web, on long press on
+   * native. It is a label for sighted users; `accessibilityLabel` stays the
+   * accessible name.
+   */
+  title?: string;
   size?: IconButtonSize;
   /** Renders the M3 "selected" container of a toggle icon button. */
   selected?: boolean;
+  /** A count on the top-right corner (a `Badge`). Hidden at 0 or when left out. */
+  badge?: number;
   disabled?: boolean;
   loading?: boolean;
   /** Required: an icon alone carries no accessible name. */
@@ -43,10 +66,13 @@ export interface IconButtonProps {
  */
 const IconButton = ({
   icon,
-  onPress,
-  mode = "standard",
+  onClick,
+  variant = "standard",
+  color,
+  title,
   size = "medium",
   selected,
+  badge,
   disabled,
   loading,
   accessibilityLabel,
@@ -59,8 +85,16 @@ const IconButton = ({
   const { box, icon: iconSize } = SIZES[size];
 
   const { background, foreground, borderColor } = useMemo(() => {
-    switch (mode) {
+    const role = color ? colorRoleTokens(theme, color) : undefined;
+    switch (variant) {
       case "filled":
+        if (role && selected !== false) {
+          return {
+            background: role.main,
+            foreground: role.onMain,
+            borderColor: undefined,
+          };
+        }
         return selected === false
           ? {
               background: theme.colors.surfaceContainerHighest,
@@ -73,6 +107,13 @@ const IconButton = ({
               borderColor: undefined,
             };
       case "tonal":
+        if (role && selected !== false) {
+          return {
+            background: role.container,
+            foreground: role.onContainer,
+            borderColor: undefined,
+          };
+        }
         return selected === false
           ? {
               background: theme.colors.surfaceContainerHighest,
@@ -85,6 +126,19 @@ const IconButton = ({
               borderColor: undefined,
             };
       case "outlined":
+        if (role) {
+          return selected
+            ? {
+                background: role.main,
+                foreground: role.onMain,
+                borderColor: undefined,
+              }
+            : {
+                background: "transparent",
+                foreground: role.main,
+                borderColor: role.main,
+              };
+        }
         return selected
           ? {
               background: theme.colors.onSurfaceVariant,
@@ -100,32 +154,34 @@ const IconButton = ({
       default:
         return {
           background: "transparent",
-          foreground: selected
-            ? theme.colors.primary
-            : theme.colors.onSurfaceVariant,
+          foreground: role
+            ? role.main
+            : selected
+              ? theme.colors.primary
+              : theme.colors.onSurfaceVariant,
           borderColor: undefined,
         };
     }
-  }, [mode, selected, theme.colors]);
+  }, [variant, color, selected, theme]);
 
   const isInteractive = !disabled && !loading;
   const stateLayer = useStateLayer(background, foreground);
 
-  return (
+  const button = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{
-        disabled: !!disabled,
-        busy: !!loading,
-        selected,
-      }}
+      {...a11yState(
+        "button",
+        { disabled: !!disabled, busy: !!loading, selected },
+        badge ? { text: String(badge) } : undefined,
+      )}
       disabled={!isInteractive}
       onPress={
-        isInteractive && onPress
+        isInteractive && onClick
           ? () => {
               emitFeedback(selected === undefined ? "press" : "toggle");
-              onPress();
+              onClick();
             }
           : undefined
       }
@@ -139,7 +195,7 @@ const IconButton = ({
           backgroundColor: stateLayer({ pressed, hovered }),
         },
         borderColor && { borderWidth: 1, borderColor },
-        focused && getGlowStyles(theme, true),
+        focused && getFocusRing(theme),
         disabled && styles.disabled,
         style,
       ]}
@@ -149,7 +205,20 @@ const IconButton = ({
       ) : (
         <Icons name={icon} size={iconSize} color={foreground} />
       )}
+      {!!badge && badge > 0 && (
+        <View pointerEvents="none" style={styles.badge}>
+          <Badge count={badge} style={{ right: 0 }} />
+        </View>
+      )}
     </Pressable>
+  );
+
+  return title ? (
+    <Tooltip content={title} anchorAccessible={false}>
+      {button}
+    </Tooltip>
+  ) : (
+    button
   );
 };
 
@@ -163,4 +232,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   disabled: { opacity: 0.38 },
+  // Inside the circle (the container clips what overflows it) and with a size
+  // of its own, because the Badge is absolutely placed. A wide count grows to
+  // the left from the corner.
+  badge: { position: "absolute", top: 2, right: 2, width: 16, height: 16 },
 });

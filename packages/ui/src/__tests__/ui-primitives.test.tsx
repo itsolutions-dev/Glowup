@@ -1,17 +1,17 @@
 import React from "react";
-import { Text, View } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { fireEvent, render, within } from "@testing-library/react-native";
 import {
   Card,
-  ConfirmDialog,
   HelperText,
   Icon,
+  IconButton,
   ListItem,
   ListSection,
-  Modal,
+  Dialog,
   Portal,
+  Switch,
   ThemeProvider,
-  Toggle,
   ToggleButtonGroup,
   TouchableRipple,
   useTheme,
@@ -204,15 +204,27 @@ function disabledNodes(node: HostNode | HostNode[] | null): HostNode[] {
   return [...own, ...children.flatMap(disabledNodes)];
 }
 
+// The nearest ancestor that is a responder (a Pressable's host), if any.
+const pressableAncestor = (node: {
+  parent: unknown;
+  props: Record<string, unknown>;
+}) => {
+  let at = node.parent as typeof node | null;
+  while (at && !at.props.onStartShouldSetResponder)
+    at = at.parent as typeof node | null;
+  return at;
+};
+
 describe("ListItem", () => {
-  it("does not mark a row without onPress, or its controls, as disabled", async () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("does not mark a row without onClick, or its controls, as disabled", async () => {
     const { toJSON, getByRole } = await wrap(
       <ListItem
-        secondary="Keeps the screen on"
-        trailing={<Toggle value onValueChange={() => {}} />}
-      >
-        Keep awake
-      </ListItem>,
+        primaryText="Keep awake"
+        secondaryText="Keeps the screen on"
+        action={<Switch value onChange={() => {}} />}
+      />,
     );
     expect(getByRole("switch")).toBeTruthy();
     expect(disabledNodes(toJSON() as HostNode)).toEqual([]);
@@ -220,17 +232,222 @@ describe("ListItem", () => {
     expect(() => getByRole("button", { name: /Keep awake/ })).toThrow();
   });
 
-  it("is a button that presses when it has onPress", async () => {
-    const onPress = jest.fn();
+  it("is a button that presses when it has onClick", async () => {
+    const onClick = jest.fn();
     const { getByRole } = await wrap(
-      <ListItem onPress={onPress} secondary="Settings">
-        Account
-      </ListItem>,
+      <ListItem
+        onClick={onClick}
+        primaryText="Account"
+        secondaryText="Settings"
+      />,
     );
     const row = getByRole("button");
     expect(row.props.accessibilityState?.disabled).not.toBe(true);
     await fireEvent.press(row);
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a node as given and wraps only text in the theme's type", async () => {
+    const { getByText, getByTestId, toJSON } = await wrap(
+      <ListItem
+        primaryText={<Text testID="first">first node</Text>}
+        secondaryText={<Text testID="second">second node</Text>}
+        action={<Text>t</Text>}
+      />,
+    );
+    // A node is not nested inside another Text, which would force its lines
+    // to one line and its styles to inherit.
+    expect(getByTestId("first").parent?.type).not.toBe("Text");
+    expect(getByTestId("second")).toBeTruthy();
+    expect(getByText("first node")).toBeTruthy();
+    expect(JSON.stringify(toJSON())).not.toContain('"numberOfLines":1');
+  });
+
+  it("shows an indicator bar, dims, and fixes the action width", async () => {
+    const out = async (props: object) =>
+      JSON.stringify(
+        (
+          await wrap(
+            <ListItem primaryText="Row" action={<Text>x</Text>} {...props} />,
+          )
+        ).toJSON(),
+      );
+    expect(await out({ indicatorColor: "#B00020" })).toContain(
+      '"borderLeftColor":"#B00020"',
+    );
+    expect(await out({})).not.toContain("borderLeftColor");
+    expect(await out({ dimmed: true })).toContain('"opacity":0.55');
+    expect(await out({})).not.toContain('"opacity":0.55');
+    expect(await out({ trailingWidth: 112 })).toContain('"width":112');
+  });
+
+  it("draws icon as a glyph name or as a node", async () => {
+    const glyph = await wrap(<ListItem primaryText="Mail" icon="email" />);
+    expect(glyph.toJSON()).toBeTruthy();
+    const node = await wrap(
+      <ListItem primaryText="Mail" icon={<Text testID="lead">L</Text>} />,
+    );
+    expect(node.getByTestId("lead")).toBeTruthy();
+    // A named glyph is drawn as an icon, not as the text of its name.
+    expect(glyph.queryByText("email")).toBeNull();
+  });
+
+  it("merges primaryTextStyle and secondaryTextStyle after the defaults, for text only", async () => {
+    const { getByText } = await wrap(
+      <ListItem
+        primaryText="Title"
+        secondaryText="Subtitle"
+        primaryTextStyle={{ color: "#112233" }}
+        secondaryTextStyle={{ fontSize: 9 }}
+      />,
+    );
+    expect(StyleSheet.flatten(getByText("Title").props.style).color).toBe(
+      "#112233",
+    );
+    expect(StyleSheet.flatten(getByText("Subtitle").props.style).fontSize).toBe(
+      9,
+    );
+    // A node styles itself: the style props do not reach it.
+    const node = await wrap(
+      <ListItem
+        primaryText={<Text testID="n">Node</Text>}
+        primaryTextStyle={{ color: "#112233" }}
+      />,
+    );
+    expect(
+      StyleSheet.flatten(node.getByTestId("n").props.style)?.color,
+    ).not.toBe("#112233");
+  });
+
+  describe("a row with onClick and an action", () => {
+    const draw = (onClick = jest.fn(), onAction = jest.fn()) =>
+      wrap(
+        <ListItem
+          primaryText="Invoice 12"
+          secondaryText="Due Friday"
+          onClick={onClick}
+          action={
+            <IconButton
+              icon="delete"
+              accessibilityLabel="Remove"
+              onClick={onAction}
+            />
+          }
+        />,
+      );
+
+    it("presses the row once, and the action only its own handler", async () => {
+      const onClick = jest.fn();
+      const onAction = jest.fn();
+      const { getByRole } = await draw(onClick, onAction);
+      await fireEvent.press(getByRole("button", { name: /Invoice 12/ }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onAction).not.toHaveBeenCalled();
+      await fireEvent.press(getByRole("button", { name: "Remove" }));
+      expect(onAction).toHaveBeenCalledTimes(1);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    // A button inside the row's button is invalid HTML on the web: the action
+    // is a sibling of it, whatever the platform.
+    it.each(["ios", "web"] as const)(
+      "keeps the action out of the row's button on %s",
+      async (os) => {
+        jest.replaceProperty(Platform, "OS", os);
+        const { getByRole, getAllByRole } = await draw();
+        const row = getByRole("button", { name: /Invoice 12/ });
+        expect(within(row).queryByLabelText("Remove")).toBeNull();
+        expect(within(row).queryAllByRole("button")).toEqual([]);
+        expect(getAllByRole("button")).toHaveLength(2);
+      },
+    );
+
+    it("presses the row from a bare decoration in the action", async () => {
+      const onClick = jest.fn();
+      const { getByTestId } = await wrap(
+        <ListItem
+          primaryText="Password"
+          onClick={onClick}
+          action={<Text testID="chevron">chevron</Text>}
+        />,
+      );
+      await fireEvent.press(getByTestId("chevron"));
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the slot a plain, non-accessible wrapper beside the button", async () => {
+      const { getByTestId, getAllByRole } = await wrap(
+        <ListItem
+          primaryText="Password"
+          onClick={() => {}}
+          action={<Text testID="chevron">chevron</Text>}
+        />,
+      );
+      const slot = pressableAncestor(getByTestId("chevron"))!;
+      expect(slot.props.accessible).toBe(false);
+      expect(slot.props.accessibilityRole).toBeUndefined();
+      expect(slot.props.focusable).toBe(false);
+      // The row's button is the only one, and holds no other host.
+      const [row] = getAllByRole("button");
+      expect(within(row).queryByTestId("chevron")).toBeNull();
+    });
+
+    it("on the web, skips a click that comes from a control in the action", async () => {
+      jest.replaceProperty(Platform, "OS", "web");
+      const onClick = jest.fn();
+      const { getByTestId } = await wrap(
+        <ListItem
+          primaryText="Mail"
+          onClick={onClick}
+          action={<Text testID="chevron">chevron</Text>}
+        />,
+      );
+      const click = (control: boolean) => ({
+        target: { closest: () => (control ? {} : null) },
+        currentTarget: { contains: () => true },
+        stopPropagation: jest.fn(),
+      });
+      const fromControl = click(true);
+      await fireEvent.press(getByTestId("chevron"), fromControl);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(fromControl.stopPropagation).toHaveBeenCalledTimes(1);
+      await fireEvent.press(getByTestId("chevron"), click(false));
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the row by its texts alone and keeps them findable", async () => {
+      const { getByRole, getByText } = await draw();
+      // The texts are the button's own children (a regression: they were hidden).
+      expect(getByText("Invoice 12")).toBeTruthy();
+      expect(getByText("Due Friday")).toBeTruthy();
+      const row = getByRole("button", { name: /Invoice 12/ });
+      expect(within(row).getByText("Due Friday")).toBeTruthy();
+      expect(() =>
+        getByRole("button", { name: /Invoice 12.*Remove/ }),
+      ).toThrow();
+      expect(within(row).queryByLabelText("Remove")).toBeNull();
+    });
+  });
+
+  it("has no pressable wrapper around the action without onClick", async () => {
+    const { getByTestId } = await wrap(
+      <ListItem
+        primaryText="Mail"
+        action={<Text testID="chevron">chevron</Text>}
+      />,
+    );
+    expect(pressableAncestor(getByTestId("chevron"))).toBeNull();
+  });
+
+  it("does not press when disabled", async () => {
+    const onClick = jest.fn();
+    const { getByRole } = await wrap(
+      <ListItem primaryText="Locked" onClick={onClick} disabled />,
+    );
+    const row = getByRole("button");
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(row);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 
@@ -238,7 +455,7 @@ describe("ListSection", () => {
   it("renders its title as a heading above the rows", async () => {
     const { getByText } = await wrap(
       <ListSection title="Notifications">
-        <ListItem>Email</ListItem>
+        <ListItem primaryText="Email" />
       </ListSection>,
     );
 
@@ -325,42 +542,42 @@ describe("theme roles", () => {
   });
 });
 
-describe("Modal", () => {
-  it("dismisses on a scrim press", async () => {
-    const onDismiss = jest.fn();
+describe("Dialog", () => {
+  it("closes on a backdrop press", async () => {
+    const onClose = jest.fn();
     const { getByTestId } = await wrap(
-      <Modal visible title="Title" onDismiss={onDismiss}>
+      <Dialog visible title="Title" onClose={onClose}>
         Corpo
-      </Modal>,
+      </Dialog>,
     );
 
     await fireEvent.press(
-      getByTestId("modal-scrim", {
+      getByTestId("dialog-scrim", {
         includeHiddenElements: true,
       }),
     );
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("does not dismiss on a scrim press when dismissable is false", async () => {
-    const onDismiss = jest.fn();
+  it("does not close on a backdrop press when disableBackdropClick is set", async () => {
+    const onClose = jest.fn();
     const { getByTestId } = await wrap(
-      <Modal visible title="Title" onDismiss={onDismiss} dismissable={false}>
+      <Dialog visible title="Title" onClose={onClose} disableBackdropClick>
         Corpo
-      </Modal>,
+      </Dialog>,
     );
 
     await fireEvent.press(
-      getByTestId("modal-scrim", {
+      getByTestId("dialog-scrim", {
         includeHiddenElements: true,
       }),
     );
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("renders the actions slot instead of the single close button", async () => {
     const { getByText, queryByText } = await wrap(
-      <Modal
+      <Dialog
         visible
         title="Title"
         onClose={() => {}}
@@ -368,35 +585,10 @@ describe("Modal", () => {
         actions={<Text>Save</Text>}
       >
         Corpo
-      </Modal>,
+      </Dialog>,
     );
 
     expect(getByText("Save")).toBeTruthy();
     expect(queryByText("Close")).toBeNull();
-  });
-});
-
-describe("ConfirmDialog", () => {
-  it("wires confirm and cancel", async () => {
-    const onConfirm = jest.fn();
-    const onCancel = jest.fn();
-    const { getByText } = await wrap(
-      <ConfirmDialog
-        visible
-        title="Eliminare l'intervento?"
-        message="This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-        destructive
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />,
-    );
-
-    await fireEvent.press(getByText("Delete"));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-
-    await fireEvent.press(getByText("Cancel"));
-    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

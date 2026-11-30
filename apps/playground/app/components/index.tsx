@@ -1,18 +1,25 @@
-import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Link } from "expo-router";
 import Icons from "@expo/vector-icons/MaterialCommunityIcons";
 import {
   SearchBar,
   ToggleButtonGroup,
   Typography,
+  ViewportProvider,
   useTheme,
   type PressableState,
   type Theme,
 } from "@its/glowup-ui";
 
-import ComponentPreview from "../../catalogue/ComponentPreview";
-import { ComponentRegistry, defaultsOf } from "../../catalogue/registry";
+import { descriptionOf } from "../../catalogue/descriptions";
+import { exampleFor } from "../../catalogue/examples";
 import {
   CATEGORIES,
   CATEGORY_OF,
@@ -27,14 +34,27 @@ import { usePersistentState } from "../../site/usePersistentState";
 
 const ALL = "All";
 
-/** Height of a card's preview well. Tall enough for a Card, short enough to scan. */
-const PREVIEW_HEIGHT = 132;
+/** Height of a card's preview well: most of the card, as on MUI's component list. */
+const PREVIEW_HEIGHT = 240;
 
 /**
- * Demos are drawn at their real size; shrinking them lets a whole component fit
- * the well instead of being cropped to its top-left corner.
+ * The example is laid out in a box 1 / PREVIEW_SCALE as wide as the well and
+ * drawn at PREVIEW_SCALE from its centre, so it fills the well exactly and
+ * stays readable (a fixed scale on a box of the demo's own size cropped it).
  */
-const PREVIEW_SCALE = 0.78;
+const PREVIEW_SCALE = 0.75;
+
+/** The window the preview believes it is in: a small card is a phone-sized space. */
+const PREVIEW_VIEWPORT = 360;
+
+/**
+ * Native only: a card mounts its live preview once the reader has scrolled to
+ * within this many screens of it, and keeps it. Drawing all ~100 previews at once
+ * took 5.6 s to show the page and 8–11 s to settle on a ZTE Blade A51 (6/11); the
+ * web keeps every preview, so the exported HTML is the whole gallery.
+ */
+const LAZY_PREVIEWS = Platform.OS !== "web";
+const REVEAL_SCREENS = 2;
 
 type LayoutMode = "gallery" | "list";
 
@@ -61,6 +81,20 @@ export default function ComponentsIndex() {
     "gallery",
   );
 
+  // How far down the page previews may be mounted (native), and where each
+  // category group starts. A card's top is estimated from its row: rows are
+  // at least a preview well tall, so the estimate errs on mounting early.
+  const [revealY, setRevealY] = useState(LAZY_PREVIEWS ? 0 : Infinity);
+  const [groupTop, setGroupTop] = useState<Record<string, number>>({});
+  const viewport = useRef(0);
+  const reveal = useCallback((top: number) => {
+    // Whole screens: ScrollArea reports every 16 ms, and the gallery should
+    // re-render once per screen scrolled, not once per frame.
+    const screen = viewport.current || 1;
+    const y = (Math.ceil(top / screen) + REVEAL_SCREENS) * screen;
+    setRevealY((current) => (y > current ? y : current));
+  }, []);
+
   const needle = query.trim().toLowerCase();
   const groups = useMemo(
     () =>
@@ -68,7 +102,11 @@ export default function ComponentsIndex() {
         .map((c) => ({
           ...c,
           items: needle
-            ? c.items.filter((item) => item.toLowerCase().includes(needle))
+            ? c.items.filter(
+                (item) =>
+                  item.toLowerCase().includes(needle) ||
+                  descriptionOf(item, c.label).toLowerCase().includes(needle),
+              )
             : c.items,
         }))
         .filter((c) => c.items.length > 0),
@@ -76,24 +114,38 @@ export default function ComponentsIndex() {
   );
 
   const shown = groups.reduce((total, group) => total + group.items.length, 0);
+  // 3 across on a desktop, 2 on a tablet or a window with the sidebar, 1 on a phone.
   const columns = layout.atLeast("large")
-    ? 4
+    ? 3
     : layout.atLeast("medium")
-      ? 3
-      : 2;
+      ? 2
+      : 1;
 
   return (
     <Page
+      onScrollerLayout={
+        LAZY_PREVIEWS
+          ? (event) => {
+              viewport.current = event.nativeEvent.layout.height;
+              reveal(0);
+            }
+          : undefined
+      }
+      onScroll={
+        LAZY_PREVIEWS
+          ? (event) => reveal(event.nativeEvent.contentOffset.y)
+          : undefined
+      }
       eyebrow="Reference"
       title="Components"
-      description={`${TOTAL_COUNT} Material You components. Every card is the real component at its default props — open one for the live demo, the variants and the generated API reference.`}
+      description={`${TOTAL_COUNT} components, each with one live, editable example. Search by name or by what a component does, filter by category and switch between the gallery and a list, then open one to edit its props and code.`}
     >
       <View style={styles.toolbar}>
         <View style={styles.searchRow}>
           <View style={styles.searchField}>
             <SearchBar
               value={query}
-              onChangeText={setQuery}
+              onChange={setQuery}
               placeholder="Search components…"
             />
           </View>
@@ -150,7 +202,23 @@ export default function ComponentsIndex() {
         </Typography>
       ) : (
         groups.map((group) => (
-          <View key={group.label} style={styles.group}>
+          <View
+            key={group.label}
+            style={styles.group}
+            testID={`gallery-group-${group.label}`}
+            onLayout={
+              LAZY_PREVIEWS
+                ? (event) => {
+                    const { y } = event.nativeEvent.layout;
+                    setGroupTop((tops) =>
+                      tops[group.label] === y
+                        ? tops
+                        : { ...tops, [group.label]: y },
+                    );
+                  }
+                : undefined
+            }
+          >
             <View style={styles.groupHeader}>
               <Icons
                 name={group.icon as never}
@@ -174,8 +242,19 @@ export default function ComponentsIndex() {
 
             {mode === "gallery" ? (
               <View style={styles.grid}>
-                {group.items.map((name) => (
-                  <GalleryCard key={name} name={name} columns={columns} />
+                {group.items.map((name, index) => (
+                  <GalleryCard
+                    key={name}
+                    name={name}
+                    columns={columns}
+                    live={
+                      !LAZY_PREVIEWS ||
+                      (groupTop[group.label] !== undefined &&
+                        groupTop[group.label] +
+                          Math.floor(index / columns) * PREVIEW_HEIGHT <
+                          revealY)
+                    }
+                  />
                 ))}
               </View>
             ) : (
@@ -263,13 +342,22 @@ const CategoryChip = ({
   );
 };
 
-const GalleryCard = ({ name, columns }: { name: string; columns: number }) => {
+const GalleryCard = ({
+  name,
+  columns,
+  live,
+}: {
+  name: string;
+  columns: number;
+  /** Whether to mount the live preview yet (see LAZY_PREVIEWS). */
+  live: boolean;
+}) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const meta = ComponentRegistry[name];
   const doc = docFor(name);
   const variants = VARIANTS_BY_COMPONENT[name]?.length ?? 0;
-  const props = useMemo(() => defaultsOf(name), [name]);
+  const example = exampleFor(name);
+  const description = descriptionOf(name, CATEGORY_OF[name]);
 
   return (
     // The width lives on a wrapper, and the card's looks live on a View one
@@ -287,39 +375,49 @@ const GalleryCard = ({ name, columns }: { name: string; columns: number }) => {
             <View
               style={[
                 styles.card,
+                (hovered || focused) && styles.cardActive,
                 (hovered || focused) && {
                   borderColor: theme.colors.primary,
-                  backgroundColor: theme.colors.surfaceContainer,
                 },
               ]}
             >
               {/* Inert: the whole card is one link, so a control inside the
                   preview must not eat the press or take a tab stop of its own. */}
               <View style={styles.well} pointerEvents="none">
-                <View style={styles.wellInner}>
-                  <DemoErrorBoundary label={name}>
-                    <ComponentPreview
-                      selectedComponentName={name}
-                      activeMeta={meta}
-                      componentProps={props}
-                      updateProp={() => {}}
-                    />
-                  </DemoErrorBoundary>
-                </View>
+                {live ? (
+                  <View style={styles.wellInner} testID={`preview-${name}`}>
+                    <ViewportProvider width={PREVIEW_VIEWPORT}>
+                      <DemoErrorBoundary label={name}>
+                        {example ? <example.Component /> : null}
+                      </DemoErrorBoundary>
+                    </ViewportProvider>
+                  </View>
+                ) : null}
               </View>
 
               <View style={styles.cardFooter}>
                 <Typography
-                  variant="titleSmall"
-                  style={{ color: theme.colors.onSurface, flex: 1 }}
+                  variant="titleMedium"
+                  style={{ color: theme.colors.onSurface }}
                 >
                   {name}
                 </Typography>
                 <Typography
-                  variant="labelSmall"
-                  style={{ color: theme.colors.onSurfaceVariant }}
+                  variant="bodySmall"
+                  numberOfLines={2}
+                  style={[
+                    styles.cardDescription,
+                    { color: theme.colors.onSurfaceVariant },
+                  ]}
                 >
-                  {doc ? `${doc.props.length} props` : `${variants} demos`}
+                  {description}
+                </Typography>
+                <Typography
+                  variant="labelSmall"
+                  style={{ color: theme.colors.outline }}
+                >
+                  {doc ? `${doc.props.length} props · ` : ""}
+                  {variants} {variants === 1 ? "variant" : "variants"}
                 </Typography>
               </View>
             </View>
@@ -348,12 +446,21 @@ const ListRow = ({ name }: { name: string }) => {
               },
             ]}
           >
-            <Typography
-              variant="bodyLarge"
-              style={{ color: theme.colors.onSurface, flex: 1 }}
-            >
-              {name}
-            </Typography>
+            <View style={styles.rowText}>
+              <Typography
+                variant="bodyLarge"
+                style={{ color: theme.colors.onSurface }}
+              >
+                {name}
+              </Typography>
+              <Typography
+                variant="bodySmall"
+                numberOfLines={2}
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                {descriptionOf(name, CATEGORY_OF[name])}
+              </Typography>
+            </View>
             <Typography
               variant="labelSmall"
               style={{ color: theme.colors.onSurfaceVariant }}
@@ -423,28 +530,42 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.outlineVariant,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
+      ...(Platform.OS === "web"
+        ? ({
+            transitionProperty: "transform, box-shadow, border-color",
+            transitionDuration: "150ms",
+          } as object)
+        : null),
+    },
+    // Hover and focus: the card lifts a little and takes a shadow.
+    cardActive: {
+      transform: [{ translateY: -3 }],
+      ...(Platform.OS === "web"
+        ? ({ boxShadow: "0 8px 20px rgba(0, 0, 0, 0.18)" } as object)
+        : { elevation: 4 }),
     },
     well: {
       height: PREVIEW_HEIGHT,
-      alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
       backgroundColor: theme.colors.surfaceContainerLow,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.outlineVariant,
-      padding: theme.spacing.s,
     },
+    // Wider than the well, centred (it overflows both sides equally), then drawn
+    // smaller about its centre: net width is the well's.
     wellInner: {
-      alignItems: "center",
-      justifyContent: "center",
+      width: `${100 / PREVIEW_SCALE}%`,
+      alignSelf: "center",
+      padding: theme.spacing.l,
       transform: [{ scale: PREVIEW_SCALE }],
     },
     cardFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.s,
+      gap: theme.spacing.xs,
       paddingHorizontal: theme.spacing.m,
-      paddingVertical: theme.spacing.s,
+      paddingVertical: theme.spacing.m,
+    },
+    // Two lines are always reserved, so the cards of a row end together.
+    cardDescription: {
+      minHeight: (theme.typography.bodySmall.lineHeight ?? 16) * 2,
     },
 
     list: {
@@ -460,5 +581,6 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.m,
       paddingVertical: theme.spacing.s,
     },
+    rowText: { flex: 1, minWidth: 0, gap: 2 },
     rowMeta: { minWidth: 120, textAlign: "right" },
   });

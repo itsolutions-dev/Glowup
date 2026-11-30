@@ -1,5 +1,12 @@
-import React, { useMemo } from "react";
-import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import React, { useEffect, useMemo, useRef } from "react";
+import {
+  AccessibilityInfo,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Platform,
+} from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Button from "./Button";
@@ -46,14 +53,31 @@ const Banner = ({
     [theme, type],
   );
 
+  // iOS has no live region: VoiceOver hears a banner only when told. As with
+  // Android's live region, one already up when the screen opens is not read out.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (visible && message && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, [visible, message]);
+
   if (!visible) return null;
 
   const iconName = icon ?? DEFAULT_ICONS[type];
+  // On the web an alert interrupts the moment it is inserted, even one drawn
+  // with the page; a banner waits its turn.
+  const isWeb = Platform.OS === "web";
 
   return (
     <View
       style={styles.container}
-      accessibilityRole="alert"
+      role={isWeb ? "status" : undefined}
+      accessibilityRole={isWeb ? undefined : "alert"}
       accessibilityLiveRegion="polite"
     >
       <View style={styles.messageRow}>
@@ -88,8 +112,8 @@ const Banner = ({
           {actions.slice(0, 2).map((action) => (
             <Button
               key={action.label}
-              mode="text"
-              onPress={action.onPress}
+              variant="text"
+              onClick={action.onPress}
               style={styles.actionButton}
             >
               {action.label}
@@ -113,13 +137,13 @@ const makeStyles = (theme: Theme, type: BannerType) => {
     textColor = theme.colors.onErrorContainer;
     iconColor = theme.colors.error;
   } else if (type === "warning") {
-    backgroundColor = theme.colors.tertiaryContainer;
-    textColor = theme.colors.onTertiaryContainer;
-    iconColor = theme.colors.onTertiaryContainer;
+    backgroundColor = theme.colors.warningContainer;
+    textColor = theme.colors.onWarningContainer;
+    iconColor = theme.colors.warning;
   } else if (type === "info") {
-    backgroundColor = theme.colors.secondaryContainer;
-    textColor = theme.colors.onSecondaryContainer;
-    iconColor = theme.colors.primary;
+    backgroundColor = theme.colors.infoContainer;
+    textColor = theme.colors.onInfoContainer;
+    iconColor = theme.colors.info;
   }
 
   const styles = StyleSheet.create({

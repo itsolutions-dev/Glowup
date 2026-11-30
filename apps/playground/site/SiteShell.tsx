@@ -4,7 +4,6 @@ import {
   Linking,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,6 +13,7 @@ import { Link, router, usePathname } from "expo-router";
 import Icons from "@expo/vector-icons/MaterialCommunityIcons";
 import {
   IconButton,
+  ScrollArea,
   Typography,
   useTheme,
   type PressableState,
@@ -23,6 +23,7 @@ import { FLAT_ORDER } from "../catalogue/categories";
 import { useLayout } from "./breakpoints";
 import { CommandPalette } from "./CommandPalette";
 import { ShortcutsDialog } from "./ShortcutsDialog";
+import { PageShortcutsContext, withPageShortcuts } from "./pageShortcuts";
 import {
   COMMAND_KEY_LABEL,
   useKeyboardShortcuts,
@@ -50,6 +51,14 @@ const DRAWER_WIDTH = 232;
  * the only route that has one, and putting both in the shell is what produced
  * 600dp of navigation next to a 310dp stage in the previous layout.
  */
+/**
+ * Whether the permanent navigation is the labelled drawer (232dp) rather than
+ * the rail (80dp): from the large class, except on the layout editor, whose
+ * palette, canvas and properties need the room (spec §17).
+ */
+export const wideNav = (pathname: string, large: boolean) =>
+  large && !pathname.startsWith("/templates/editor");
+
 export const SiteShell = ({ children }: { children: React.ReactNode }) => {
   const { theme, toggleTheme } = useTheme();
   const layout = useLayout();
@@ -66,7 +75,7 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
   // frame first.
   const drawerOpen = drawerRequested && !layout.hasRail;
 
-  const expanded = layout.atLeast("large");
+  const expanded = wideNav(pathname, layout.atLeast("large"));
 
   // `[` and `]` step through the catalogue in its documented order, but only
   // while a component page is what is on screen.
@@ -129,7 +138,14 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
     [step, toggleTheme],
   );
 
-  useKeyboardShortcuts(shortcuts);
+  // The page on screen's own shortcuts (usePageShortcuts), bound and listed with these.
+  const [pageShortcuts, setPageShortcuts] = useState<Shortcut[]>([]);
+  const bound = useMemo(
+    () =>
+      withPageShortcuts(shortcuts, pageShortcuts, shortcutsOpen || paletteOpen),
+    [shortcuts, pageShortcuts, shortcutsOpen, paletteOpen],
+  );
+  useKeyboardShortcuts(bound);
   // Site-wide preferences live with the chrome that owns them: the shell is
   // mounted for every route, so the colour set is restored wherever the reader
   // lands, not only on /theming.
@@ -143,7 +159,7 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
           <IconButton
             icon="menu"
             accessibilityLabel="Open navigation"
-            onPress={() => setDrawerRequested(true)}
+            onClick={() => setDrawerRequested(true)}
           />
         )}
         <Link href="/" asChild>
@@ -210,7 +226,7 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
           <IconButton
             icon="magnify"
             accessibilityLabel="Search components and pages"
-            onPress={() => setPaletteOpen(true)}
+            onClick={() => setPaletteOpen(true)}
           />
         )}
 
@@ -219,12 +235,12 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
           accessibilityLabel={
             theme.isDark ? "Switch to light theme" : "Switch to dark theme"
           }
-          onPress={toggleTheme}
+          onClick={toggleTheme}
         />
         <IconButton
           icon="github"
           accessibilityLabel="Open the repository on GitHub"
-          onPress={() => Linking.openURL(GITHUB_URL)}
+          onClick={() => Linking.openURL(GITHUB_URL)}
         />
       </View>
 
@@ -238,7 +254,11 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
           />
         )}
 
-        <View style={styles.content}>{children}</View>
+        <View style={styles.content}>
+          <PageShortcutsContext.Provider value={setPageShortcuts}>
+            {children}
+          </PageShortcutsContext.Provider>
+        </View>
       </View>
 
       {drawerOpen && (
@@ -254,6 +274,7 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
 
       <ShortcutsDialog
         shortcuts={shortcuts}
+        pageShortcuts={pageShortcuts}
         visible={shortcutsOpen}
         onDismiss={() => setShortcutsOpen(false)}
       />
@@ -301,9 +322,9 @@ const NavSurface = ({
       // on `accessibilityRole`, whose union is the native set.
       role={Platform.OS === "web" ? "navigation" : undefined}
     >
-      <ScrollView
+      <ScrollArea
+        style={styles.navFill}
         contentContainerStyle={styles.navScroll}
-        showsVerticalScrollIndicator={false}
       >
         {showLabels && (
           <Typography
@@ -410,7 +431,7 @@ const NavSurface = ({
             </Link>
           );
         })}
-      </ScrollView>
+      </ScrollArea>
 
       <NavFooter showLabels={showLabels} />
     </View>
@@ -443,13 +464,13 @@ const NavFooter = ({ showLabels }: { showLabels: boolean }) => {
           icon="npm"
           size="small"
           accessibilityLabel="Open the package on npm"
-          onPress={() => Linking.openURL(NPM_URL)}
+          onClick={() => Linking.openURL(NPM_URL)}
         />
         <IconButton
           icon="github"
           size="small"
           accessibilityLabel="Open the repository on GitHub"
-          onPress={() => Linking.openURL(GITHUB_URL)}
+          onClick={() => Linking.openURL(GITHUB_URL)}
         />
       </View>
     </View>
@@ -570,6 +591,8 @@ const makeStyles = (theme: Theme) =>
       borderRightWidth: 1,
       borderRightColor: theme.colors.outlineVariant,
     },
+    // What a ScrollView does by itself, for the `ScrollArea` view around it.
+    navFill: { flexGrow: 1, flexShrink: 1 },
     navScroll: { paddingVertical: theme.spacing.m, gap: theme.spacing.xs },
     navHeading: {
       textTransform: "uppercase",

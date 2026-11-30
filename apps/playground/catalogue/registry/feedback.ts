@@ -8,50 +8,90 @@ import {
   Snackbar,
   CircularProgress,
   LinearProgress,
-  Modal,
-  ConfirmDialog,
+  Dialog,
+  Form,
   Popover,
   Collapse,
   Portal,
-  SideSheet,
+  AlertDialog,
+  HoverCard,
 } from "@its/glowup-ui";
-import type { ComponentMetadata } from "../types";
-import { SideSheetDemo } from "../demos";
+import type { ComponentMetadata, PropDefinition } from "../types";
 
-/** Feedback: 15 catalogue entries. */
+const titleCase = (word: string) => word[0].toUpperCase() + word.slice(1);
+
+/**
+ * The nine `anchorPosition`s of Popover and Menu as one control. The prop is an
+ * object, so each option carries one, and the panel compares values by identity
+ * (as it does against `default`): the default below is the first option's own.
+ */
+const ANCHOR_POSITIONS = (["bottom", "top", "center"] as const).flatMap(
+  (vertical) =>
+    (["left", "center", "right"] as const).map((horizontal) => ({
+      label: `${titleCase(vertical)} ${titleCase(horizontal)}`,
+      value: { vertical, horizontal },
+    })),
+);
+
+const anchorPosition: PropDefinition = {
+  type: "select",
+  default: ANCHOR_POSITIONS[0].value,
+  label: "Anchor Position",
+  options: ANCHOR_POSITIONS,
+};
+
+/** Feedback: 14 catalogue entries. */
 export const feedback: Record<string, ComponentMetadata> = {
   Snackbar: {
+    name: "Snackbar",
     Component: Snackbar,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
-      message: {
-        type: "text",
-        default: "Changes saved.",
-        label: "Message",
-      },
-      type: {
+      message: { type: "text", default: "", label: "Message" },
+      severity: {
         type: "select",
-        default: "default",
-        label: "Type",
+        // Left out, the snackbar is the neutral inverse surface.
+        default: undefined,
+        label: "Severity",
         options: [
-          { label: "Default", value: "default" },
+          { label: "Default", value: undefined },
           { label: "Success", value: "success" },
+          { label: "Info", value: "info" },
+          { label: "Warning", value: "warning" },
           { label: "Error", value: "error" },
         ],
       },
+      variant: {
+        type: "select",
+        default: "contained",
+        label: "Variant",
+        options: [
+          { label: "Contained", value: "contained" },
+          { label: "Outlined", value: "outlined" },
+        ],
+      },
+      position: {
+        type: "select",
+        default: "bottom-center",
+        label: "Position",
+        options: [
+          { label: "Top Left", value: "top-left" },
+          { label: "Top Center", value: "top-center" },
+          { label: "Top Right", value: "top-right" },
+          { label: "Bottom Left", value: "bottom-left" },
+          { label: "Bottom Center", value: "bottom-center" },
+          { label: "Bottom Right", value: "bottom-right" },
+        ],
+      },
       duration: { type: "number", default: 4000, label: "Duration (ms)" },
-      icon: { type: "text", default: "", label: "Icon Override" },
+      icon: { type: "icon", default: "", label: "Icon Override" },
     },
   },
   Banner: {
+    name: "Banner",
     Component: Banner,
     props: {
-      visible: { type: "boolean", default: true, label: "Visible" },
-      message: {
-        type: "text",
-        default: "Your subscription is about to expire.",
-        label: "Message",
-      },
+      message: { type: "text", default: "", label: "Message" },
+      icon: { type: "icon", default: "", label: "Icon Override" },
       type: {
         type: "select",
         default: "default",
@@ -66,67 +106,211 @@ export const feedback: Record<string, ComponentMetadata> = {
       dismissable: { type: "boolean", default: false, label: "Dismissable" },
     },
   },
-  Modal: {
-    Component: Modal,
+  Dialog: {
+    name: "Dialog",
+    Component: Dialog,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
-      title: { type: "text", default: "Dialog Title", label: "Title" },
-      children: {
-        type: "text",
-        default: "This is the modal body content.",
-        label: "Content",
+      title: { type: "text", default: "", label: "Title" },
+      children: { type: "text", default: "", label: "Body" },
+      icon: { type: "icon", default: "", label: "Hero Icon" },
+      width: {
+        type: "select",
+        default: "md",
+        label: "Width",
+        options: [
+          { label: "XS (360)", value: "xs" },
+          { label: "SM (480)", value: "sm" },
+          { label: "MD (560)", value: "md" },
+          { label: "LG (800)", value: "lg" },
+        ],
+        // The full-screen dialog fills the window.
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      height: {
+        type: "number",
+        // Empty is the library's own: as tall as the content.
+        default: undefined,
+        label: "Height (px)",
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      scrollable: {
+        type: "boolean",
+        default: false,
+        label: "Scrollable Body",
+        // The full-screen body always scrolls.
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      fullScreen: { type: "boolean", default: false, label: "Full Screen" },
+      closeIcon: {
+        type: "select",
+        default: "close",
+        label: "Close Icon",
+        options: [
+          { label: "Close", value: "close" },
+          { label: "Close Circle", value: "close-circle-outline" },
+          // Hidden, the dialog falls back to a text button (Close Text).
+          { label: "Hidden", value: false },
+        ],
       },
       closeText: { type: "text", default: "Close", label: "Close Text" },
-      icon: { type: "text", default: "", label: "Hero icon" },
-      dismissable: { type: "boolean", default: true, label: "Dismissable" },
-      scrollable: { type: "boolean", default: false, label: "Scrollable body" },
+      disableEscapeKeyDown: {
+        type: "boolean",
+        default: false,
+        label: "Disable Escape Key",
+      },
+      disableBackdropClick: {
+        type: "boolean",
+        default: false,
+        label: "Disable Backdrop Click",
+        // The full-screen dialog has no backdrop.
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      animationType: {
+        type: "select",
+        default: "fade",
+        label: "Animation",
+        options: [
+          { label: "Fade", value: "fade" },
+          { label: "Slide", value: "slide" },
+          { label: "None", value: "none" },
+        ],
+      },
     },
   },
-  ConfirmDialog: {
-    Component: ConfirmDialog,
+  AlertDialog: {
+    name: "AlertDialog",
+    Component: AlertDialog,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
-      title: { type: "text", default: "Delete item?", label: "Title" },
-      message: {
-        type: "text",
-        default: "This action cannot be undone.",
-        label: "Message",
+      title: { type: "text", default: "", label: "Title" },
+      message: { type: "text", default: "", label: "Message" },
+      severity: {
+        type: "select",
+        default: undefined,
+        label: "Severity",
+        options: [
+          { label: "None", value: undefined },
+          { label: "Info", value: "info" },
+          { label: "Success", value: "success" },
+          { label: "Warning", value: "warning" },
+          { label: "Error", value: "error" },
+        ],
       },
-      confirmText: { type: "text", default: "Delete", label: "Confirm Text" },
-      cancelText: { type: "text", default: "Cancel", label: "Cancel Text" },
+      actionText: { type: "text", default: "OK", label: "Action Text" },
+      cancelText: { type: "text", default: "", label: "Cancel Text" },
+      icon: { type: "icon", default: "", label: "Hero Icon" },
+      destructive: { type: "boolean", default: false, label: "Destructive" },
+      loading: { type: "boolean", default: false, label: "Loading" },
+      disableBackdropClick: {
+        type: "boolean",
+        default: true,
+        label: "Disable Backdrop Click",
+      },
+      disableEscapeKeyDown: {
+        type: "boolean",
+        default: true,
+        label: "Disable Escape Key",
+      },
+    },
+  },
+  Form: {
+    name: "Form",
+    Component: Form,
+    props: {
+      validateOn: {
+        type: "select",
+        default: "change",
+        label: "Validate On",
+        options: [
+          { label: "Change", value: "change" },
+          { label: "Blur", value: "blur" },
+          { label: "Submit", value: "submit" },
+        ],
+      },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   Popover: {
+    name: "Popover",
     Component: Popover,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
+      anchorPosition,
+      matchAnchorWidth: {
+        type: "boolean",
+        default: false,
+        label: "Match Anchor Width",
+      },
+    },
+  },
+  HoverCard: {
+    name: "HoverCard",
+    Component: HoverCard,
+    props: {
+      placement: {
+        type: "select",
+        default: "bottom",
+        label: "Placement",
+        options: [
+          { label: "Bottom", value: "bottom" },
+          { label: "Top", value: "top" },
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+        // An anchor position replaces it.
+        appliesWhen: (values) => !values.anchorPosition,
+      },
+      anchorPosition: {
+        ...anchorPosition,
+        // Unset, like the component's own default: `placement` decides.
+        default: undefined,
+        options: [
+          { label: "None (use placement)", value: undefined },
+          ...ANCHOR_POSITIONS,
+        ],
+      },
+      openDelay: { type: "number", default: 300, label: "Open Delay (ms)" },
+      closeDelay: { type: "number", default: 150, label: "Close Delay (ms)" },
+      width: { type: "number", default: 280, label: "Width (px)" },
+      disabled: { type: "boolean", default: false, label: "Disabled" },
     },
   },
   BottomSheet: {
+    name: "BottomSheet",
     Component: BottomSheet,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
-      title: { type: "text", default: "Sheet Title", label: "Title" },
+      title: { type: "text", default: "", label: "Title" },
+      showCloseButton: {
+        type: "boolean",
+        default: false,
+        label: "Show Close Button",
+      },
       showHandle: { type: "boolean", default: true, label: "Show Handle" },
       dismissOnScrimTap: {
         type: "boolean",
         default: true,
         label: "Dismiss On Scrim Tap",
       },
+      maxHeightRatio: {
+        type: "number",
+        default: 0.85,
+        label: "Max Height (0-1)",
+      },
     },
   },
   Menu: {
+    name: "Menu",
     Component: Menu,
     props: {
-      visible: { type: "boolean", default: false, label: "Visible" },
       closeOnSelect: {
         type: "boolean",
         default: true,
         label: "Close On Select",
       },
+      anchorPosition,
+      dividers: { type: "boolean", default: false, label: "Dividers" },
     },
   },
   Skeleton: {
+    name: "Skeleton",
     Component: Skeleton,
     props: {
       variant: {
@@ -139,8 +323,14 @@ export const feedback: Record<string, ComponentMetadata> = {
           { label: "Text", value: "text" },
         ],
       },
-      width: { type: "number", default: 200, label: "Width" },
-      height: { type: "number", default: 48, label: "Height" },
+      // Empty is the library's own: the variant's (a rect is 100% x 48).
+      width: { type: "number", default: undefined, label: "Width" },
+      height: { type: "number", default: undefined, label: "Height" },
+      borderRadius: {
+        type: "number",
+        default: undefined,
+        label: "Border Radius",
+      },
       duration: {
         type: "number",
         default: 1200,
@@ -152,23 +342,66 @@ export const feedback: Record<string, ComponentMetadata> = {
     },
   },
   CircularProgress: {
+    name: "CircularProgress",
     Component: CircularProgress,
-    dropWhenFalsy: ["color"],
     props: {
+      // Empty, the ring spins (indeterminate): the field is the switch.
+      progress: {
+        type: "number",
+        default: undefined,
+        label: "Progress (0-1, empty spins)",
+      },
+      label: { type: "text", default: "", label: "Label" },
+      labelPosition: {
+        type: "select",
+        // Left out, the library picks: center for a ring, right for a spinner.
+        default: undefined,
+        label: "Label Position",
+        options: [
+          { label: "Auto", value: undefined },
+          { label: "Center", value: "center" },
+          { label: "Top", value: "top" },
+          { label: "Bottom", value: "bottom" },
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+      },
+      trackColor: {
+        type: "select",
+        // Unset: a ring has its usual track and a spinner none.
+        default: undefined,
+        label: "Track",
+        options: [
+          { label: "Default", value: undefined },
+          { label: "Indicator Tint", value: true },
+          { label: "None", value: false },
+        ],
+      },
       size: { type: "number", default: 48, label: "Size" },
       strokeWidth: { type: "number", default: 4, label: "Stroke Width" },
-      duration: { type: "number", default: 1000, label: "Duration (ms)" },
+      duration: {
+        type: "number",
+        default: 1000,
+        label: "Duration (ms)",
+        // One revolution of the spinner: a ring with a progress does not turn.
+        appliesWhen: (values) => values.progress === undefined,
+      },
       color: { type: "text", default: "", label: "Color" },
+      decorative: { type: "boolean", default: false, label: "Decorative" },
+      accessibilityLabel: {
+        type: "text",
+        default: "",
+        label: "Accessibility Label",
+      },
     },
   },
   LinearProgress: {
+    name: "LinearProgress",
     Component: LinearProgress,
-    dropWhenFalsy: ["color"],
-    stage: { width: "100%", maxWidth: 400 },
     props: {
       progress: {
         type: "number",
-        default: 0.6,
+        default: 0,
         label: "Progress (0-1)",
         // The indeterminate bar reports no value, to the eye or to a11y.
         appliesWhen: (values) => !values.indeterminate,
@@ -178,34 +411,89 @@ export const feedback: Record<string, ComponentMetadata> = {
         default: false,
         label: "Indeterminate",
       },
-      height: { type: "number", default: 4, label: "Height" },
+      label: { type: "text", default: "", label: "Label" },
+      labelPosition: {
+        type: "select",
+        default: "right",
+        label: "Label Position",
+        options: [
+          { label: "Right", value: "right" },
+          { label: "Left", value: "left" },
+          { label: "Top Left", value: "top-left" },
+          { label: "Top Center", value: "top-center" },
+          { label: "Top Right", value: "top-right" },
+          { label: "Bottom Left", value: "bottom-left" },
+          { label: "Bottom Center", value: "bottom-center" },
+          { label: "Bottom Right", value: "bottom-right" },
+          { label: "Inside", value: "inside" },
+        ],
+      },
+      width: { type: "text", default: "100%", label: "Width (e.g. 50%)" },
+      // Empty is the library's own: 4, or 20 for an inside label.
+      height: { type: "number", default: undefined, label: "Height" },
       color: { type: "text", default: "", label: "Color" },
+      trackColor: { type: "text", default: "", label: "Track Color" },
+      decorative: { type: "boolean", default: false, label: "Decorative" },
     },
   },
   EmptyState: {
+    name: "EmptyState",
     Component: EmptyState,
-    sample: {
-      action: { label: "Add item", iconName: "plus", onPress: () => {} },
-    },
     props: {
-      icon: { type: "text", default: "inbox-outline", label: "Icon" },
-      title: { type: "text", default: "No items yet", label: "Title" },
-      description: {
-        type: "text",
-        default: "Items you add will show up here.",
-        label: "Description",
-      },
+      icon: { type: "icon", default: "inbox-outline", label: "Icon" },
+      title: { type: "text", default: "", label: "Title" },
+      description: { type: "text", default: "", label: "Description" },
     },
   },
   Toast: {
+    name: "Toast",
     Component: Button,
+    // Not a component, so no props table: these are the options of
+    // `toast.show`, which the example spreads into the call.
     props: {
-      message: { type: "text", default: "Changes saved", label: "Message" },
+      message: { type: "text", default: "", label: "Message" },
+      severity: {
+        type: "select",
+        // Left out, the toast is the neutral inverse surface.
+        default: undefined,
+        label: "Severity",
+        options: [
+          { label: "Default", value: undefined },
+          { label: "Success", value: "success" },
+          { label: "Info", value: "info" },
+          { label: "Warning", value: "warning" },
+          { label: "Error", value: "error" },
+        ],
+      },
+      variant: {
+        type: "select",
+        default: "contained",
+        label: "Variant",
+        options: [
+          { label: "Contained", value: "contained" },
+          { label: "Outlined", value: "outlined" },
+        ],
+      },
+      position: {
+        type: "select",
+        // The provider's own default.
+        default: "bottom-center",
+        label: "Position",
+        options: [
+          { label: "Top Left", value: "top-left" },
+          { label: "Top Center", value: "top-center" },
+          { label: "Top Right", value: "top-right" },
+          { label: "Bottom Left", value: "bottom-left" },
+          { label: "Bottom Center", value: "bottom-center" },
+          { label: "Bottom Right", value: "bottom-right" },
+        ],
+      },
       duration: { type: "number", default: 4000, label: "Duration (ms)" },
-      withAction: { type: "boolean", default: false, label: "With action" },
+      icon: { type: "icon", default: "", label: "Icon Override" },
     },
   },
   Collapse: {
+    name: "Collapse",
     Component: Collapse,
     props: {
       collapsedHeight: {
@@ -215,27 +503,12 @@ export const feedback: Record<string, ComponentMetadata> = {
       },
       duration: { type: "number", default: 200, label: "Duration (ms)" },
       animateOpacity: { type: "boolean", default: true, label: "Fade" },
+      keepMounted: { type: "boolean", default: false, label: "Keep Mounted" },
     },
   },
   Portal: {
+    name: "Portal",
     Component: Portal,
     props: {},
-  },
-  SideSheet: {
-    Component: SideSheet,
-    Demo: SideSheetDemo,
-    props: {
-      title: { type: "text", default: "Filters", label: "Title" },
-      modal: { type: "boolean", default: true, label: "Modal" },
-      side: {
-        type: "select",
-        default: "end",
-        label: "Side",
-        options: [
-          { label: "End", value: "end" },
-          { label: "Start", value: "start" },
-        ],
-      },
-    },
   },
 };

@@ -21,7 +21,7 @@ const AccountCard = () => {
         visible={open}
         onDismiss={hide}
         anchor={
-          <Button mode="tonal" iconName="account-outline" onPress={show}>
+          <Button variant="tonal" iconName="account-outline" onClick={show}>
             Marta Rossi
           </Button>
         }
@@ -35,10 +35,15 @@ const AccountCard = () => {
             </View>
           </View>
           <Divider contentSpacing={0} />
-          <Button mode="text" fullWidth iconName="cog-outline" onPress={hide}>
+          <Button
+            variant="text"
+            fullWidth
+            iconName="cog-outline"
+            onClick={hide}
+          >
             Settings
           </Button>
-          <Button mode="text" fullWidth iconName="logout" onPress={hide}>
+          <Button variant="text" fullWidth iconName="logout" onClick={hide}>
             Sign out
           </Button>
         </View>
@@ -58,27 +63,27 @@ const MatchAnchorWidth = () => {
         onDismiss={hide}
         anchor={
           <Button
-            mode="outlined"
+            variant="outlined"
             fullWidth
             iconName="chevron-down"
-            iconPosition="right"
-            onPress={show}
+            iconPosition="end"
+            onClick={show}
           >
             Buttons & actions
           </Button>
         }
       >
         <View style={{ flexDirection: "column", padding: 8 }}>
-          <Button mode="text" fullWidth onPress={hide}>
+          <Button variant="text" fullWidth onClick={hide}>
             Buttons & actions
           </Button>
-          <Button mode="text" fullWidth onPress={hide}>
+          <Button variant="text" fullWidth onClick={hide}>
             Inputs & forms
           </Button>
-          <Button mode="text" fullWidth onPress={hide}>
+          <Button variant="text" fullWidth onClick={hide}>
             Feedback & overlays
           </Button>
-          <Button mode="text" fullWidth onPress={hide}>
+          <Button variant="text" fullWidth onClick={hide}>
             Navigation
           </Button>
         </View>
@@ -96,7 +101,11 @@ const HelpBubble = () => {
         visible={open}
         onDismiss={hide}
         anchor={
-          <Button mode="outlined" iconName="help-circle-outline" onPress={show}>
+          <Button
+            variant="outlined"
+            iconName="help-circle-outline"
+            onClick={show}
+          >
             Token sets
           </Button>
         }
@@ -105,6 +114,37 @@ const HelpBubble = () => {
           <Typography variant="titleSmall">Token sets</Typography>
           <Typography variant="bodySmall">
             Swapping the set restyles every component at once.
+          </Typography>
+        </View>
+      </Popover>
+    </View>
+  );
+};
+
+const AboveAnchor = () => {
+  const { open, show, hide } = useOverlayDemo();
+
+  return (
+    <View style={demo.panel}>
+      <Popover
+        visible={open}
+        onDismiss={hide}
+        anchorPosition={{ vertical: "top", horizontal: "center" }}
+        anchor={
+          <Button
+            variant="outlined"
+            iconName="lightbulb-outline"
+            onClick={show}
+          >
+            Tip
+          </Button>
+        }
+      >
+        <View style={{ flexDirection: "column", padding: 12, gap: 6 }}>
+          <Typography variant="titleSmall">Above, centred</Typography>
+          <Typography variant="bodySmall">
+            anchorPosition puts the card over its anchor; near an edge it flips
+            or slides to stay on screen.
           </Typography>
         </View>
       </Popover>
@@ -121,4 +161,10 @@ export const variants: Variant[] = [
     render: MatchAnchorWidth,
   },
   { name: "HelpBubble", title: "Help bubble", render: HelpBubble },
+  {
+    name: "AboveAnchor",
+    title: "Above the anchor",
+    description: "anchorPosition: vertical top, horizontal center.",
+    render: AboveAnchor,
+  },
 ];

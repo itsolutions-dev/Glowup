@@ -3,7 +3,7 @@ import {
   View,
   Text,
   Pressable,
-  ScrollView,
+  FlatList,
   StyleSheet,
   Platform,
   LayoutChangeEvent,
@@ -14,14 +14,27 @@ import { Theme, useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import Popover from "./Popover";
 import Checkbox from "./Checkbox";
 import Chip from "./Chip";
+import HelperText from "./HelperText";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
+import { useDensity, type Density } from "../providers/Density";
+import { fieldWidth } from "./internal/fieldWidth";
+import { filledField } from "./internal/fieldVariant";
+import { a11yState, ariaDisabledRef } from "./internal/a11yState";
+import OwnScroller from "./internal/OwnScroller";
 
 export interface Option {
-  id: string;
+  /** The row's key. Defaults to the value as a string. */
+  id?: string;
   label: string;
   value: any;
   icon?: MaterialCommunityIconsGlyphs;
 }
+
+const optionKey = (option: Option) => option.id ?? String(option.value);
+
+// A plain string is its own label and value.
+const toOption = (option: Option | string): Option =>
+  typeof option === "string" ? { label: option, value: option } : option;
 
 type SelectVariant = "outlined" | "filled";
 
@@ -29,60 +42,135 @@ export interface SelectProps {
   label?: string;
   error?: string;
   disabled?: boolean;
-  options: Option[];
-  value: any;
-  onSelect: (value: any) => void;
+  /** The choices: `{ label, value }` objects, or plain strings that are their own label and value. */
+  options: (Option | string)[];
+  /**
+   * The `value` of the selected option, `null` for none. With `multiple`: the
+   * array of selected `value`s (defaults to `[]`).
+   */
+  value?: any;
+  /**
+   * Called with the picked option's `value`, or with `null` when a
+   * `nullable` select is cleared. With `multiple`: called with the new array
+   * of selected `value`s on every toggle (a new array, never the one passed
+   * as `value`).
+   */
+  onChange?: (value: any) => void;
   placeholder?: string;
+  /**
+   * The look of the box: `"outlined"` is a bordered box on the surface,
+   * `"filled"` a tinted box (like `PinInput`'s) that shows its border only
+   * while focused or in error. Where the label sits is `labelPlacement`'s
+   * business, not the variant's. Defaults to `"outlined"`.
+   */
   variant?: SelectVariant;
+  /**
+   * Where the label is drawn: `"outside"` above the box, or `"inside"`, small,
+   * above the value. Independent of `variant`; with chips showing it stays
+   * above the box. Defaults to `"outside"`.
+   */
+  labelPlacement?: "inside" | "outside";
+  /**
+   * Stretches the select to its container's width. `false` shrinks it to its
+   * content, with a minimum width. Defaults to `true`.
+   */
+  fullWidth?: boolean;
+  /**
+   * Lets the user go back to no selection: a clear button shows in the field
+   * while an option is selected, and pressing the selected option again
+   * deselects it. Both call `onChange(null)`. Ignored with `multiple`, where
+   * every option can already be unchecked. Defaults to `false`.
+   */
+  nullable?: boolean;
+  /** Shown in the open list when `options` is empty. Defaults to `"No options"`. */
+  emptyMessage?: string;
+  /**
+   * Options that stay visible but cannot be picked, announced as disabled:
+   * the `value`s to disable, or a pattern tested against each `String(value)`.
+   */
+  disabledOptions?: RegExp | (string | number)[];
   style?: object;
   optionStyle?: object;
-  multiSelect?: boolean;
+  /** Picks several options at once; the list stays open. `value` and `onChange` then carry arrays. */
+  multiple?: boolean;
+  /** With `multiple`, shows the selection as removable chips in the field. */
   showAsChips?: boolean;
-  selectedValues?: any[];
-  toggleOptions?: (value: any) => void;
   /** Mount with the option list already open. Uncontrolled after that. */
   defaultOpen?: boolean;
+  /**
+   * Control height. `"dense"` is for desktop forms and tables: a 40 px field instead of 52, 14 px text, less space below.
+   */
+  density?: Density;
+  /**
+   * Keeps the line under the field even with no error, so an error appearing
+   * does not push the next field down. Default false.
+   */
+  reserveHelperText?: boolean;
+  /**
+   * Finds the select in tests: on the field you press to open it. Each option
+   * of the open list is `` `${testID}-option-${value}` ``.
+   */
+  testID?: string;
 }
 
 const Select = ({
   label,
   error,
   disabled,
-  options,
+  options: rawOptions,
   value,
-  onSelect,
+  onChange,
   placeholder = "Select an option",
   variant = "outlined",
+  labelPlacement = "outside",
+  fullWidth = true,
+  nullable = false,
+  emptyMessage = "No options",
+  disabledOptions,
   style,
   optionStyle,
-  multiSelect = false,
+  multiple = false,
   showAsChips = false,
-  selectedValues = [],
-  toggleOptions,
   defaultOpen = false,
+  density,
+  reserveHelperText = false,
+  testID,
 }: SelectProps) => {
+  const options = useMemo(() => rawOptions.map(toOption), [rawOptions]);
+  const dense = useDensity(density) === "dense";
   const [visible, setVisible] = useState(defaultOpen);
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
+  const valueType = dense
+    ? theme.typography.bodyMedium
+    : theme.typography.bodyLarge;
 
   const labelColor = error ? theme.colors.error : theme.colors.primary;
 
+  const isOptionDisabled = (option: Option) =>
+    Array.isArray(disabledOptions)
+      ? disabledOptions.includes(option.value)
+      : // `search` ignores a global/sticky flag's lastIndex, which `test` would not.
+        !!disabledOptions && String(option.value).search(disabledOptions) >= 0;
+
+  const selectedValues: any[] = useMemo(
+    () => (multiple && Array.isArray(value) ? value : []),
+    [multiple, value],
+  );
   const selectedOption = useMemo(
-    () => options.find((opt) => opt.value === value),
-    [options, value],
+    () => (multiple ? undefined : options.find((opt) => opt.value === value)),
+    [options, value, multiple],
   );
 
   const internalToggleOption = useCallback(
     (optionValue: any) => {
-      if (!toggleOptions) return;
-      const isAlreadySelected = selectedValues.includes(optionValue);
-      if (isAlreadySelected) {
-        toggleOptions(selectedValues.filter((item) => item !== optionValue));
-      } else {
-        toggleOptions([...selectedValues, optionValue]);
-      }
+      onChange?.(
+        selectedValues.includes(optionValue)
+          ? selectedValues.filter((item) => item !== optionValue)
+          : [...selectedValues, optionValue],
+      );
     },
-    [toggleOptions, selectedValues],
+    [onChange, selectedValues],
   );
 
   const placeholderColor = selectedOption
@@ -90,18 +178,18 @@ const Select = ({
     : theme.colors.onSurfaceVariant;
 
   const getDisplayContent = useCallback(() => {
-    if (showAsChips && multiSelect && selectedValues.length > 0) {
+    if (showAsChips && multiple && selectedValues.length > 0) {
       return options
         .filter((opt) => selectedValues.includes(opt.value))
         .map((opt) => (
           <Chip
             label={opt.label}
-            key={opt.id}
+            key={optionKey(opt)}
             onClose={() => internalToggleOption(opt.value)}
           />
         ));
     }
-    if (multiSelect) {
+    if (multiple) {
       const selectedLabels = options
         .filter((opt) => selectedValues.includes(opt.value))
         .map((opt) => opt.label);
@@ -115,7 +203,7 @@ const Select = ({
       return (
         <Text
           style={[
-            theme.typography.bodyLarge,
+            valueType,
             {
               color:
                 selectedValues.length > 0
@@ -140,7 +228,7 @@ const Select = ({
           />
         )}
         <Text
-          style={[theme.typography.bodyLarge, { color: placeholderColor }]}
+          style={[valueType, { color: placeholderColor }]}
           numberOfLines={1}
         >
           {selectedOption ? selectedOption.label : placeholder}
@@ -149,13 +237,14 @@ const Select = ({
     );
   }, [
     showAsChips,
-    multiSelect,
+    multiple,
     selectedValues,
     options,
     selectedOption,
     placeholder,
     theme,
     styles,
+    valueType,
     internalToggleOption,
     placeholderColor,
   ]);
@@ -167,26 +256,50 @@ const Select = ({
     setContainerWidth(width);
   };
 
+  const chipsShown = showAsChips && multiple && selectedValues.length > 0;
+  // With chips the field has no row for a label, so it stays above the box.
+  const labelInside = labelPlacement === "inside" && !!label && !chipsShown;
+  const clearable = nullable && !multiple && !!selectedOption && !disabled;
+
   const Anchor = (
     <Pressable
-      accessibilityLabel={selectedOption?.label || label || placeholder}
-      accessibilityRole={(Platform.OS === "web" ? "listbox" : "none") as any}
-      accessibilityState={{ expanded: visible, disabled }}
+      testID={testID}
+      // Named by its label and then its value, as a labelled field is read
+      // ("Contact type, Email"): found by its label, and by what it holds.
+      accessibilityLabel={
+        [label, selectedOption?.label].filter(Boolean).join(", ") || placeholder
+      }
+      // A combobox that opens a listbox: the trigger is not the list itself.
+      accessibilityRole={(Platform.OS === "web" ? "combobox" : "none") as any}
+      {...a11yState("combobox", { expanded: visible, disabled })}
       disabled={disabled}
       onPress={() => setVisible(true)}
-      style={[styles.selectContainer, getGlowStyles(theme, visible, error)]}
+      style={[
+        styles.selectContainer,
+        getGlowStyles(theme, visible, error),
+        variant === "filled" && filledField(theme, visible, error),
+      ]}
     >
-      {(!showAsChips || !multiSelect || selectedValues.length === 0) && (
-        <View style={styles.content}>{getDisplayContent()}</View>
+      {!chipsShown && (
+        <View style={[styles.content, labelInside && styles.contentStacked]}>
+          {labelInside && (
+            <Text
+              style={[
+                theme.typography.labelSmall,
+                { color: visible ? labelColor : theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {label}
+            </Text>
+          )}
+          {getDisplayContent()}
+        </View>
       )}
       <View
         onLayout={onLayout}
-        style={[
-          { flexDirection: "row" },
-          showAsChips && selectedValues.length > 0 && { width: "100%" },
-        ]}
+        style={[{ flexDirection: "row" }, chipsShown && { width: "100%" }]}
       >
-        {showAsChips && selectedValues.length > 0 && (
+        {chipsShown && (
           <View
             style={{
               flexDirection: "row",
@@ -199,6 +312,21 @@ const Select = ({
         )}
 
         <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {clearable && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear selection"
+              hitSlop={8}
+              onPress={() => onChange?.(null)}
+              style={styles.clearButton}
+            >
+              <Icons
+                name="close"
+                size={18}
+                color={theme.colors.onSurfaceVariant}
+              />
+            </Pressable>
+          )}
           <Icons
             name={visible ? "menu-up" : "menu-down"}
             size={24}
@@ -210,8 +338,15 @@ const Select = ({
   );
 
   return (
-    <View style={[styles.wrapper, style, disabled && { opacity: 0.38 }]}>
-      {!!label && variant === "outlined" && (
+    <View
+      style={[
+        styles.wrapper,
+        fieldWidth(fullWidth),
+        style,
+        disabled && { opacity: 0.38 },
+      ]}
+    >
+      {!!label && !labelInside && (
         <Text
           style={[
             theme.typography.bodySmall,
@@ -229,117 +364,144 @@ const Select = ({
         anchor={Anchor}
       >
         <View style={styles.menuContent}>
-          <ScrollView bounces={false} style={{ maxHeight: 250 }}>
-            {options.map((option) => (
-              <Pressable
-                key={option.id}
-                onPress={() => {
-                  if (multiSelect) {
-                    // Keep the menu open while toggling multiple options
-                    internalToggleOption(option.value);
-                  } else {
-                    onSelect(option.value);
-                    setVisible(false);
-                  }
-                }}
-                disabled={disabled}
-                accessibilityLabel={option.label}
-                accessibilityRole={
-                  (Platform.OS === "web" ? "option" : "none") as any
-                }
-                accessibilityState={{
-                  selected: multiSelect
+          {options.length === 0 ? (
+            <Text
+              style={[
+                theme.typography.bodyMedium,
+                styles.emptyMessage,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {emptyMessage}
+            </Text>
+          ) : (
+            // Virtualized past 100 options, where a list of hundreds draws about a
+            // screen of rows. Up to 100 every option is drawn at once, so each
+            // can be found by its role without scrolling it into view.
+            <OwnScroller>
+              <FlatList
+                data={options}
+                keyExtractor={optionKey}
+                bounces={false}
+                style={{ maxHeight: 250 }}
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
+                initialNumToRender={options.length > 100 ? 12 : 100}
+                renderItem={({ item: option }) => {
+                  const optionDisabled = disabled || isOptionDisabled(option);
+                  const isSelected = multiple
                     ? selectedValues.includes(option.value)
-                    : value === option.value,
-                }}
-                style={({ hovered, pressed }: PressableState) => [
-                  styles.optionItem,
-                  multiSelect && { paddingVertical: 0 },
-                  optionStyle,
-                  {
-                    backgroundColor: pressed
-                      ? theme.colors.primaryContainer // Pressed state
-                      : hovered
-                        ? theme.colors.surfaceContainerHigh // Hover state (Web only)
-                        : "transparent",
-                  },
-                ]}
-                {...(Platform.OS === "android" && {
-                  android_ripple: { color: theme.colors.onPrimary },
-                })}
-              >
-                <View style={styles.optionLabelRow}>
-                  {multiSelect && (
-                    <Checkbox
-                      label={option.label}
-                      checked={selectedValues.includes(option.value)}
-                      onValueChange={() => internalToggleOption(option.value)}
-                    />
-                  )}
-                  {!multiSelect && (
-                    <View style={styles.innerContent}>
-                      {variant === "filled" && !!label && !!option.value && (
-                        <Text
-                          style={[
-                            theme.typography.labelSmall,
-                            { color: labelColor },
-                          ]}
-                        >
-                          {label}
-                        </Text>
-                      )}
-
-                      <View style={styles.leftSlot}>
-                        {!!option.icon && (
-                          <Icons
-                            name={option.icon}
-                            size={20}
-                            color={
-                              value === option.value
-                                ? theme.colors.primary
-                                : theme.colors.onSurfaceVariant
+                    : value === option.value;
+                  return (
+                    <Pressable
+                      key={optionKey(option)}
+                      testID={testID && `${testID}-option-${option.value}`}
+                      // Not `disabled`: a disabled Pressable lets the touch through to
+                      // the popover's backdrop, which would close the list.
+                      onPress={() => {
+                        if (optionDisabled) return;
+                        if (multiple) {
+                          // Keep the menu open while toggling multiple options
+                          internalToggleOption(option.value);
+                        } else {
+                          onChange?.(
+                            nullable && isSelected ? null : option.value,
+                          );
+                          setVisible(false);
+                        }
+                      }}
+                      ref={ariaDisabledRef(optionDisabled)}
+                      accessibilityLabel={option.label}
+                      accessibilityRole={
+                        (Platform.OS === "web" ? "option" : "none") as any
+                      }
+                      {...a11yState("option", {
+                        selected: isSelected,
+                        disabled: optionDisabled,
+                      })}
+                      style={({ hovered, pressed }: PressableState) => [
+                        styles.optionItem,
+                        multiple && { paddingVertical: 0 },
+                        optionStyle,
+                        {
+                          backgroundColor: optionDisabled
+                            ? "transparent"
+                            : pressed
+                              ? theme.colors.primaryContainer // Pressed state
+                              : hovered
+                                ? theme.colors.surfaceContainerHigh // Hover state (Web only)
+                                : "transparent",
+                        },
+                        // The checkbox dims itself in a multiple select.
+                        optionDisabled && !multiple && { opacity: 0.38 },
+                      ]}
+                      {...(Platform.OS === "android" &&
+                        !optionDisabled && {
+                          android_ripple: { color: theme.colors.onPrimary },
+                        })}
+                    >
+                      <View style={styles.optionLabelRow}>
+                        {multiple && (
+                          <Checkbox
+                            label={option.label}
+                            checked={isSelected}
+                            disabled={optionDisabled}
+                            onValueChange={() =>
+                              internalToggleOption(option.value)
                             }
-                            style={styles.leadingIcon}
                           />
                         )}
-                        <Text
-                          style={[
-                            theme.typography.bodyLarge,
-                            {
-                              color:
-                                value === option.value
-                                  ? theme.colors.primary
-                                  : theme.colors.onSurface,
-                            },
-                          ]}
-                        >
-                          {option.label}
-                        </Text>
+                        {!multiple && (
+                          <View style={styles.innerContent}>
+                            <View style={styles.leftSlot}>
+                              {!!option.icon && (
+                                <Icons
+                                  name={option.icon}
+                                  size={20}
+                                  color={
+                                    isSelected
+                                      ? theme.colors.primary
+                                      : theme.colors.onSurfaceVariant
+                                  }
+                                  style={styles.leadingIcon}
+                                />
+                              )}
+                              <Text
+                                style={[
+                                  theme.typography.bodyLarge,
+                                  {
+                                    color: isSelected
+                                      ? theme.colors.primary
+                                      : theme.colors.onSurface,
+                                  },
+                                ]}
+                              >
+                                {option.label}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                        {!multiple && isSelected && option.value != null && (
+                          <Icons
+                            name="check"
+                            size={18}
+                            color={theme.colors.primary}
+                          />
+                        )}
                       </View>
-                    </View>
-                  )}
-                  {!multiSelect && value === option.value && !!option.value && (
-                    <Icons
-                      name="check"
-                      size={18}
-                      color={theme.colors.primary}
-                    />
-                  )}
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
+                    </Pressable>
+                  );
+                }}
+              />
+            </OwnScroller>
+          )}
         </View>
       </Popover>
-      {!!error && (
-        <Text
-          style={[
-            theme.typography.bodySmall,
-            { color: theme.colors.error, marginTop: 4, marginLeft: 16 },
-          ]}
-        >
-          {error}
-        </Text>
+      {/* The same error line as the other fields: glyph, gutter, announced. */}
+      {(!!error || reserveHelperText) && (
+        <HelperText type="error" visible={!!error}>
+          {error || " "}
+        </HelperText>
       )}
     </View>
   );
@@ -347,15 +509,15 @@ const Select = ({
 
 export default Select;
 
-const makeStyles = (theme: Theme) =>
+const makeStyles = (theme: Theme, dense: boolean) =>
   StyleSheet.create({
     wrapper: {
-      marginBottom: 20,
-      width: "100%",
+      marginBottom: dense ? 12 : 20,
     },
     selectContainer: {
-      minHeight: 52,
-      height: "100%",
+      // No `height: "100%"`: its parents have no height, and on iOS and Android
+      // it resolved to a tall box that `density` could not shrink.
+      minHeight: dense ? 40 : 52,
       borderRadius: 12,
       paddingHorizontal: 16,
       flexDirection: "row",
@@ -363,9 +525,21 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "space-between",
       backgroundColor: theme.colors.surface,
     },
+    // flex 1: the slot inside has `flex: 1`, and on iOS and Android a block
+    // without it took the whole row and pushed the arrow onto the border (9/11).
     content: {
+      flex: 1,
       flexDirection: "row",
       alignItems: "center",
+      marginRight: 8,
+    },
+    // The label sits on its own line above the value.
+    contentStacked: {
+      flexDirection: "column",
+      alignItems: "flex-start",
+    },
+    clearButton: {
+      marginRight: 4,
     },
     leftSlot: {
       flexDirection: "row",
@@ -375,14 +549,19 @@ const makeStyles = (theme: Theme) =>
     leadingIcon: {
       marginRight: 12,
     },
+    // No height: "100%": inside the virtualized list it was measured against
+    // the list, and every option grew to a third of it (seen on Android, 2/11).
     innerContent: {
       flex: 1,
       flexDirection: "column",
       justifyContent: "center",
-      height: "100%",
     },
     menuContent: {
       minWidth: 150,
+    },
+    emptyMessage: {
+      paddingHorizontal: 16,
+      paddingVertical: 12,
     },
     optionItem: {
       paddingHorizontal: 8,

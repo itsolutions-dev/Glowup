@@ -23,12 +23,19 @@
     "../../.design-sync/guidelines/*.md"
   ],
   "libOverrides": {
-    "source-kit.mjs": "Glowup's List/ Modal/ Progress/ Tab/ ToggleButton/ src dirs are file organisation, not DS groups",
+    "source-kit.mjs": "Glowup's List/ Dialog/ Progress/ Tab/ ToggleButton/ src dirs are file organisation, not DS groups",
     "dts.mjs": "allowlist the all-caps component name FAB (ALL-CAPS-means-constant rule would drop it)"
   },
   "overrides": {
+    "AbsoluteCenter": {
+      "cardMode": "column"
+    },
     "Accordion": {
       "cardMode": "column"
+    },
+    "AlertDialog": {
+      "cardMode": "single",
+      "viewport": "560x440"
     },
     "AlertProvider": {
       "cardMode": "single",
@@ -39,9 +46,6 @@
       "cardMode": "single",
       "primaryStory": "BindsTheSingleton",
       "viewport": "560x420"
-    },
-    "AnimatedFAB": {
-      "cardMode": "column"
     },
     "AppBar": {
       "cardMode": "column"
@@ -55,6 +59,9 @@
     "Banner": {
       "cardMode": "column"
     },
+    "Blink": {
+      "cardMode": "column"
+    },
     "BottomSheet": {
       "cardMode": "single",
       "viewport": "420x620"
@@ -65,9 +72,11 @@
     "Breadcrumbs": {
       "cardMode": "column"
     },
-    "Calendar": {
-      "cardMode": "column",
-      "viewport": "1100x480"
+    "Break": {
+      "cardMode": "column"
+    },
+    "CaptionValue": {
+      "cardMode": "column"
     },
     "Card": {
       "cardMode": "column"
@@ -81,41 +90,63 @@
     "Checkbox": {
       "cardMode": "column"
     },
+    "CheckboxGroup": {
+      "cardMode": "column"
+    },
     "Chip": {
+      "cardMode": "column"
+    },
+    "ChipGroup": {
       "cardMode": "column"
     },
     "CircularProgress": {
       "cardMode": "column"
     },
-    "ClockDial": {
+    "Clipboard": {
       "cardMode": "column"
     },
-    "ClockPicker": {
+    "CodeBlock": {
       "cardMode": "column"
     },
     "Collapse": {
       "cardMode": "column"
     },
-    "ConfirmDialog": {
-      "cardMode": "single",
-      "viewport": "560x400"
-    },
     "DataGrid": {
       "cardMode": "column"
     },
     "DatePicker": {
-      "cardMode": "column"
-    },
-    "DatePickerInput": {
-      "cardMode": "column"
-    },
-    "DateRangePicker": {
-      "cardMode": "column"
+      "cardMode": "column",
+      "viewport": "1100x480"
     },
     "DateTimePicker": {
       "cardMode": "column"
     },
+    "Dialog": {
+      "cardMode": "single",
+      "viewport": "560x440"
+    },
     "Divider": {
+      "cardMode": "column"
+    },
+    "DragDropProvider": {
+      "cardMode": "column"
+    },
+    "Draggable": {
+      "cardMode": "column"
+    },
+    "Drawer": {
+      "cardMode": "column"
+    },
+    "DrawerItem": {
+      "cardMode": "column"
+    },
+    "DrawerSection": {
+      "cardMode": "column"
+    },
+    "Droppable": {
+      "cardMode": "column"
+    },
+    "Editable": {
       "cardMode": "column"
     },
     "EmptyState": {
@@ -124,14 +155,30 @@
     "FAB": {
       "cardMode": "column"
     },
+    "Form": {
+      "cardMode": "column"
+    },
     "FormControl": {
+      "cardMode": "column"
+    },
+    "FormField": {
       "cardMode": "column"
     },
     "Grid": {
       "cardMode": "column"
     },
+    "GridLayout": {
+      "cardMode": "column"
+    },
     "HelperText": {
       "cardMode": "column"
+    },
+    "HighlightedCode": {
+      "cardMode": "column"
+    },
+    "HoverCard": {
+      "cardMode": "single",
+      "viewport": "520x340"
     },
     "HStack": {
       "cardMode": "column"
@@ -142,7 +189,13 @@
     "IconButton": {
       "cardMode": "column"
     },
+    "IFrame": {
+      "cardMode": "column"
+    },
     "Image": {
+      "cardMode": "column"
+    },
+    "InputArea": {
       "cardMode": "column"
     },
     "LinearProgress": {
@@ -165,11 +218,7 @@
       "cardMode": "single",
       "viewport": "480x460"
     },
-    "Modal": {
-      "cardMode": "single",
-      "viewport": "560x440"
-    },
-    "NavigationBar": {
+    "NavBar": {
       "cardMode": "column"
     },
     "Pagination": {
@@ -203,6 +252,9 @@
     "Rating": {
       "cardMode": "column"
     },
+    "ScrollArea": {
+      "cardMode": "column"
+    },
     "SearchBar": {
       "cardMode": "column"
     },
@@ -224,6 +276,9 @@
     "SpeedDial": {
       "cardMode": "column"
     },
+    "SplitButton": {
+      "cardMode": "column"
+    },
     "Stack": {
       "cardMode": "column"
     },
@@ -233,7 +288,22 @@
     "Stepper": {
       "cardMode": "column"
     },
+    "Switch": {
+      "cardMode": "column"
+    },
     "TabContent": {
+      "cardMode": "column"
+    },
+    "Table": {
+      "cardMode": "column"
+    },
+    "TableCell": {
+      "cardMode": "column"
+    },
+    "TableHeaderCell": {
+      "cardMode": "column"
+    },
+    "TableRow": {
       "cardMode": "column"
     },
     "Tabs": {
@@ -248,13 +318,22 @@
     "ToastProvider": {
       "cardMode": "column"
     },
-    "Toggle": {
+    "Toolbar": {
       "cardMode": "column"
     },
     "Tooltip": {
       "cardMode": "column"
     },
     "TouchableRipple": {
+      "cardMode": "column"
+    },
+    "Tree": {
+      "cardMode": "column"
+    },
+    "Upload": {
+      "cardMode": "column"
+    },
+    "Visible": {
       "cardMode": "column"
     },
     "VStack": {

@@ -6,6 +6,7 @@ import {
   Chip,
   Divider,
   EmptyState,
+  ToggleButtonGroup,
   Typography,
   useTheme,
   type Theme,
@@ -16,11 +17,15 @@ import { TEMPLATES, templateFor } from "../../templates";
 import { CodeBlock } from "../../site/CodeBlock";
 import { DemoErrorBoundary } from "../../site/ErrorBoundary";
 import { Page, PageHead, Section } from "../../site/Page";
-import {
-  StageWidthPicker,
-  stageWidthStyle,
-  type StageWidth,
-} from "../../site/Stage";
+
+/** Widths the stage can be pinned to, as on a component's page. */
+const STAGE_WIDTHS = {
+  phone: 360,
+  tablet: 720,
+  full: undefined,
+} as const;
+
+type StageWidth = keyof typeof STAGE_WIDTHS;
 
 /** One HTML file per template at export time, so each has a real URL. */
 export function generateStaticParams(): { slug: string }[] {
@@ -80,11 +85,29 @@ export default function TemplatePage() {
           >
             Live preview
           </Typography>
-          <StageWidthPicker value={stageWidth} onChange={setStageWidth} />
+          <ToggleButtonGroup
+            accessibilityLabel="Stage width"
+            value={stageWidth}
+            onValueChange={(value) => setStageWidth(value as StageWidth)}
+            options={[
+              { value: "phone", icon: "cellphone", label: "360" },
+              { value: "tablet", icon: "tablet", label: "720" },
+              { value: "full", icon: "monitor", label: "Full" },
+            ]}
+          />
         </View>
         {/* The width goes on the stage itself, not on a wrapper inside it:
             the template measures its own container to pick a layout. */}
-        <View style={[styles.stage, stageWidthStyle(stageWidth)]}>
+        <View
+          style={[
+            styles.stage,
+            STAGE_WIDTHS[stageWidth] !== undefined && {
+              width: STAGE_WIDTHS[stageWidth],
+              maxWidth: "100%",
+              alignSelf: "center",
+            },
+          ]}
+        >
           <DemoErrorBoundary label={template.title}>
             <Component />
           </DemoErrorBoundary>
@@ -102,11 +125,11 @@ export default function TemplatePage() {
                 key={name}
                 label={name}
                 icon="cube-outline"
-                mode="outlined"
-                onPress={() => router.push(`/components/${name}` as never)}
+                variant="outlined"
+                onClick={() => router.push(`/components/${name}` as never)}
               />
             ) : (
-              <Chip key={name} label={name} mode="outlined" />
+              <Chip key={name} label={name} variant="outlined" />
             ),
           )}
         </View>
@@ -124,9 +147,9 @@ export default function TemplatePage() {
       <View style={styles.pager}>
         {previous ? (
           <Button
-            mode="text"
+            variant="text"
             iconName="chevron-left"
-            onPress={() => router.push(`/templates/${previous.slug}` as never)}
+            onClick={() => router.push(`/templates/${previous.slug}` as never)}
           >
             {previous.title}
           </Button>
@@ -135,10 +158,10 @@ export default function TemplatePage() {
         )}
         {next ? (
           <Button
-            mode="text"
+            variant="text"
             iconName="chevron-right"
-            iconPosition="right"
-            onPress={() => router.push(`/templates/${next.slug}` as never)}
+            iconPosition="end"
+            onClick={() => router.push(`/templates/${next.slug}` as never)}
           >
             {next.title}
           </Button>

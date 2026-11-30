@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react-native";
 import { Camera } from "expo-camera";
 import { createRef } from "react";
+import { Platform } from "react-native";
 
 import { CameraView, expoCameraAdapter, type CameraHandle } from "../camera";
 import { toBarcodeType } from "../camera/barcodes";
@@ -60,6 +61,18 @@ describe("props", () => {
       barcodeScannerSettings: undefined,
       onBarcodeScanned: undefined,
     });
+  });
+
+  // In video mode expo-camera gives the preview the sensor's largest size: on a
+  // ZTE Blade A51 the back camera's 4160x3120 overflowed the surface limit and
+  // the preview stayed black (9/11). On Android the preview is capped at the
+  // video's own size; photos keep the full resolution.
+  it("caps the Android video preview at the video's size", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    await render(<CameraView mode="video" videoQuality="1080p" />);
+    expect(mockCamera.props!.pictureSize).toBe("1920x1080");
+    await render(<CameraView mode="picture" />);
+    expect(mockCamera.props!.pictureSize).toBeUndefined();
   });
 
   it("scans QR codes by default and normalises the result", async () => {

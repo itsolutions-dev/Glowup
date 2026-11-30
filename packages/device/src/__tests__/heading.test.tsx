@@ -235,6 +235,53 @@ describe("useHeading", () => {
     expect(late.result.current.heading).toBeNull();
   });
 
+  // Android without a magnetometer: expo's watch opens and then says nothing.
+  it("reports unavailable when the watch reads nothing for 5 s, and a late reading clears it", async () => {
+    jest.useFakeTimers();
+    try {
+      const { location, result } = await setup();
+      await opened(location);
+      await act(async () => {
+        jest.advanceTimersByTime(4_900);
+      });
+      expect(result.current.error).toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current).toMatchObject({
+        heading: null,
+        error: { code: "unavailable" },
+      });
+      expect(location.headingWatches).toBe(1);
+
+      await act(async () => location.emitHeading({ magneticHeading: 7 }));
+      expect(result.current).toMatchObject({
+        heading: { magneticHeading: 7 },
+        error: null,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not report unavailable when readings keep coming", async () => {
+    jest.useFakeTimers();
+    try {
+      const { location, result } = await setup();
+      await opened(location);
+      await act(async () => {
+        jest.advanceTimersByTime(3_000);
+        location.emitHeading({ magneticHeading: 1 });
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(result.current.error).toBeNull();
+      expect(result.current.heading?.magneticHeading).toBe(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("opens nothing when unmounted before the permission answered", async () => {
     const location = createMockLocationAdapter({ permission: "granted" });
     let resolve!: () => void;

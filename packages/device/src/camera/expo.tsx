@@ -4,6 +4,7 @@ import {
   type BarcodeScanningResult,
 } from "expo-camera";
 import { useCallback, useImperativeHandle, useMemo, useRef } from "react";
+import { Platform } from "react-native";
 
 import { toPermissionState } from "../core/permissions";
 import { hasDOM, isNativePlatform } from "../core/support";
@@ -15,6 +16,17 @@ import type {
   CameraPermissionKind,
   CameraPreviewProps,
 } from "./types";
+
+// In video mode expo-camera sizes the Android preview to the sensor's largest
+// picture size; on a 13 MP sensor (4160x3120, a ZTE Blade A51, 9/11) that
+// overflows the surface limit and the preview stays black. `pictureSize` caps
+// it at the video's own size (closest lower size). Photos are not touched.
+const VIDEO_SIZE = {
+  "480p": "720x480",
+  "720p": "1280x720",
+  "1080p": "1920x1080",
+  "2160p": "3840x2160",
+} as const;
 
 function ExpoCameraPreview({
   ref,
@@ -100,6 +112,11 @@ function ExpoCameraPreview({
       mode={mode}
       mute={mute}
       videoQuality={videoQuality}
+      pictureSize={
+        Platform.OS === "android" && mode === "video" && videoQuality
+          ? VIDEO_SIZE[videoQuality]
+          : undefined
+      }
       active={active}
       barcodeScannerSettings={scannerSettings}
       // Passing no handler is what turns expo-camera's scanner off.

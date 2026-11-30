@@ -74,7 +74,7 @@ describe("PivotGrid (web)", () => {
   test("shows the header and the rows", async () => {
     await show(engineFor(ROWS));
     expect(await screen.findByText("Total")).toBeTruthy();
-    expect(screen.getByText("Sum Total of Count")).toBeTruthy();
+    expect(screen.getByText("Grand Total")).toBeTruthy();
     expect(screen.getByText("A")).toBeTruthy();
     expect(screen.getAllByText("x")).toHaveLength(2);
     expect(screen.getByText("12")).toBeTruthy();

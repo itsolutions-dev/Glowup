@@ -106,9 +106,9 @@ export const buildGridModel = ({
   const rowLeaves = matrix.rowLeaves.filter(visible);
 
   const totalCaption = (() => {
-    if (matrix.measuresOnColumns) return grid.grandTotal || "Grand Total";
     const measures = matrix.measures || [];
-    if (measures.length === 0) return grid.grandTotal || "Grand Total";
+    if (matrix.measuresOnColumns || measures.length <= 1)
+      return grid.grandTotal || "Grand Total";
     return measures
       .map(
         (m) =>
@@ -189,7 +189,8 @@ export const buildGridModel = ({
       key: r.key,
       nodeKey: r.nodeKey || r.key,
       label:
-        r.isTotal && !r.measureKey
+        r.isTotal &&
+        (!r.measureKey || (isGrandTotal && (matrix.measures || []).length <= 1))
           ? totalCaption
           : isSubtotal
             ? subtotalCaption(r)

@@ -41,18 +41,14 @@ describe("usePivotGrid", () => {
   test("builds the model of the engine", async () => {
     const engine = engineFor(ROWS, ["site"]);
     const { result } = await renderHook(() => usePivotGrid(engine));
-    expect(labels(result.current.model)).toEqual([
-      "Sum Total of Count",
-      "A",
-      "B",
-    ]);
+    expect(labels(result.current.model)).toEqual(["Grand Total", "A", "B"]);
   });
 
   test("toggle collapses a node and the model follows", async () => {
     const engine = engineFor(ROWS, ["site", "cat"]);
     const { result } = await renderHook(() => usePivotGrid(engine));
     expect(labels(result.current.model)).toEqual([
-      "Sum Total of Count",
+      "Grand Total",
       "A",
       "x",
       "y",
@@ -63,7 +59,7 @@ describe("usePivotGrid", () => {
       result.current.toggle("__root__|site:A");
     });
     expect(labels(result.current.model)).toEqual([
-      "Sum Total of Count",
+      "Grand Total",
       "A",
       "B",
       "x",

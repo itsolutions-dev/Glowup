@@ -47,9 +47,9 @@ const NESTED = {
 describe("buildGridModel", () => {
   test("rows nest, with the grand total first", () => {
     const model = modelOf(engineFor(NESTED));
-    // One measure, not on the columns: the grand-total row carries the measure caption.
+    // One measure, not on the columns: the grand-total row is "Grand Total" ("Totale complessivo") all the same.
     expect(model.rows.map((r) => r.label)).toEqual([
-      "Sum Total of Count",
+      "Grand Total",
       "A",
       "x",
       "y",
@@ -106,6 +106,18 @@ describe("buildGridModel", () => {
     ]);
     // Measures on the columns: the grand-total row is "Grand Total" ("Totale complessivo").
     expect(model.rows[0].label).toBe("Grand Total");
+  });
+
+  test('one measure placed on the rows: the grand-total row is "Grand Total"', () => {
+    const model = modelOf(
+      engineFor({
+        rows: [{ uniqueName: "site" }, { uniqueName: "Measures" }],
+        columns: [{ uniqueName: "flag" }],
+        measures: [N_SUM],
+      }),
+    );
+    const total = model.rows.find((r) => r.isGrandTotal)!;
+    expect(total.label).toBe("Grand Total");
   });
 
   test("measures on rows repeat a node per measure but only the first owns the arrow", () => {

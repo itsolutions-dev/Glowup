@@ -88,7 +88,8 @@ Tutto il resto è identico all'originale, salvo lo stile (Prettier: doppi apici,
 13. **«Formato» nella barra** (26/11, `src/fields/FormatPanel.tsx`, non dal core): la parte «Formato numero» del dialogo di formato
     dell'originale (decimali, separatori, valuta e suo allineamento, valore nullo, percentuale), scritta con `setFormat({ values })`.
     Lasciati fuori: carattere, colori, regole condizionali, posizione dei totali, densità, titolo e nota. La riga del totale
-    complessivo con i valori in colonna si chiama `grid.grandTotal` («Totale complessivo»), non `grid.total` (`grid/model.ts`).
+    complessivo si chiama `grid.grandTotal` («Totale complessivo»), non `grid.total`, con i valori in colonna e con un solo
+    valore in riga (`grid/model.ts`); con più valori in riga porta le loro didascalie.
     Test: `__tests__/pivotToolbar.test.tsx`, `grid/model.test.ts`.
 
 Una prova (`src/__tests__/no-web-apis.test.ts`) fallisce se `exceljs`, `document.` o `navigator` rientrano nel core.

@@ -1445,3 +1445,33 @@ describe("the library exports", () => {
     }
   });
 });
+
+describe("the email rule", () => {
+  const signal = new AbortController().signal;
+  const check = (value: string) =>
+    validateRules([{ type: "email" }], value, {}, signal);
+
+  it.each([
+    ["a@b.it", undefined],
+    ["a.b@c.d.it", undefined],
+    ["a@b..it", undefined],
+    ["a@b", "Enter a valid email address"],
+    ["a@b.", "Enter a valid email address"],
+    ["a@.b", "Enter a valid email address"],
+    ["@b.it", "Enter a valid email address"],
+    ["a@@b.it", "Enter a valid email address"],
+    ["a@b@c.it", "Enter a valid email address"],
+    ["a b@c.it", "Enter a valid email address"],
+    ["a@b.i\tt", "Enter a valid email address"],
+  ])("checks %j", async (value, message) => {
+    expect(await check(value)).toBe(message);
+  });
+
+  it("answers in linear time on a long crafted address (CodeQL: polynomial regex)", async () => {
+    const start = Date.now();
+    expect(await check(`a@a.${"a.".repeat(50_000)}@`)).toBe(
+      "Enter a valid email address",
+    );
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+});

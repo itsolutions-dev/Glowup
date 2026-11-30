@@ -48,11 +48,14 @@ export const passwordStrength = (value: string): PasswordStrength => {
     Number(classes >= 2) +
     Number(classes >= 3);
   const lower = value.toLowerCase();
+  // Trailing digits and "!" cut by hand: `/[\d!]+$/` is quadratic on a long run of them not at the end.
+  let end = lower.length;
+  while (end > 0 && /[\d!]/.test(lower[end - 1])) end--;
   const trivial =
     value.length < 6 ||
     /^(.)\1*$/.test(value) ||
     /^\d+$/.test(value) ||
-    COMMON.includes(lower.replace(/[\d!]+$/, ""));
+    COMMON.includes(lower.slice(0, end));
   return Math.min(points, trivial ? 1 : 4) as PasswordStrength;
 };
 

@@ -29,6 +29,14 @@ describe("decodeBase64", () => {
       expect.objectContaining({ code: "format" }),
     );
   });
+
+  it("rejects a long run of = in linear time (CodeQL: polynomial regex)", () => {
+    const start = Date.now();
+    expect(() => decodeBase64(`aGVs${"=".repeat(100_000)}!`)).toThrow(
+      expect.objectContaining({ code: "format" }),
+    );
+    expect(Date.now() - start).toBeLessThan(500);
+  });
 });
 
 describe("sourceKey", () => {

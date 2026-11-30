@@ -296,3 +296,16 @@ describe("Input endAdornment and inputProps", () => {
     expect(ref.current).toBeTruthy();
   });
 });
+
+describe("passwordStrength on long input", () => {
+  it("scores a long run of digits and '!' in linear time (CodeQL: polynomial regex)", () => {
+    const value = `a${"!".repeat(100_000)}a`;
+    const start = Date.now();
+    expect(passwordStrength(value)).toBe(3);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it("still sees a common password behind trailing digits and '!'", () => {
+    expect(passwordStrength("password123!!")).toBe(1);
+  });
+});

@@ -59,7 +59,20 @@ export const isEmpty = (v: unknown) =>
   (typeof v === "string" && v.trim() === "") ||
   (Array.isArray(v) && v.length === 0);
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * What `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` accepted, in linear time (that regex is quadratic on a long
+ * "a.a.a…" domain): no whitespace, one "@" with text before it, and a "." in the domain with text
+ * on both sides.
+ */
+const isEmail = (text: string) => {
+  if (/\s/.test(text)) return false;
+  const parts = text.split("@");
+  return (
+    parts.length === 2 &&
+    parts[0].length > 0 &&
+    parts[1].slice(1, -1).includes(".")
+  );
+};
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
 
 const lengthOf = (v: unknown) =>
@@ -74,7 +87,7 @@ const builtin = (rule: FormRule, value: unknown): RuleResult => {
   const text = String(value);
   const n = Number(value);
   const numeric = text.trim() !== "" && Number.isFinite(n);
-  if (rule.type === "email" && !EMAIL.test(text))
+  if (rule.type === "email" && !isEmail(text))
     return m("Enter a valid email address");
   if (rule.type === "url" && !URL_RE.test(text)) return m("Enter a valid URL");
   if (rule.type === "number" && !numeric) return m("Enter a number");

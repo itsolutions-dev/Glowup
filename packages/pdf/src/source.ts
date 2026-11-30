@@ -7,12 +7,15 @@ const LOOKUP = new Map([...ALPHABET].map((c, i) => [c, i]));
 
 /** Base64 (or a `data:application/pdf;base64,` URL) to bytes. Throws a `format` error on anything else. */
 export const decodeBase64 = (input: string): Uint8Array => {
-  const clean = input
+  const text = input
     .replace(/^data:[^,]*,/, "")
     .replace(/\s+/g, "")
     .replace(/-/g, "+")
-    .replace(/_/g, "/")
-    .replace(/=+$/, "");
+    .replace(/_/g, "/");
+  // The padding is cut by hand: `/=+$/` is quadratic on a long run of "=" not at the end.
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "=") end--;
+  const clean = text.slice(0, end);
   if (clean.length === 0 || clean.length % 4 === 1) {
     throw createPdfError("format", "The base64 text is not valid.");
   }

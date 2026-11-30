@@ -106,6 +106,7 @@ const BEHAVIOUR = {
 
 const esc = (text = "") =>
   String(text)
+    .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
     .replace(/\s*\n\s*/g, " ")
     .trim();

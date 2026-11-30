@@ -1,6 +1,6 @@
 {
   "name": "@its/glowup-pdf",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "PDF viewer for Expo apps, built on @its/glowup-ui: web through the browser, iOS and Android through a downloaded file",
   "license": "MIT",
   "repository": {
@@ -59,7 +59,7 @@
     "pdf-viewer"
   ],
   "peerDependencies": {
-    "@its/glowup-ui": ">=0.11",
+    "@its/glowup-ui": ">=0.13.0",
     "expo": ">=57",
     "expo-file-system": ">=57",
     "expo-print": ">=57",

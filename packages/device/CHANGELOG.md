@@ -1,5 +1,22 @@
 # @its/glowup-device
 
+## 0.12.1
+
+### Patch Changes
+
+- e7a761f: `CameraView` in `mode="video"` on Android: the preview no longer stays black on phones whose back camera has a large sensor. expo-camera gave the preview the sensor's largest size (4160×3120 on a 13 MP camera), which overflowed the surface limit; the preview is now capped at the video's own size (`videoQuality`, 720p by default). Photos keep the full resolution.
+- e7a761f: `useHeading` on an Android phone without a magnetometer: it no longer waits for a reading forever. expo's compass watch opens there and never emits or fails, so `heading` stayed `null` and `error` too; after 5 seconds without a reading `error` is now `unavailable`. The watch stays open and a late reading clears the error.
+- 9abfd42: RFID, Bluetooth and app lock fixes:
+
+  - A `connect()` that times out no longer disconnects the reader a newer `connect()` reached in
+    the meantime.
+  - The stop at the end of a reader search's or a Bluetooth scan's timeout, and the one on going
+    to the background, no longer surface as an unhandled rejection when the adapter refuses.
+  - `useRfidTrigger` handlers may return a mode's promise (`onPress: () => inventory.start()`, as
+    documented): its rejection, already in the mode's `error`, is no longer unhandled.
+  - `useAppLock` locks when the clock went backwards while the app was in the background, where
+    it used to skip the lock.
+
 ## 0.12.0
 
 ### Minor Changes

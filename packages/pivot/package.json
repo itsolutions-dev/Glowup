@@ -1,6 +1,6 @@
 {
   "name": "@its/glowup-pivot",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Pivot tables for Expo apps, built on @its/glowup-ui: the engine is copied from AuraPivot",
   "license": "MIT",
   "repository": {
@@ -50,7 +50,7 @@
     "pivot-table"
   ],
   "peerDependencies": {
-    "@its/glowup-ui": ">=0.11",
+    "@its/glowup-ui": ">=0.13.0",
     "expo-file-system": ">=57",
     "expo-sharing": ">=57",
     "react": ">=19",

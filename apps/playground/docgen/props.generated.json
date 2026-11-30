@@ -1,6 +1,6 @@
 {
   "libraryName": "@its/glowup-ui",
-  "libraryVersion": "0.12.0",
+  "libraryVersion": "0.13.0",
   "generatedFrom": "packages/ui/src/index.ts",
   "componentCount": 126,
   "components": {

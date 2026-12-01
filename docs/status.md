@@ -153,6 +153,9 @@ a partial row counting half; 13, 7 and 10 on 3/11); the rename batches are at 2 
     dots wrap within half the row, and outside a `Form` the `submitStep` button calls `onNext`. CI on the pushed
     commit: Android 14 16/16, iPhone 13/13, Android 15 16/16 on its third run (the first two stopped on the
     runner: adb dropped, then the emulator's launcher "isn't responding").
+  - 1/12: new component `PrevNext` (changeset `prev-next.md`), the label between two arrows the CRM app hand-builds
+    in five places (birthday filter, agenda month, report period, activity week); `IconButton` gains `hitSlop`, which
+    takes its arrows to 48 dp on native. Jest only (iOS, Android, web): not yet seen in a browser or on a device.
 - **Left:**
   - The matrix's other gaps, built only when a pilot screen asks: `DataGrid` `renderRow`, `rowGap`,
     `rowActions`, `sections`, `%` widths; `Select` `renderOption`; `Input` `type` phone/email; the hooks `useAbortEffect` and `useInfiniteList`.

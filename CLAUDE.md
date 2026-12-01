@@ -162,6 +162,8 @@ section; with two people, one section each) and never create a second one for th
 starts from `docs/status.md`, the latest handoff and `docs/solaris-native.md`, and updates
 `docs/status.md` (percentages, done / left, "do not redo") with the handoff. `docs/README.md` maps every document.
 
+**Every push carries `[skip ci]` in its commit message** (the head commit's message, so the push triggers no workflow), until the user says otherwise. A release still goes through the "Version Packages" PR.
+
 ## Code style
 
 - Prettier: `trailingComma: "all"`, `endOfLine: "lf"` (ESLint reports it via `eslint-plugin-prettier`).

@@ -58,6 +58,7 @@ import { variants as Paper } from "./Paper";
 import { variants as PasswordField } from "./PasswordField";
 import { variants as PinInput } from "./PinInput";
 import { variants as Portal } from "./Portal";
+import { variants as PrevNext } from "./PrevNext";
 import { variants as ProgressButton } from "./ProgressButton";
 import { variants as QrCode } from "./QrCode";
 import { variants as RadioButton } from "./RadioButton";
@@ -149,6 +150,7 @@ export const GENERATED_VARIANTS: Record<string, Variant[]> = {
   PasswordField,
   PinInput,
   Portal,
+  PrevNext,
   ProgressButton,
   QrCode,
   RadioButton,

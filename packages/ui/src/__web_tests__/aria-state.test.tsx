@@ -6,6 +6,7 @@ import {
   Checkbox,
   Menu,
   Pagination,
+  PrevNext,
   RadioButton,
   Select,
   Slider,
@@ -200,6 +201,23 @@ describe("where you are", () => {
       .filter((b) => aria(b, "current") === "page");
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toBe("2");
+  });
+
+  it("PrevNext's arrows are buttons, a disabled one says so, and the label is a polite live region", () => {
+    draw(
+      <PrevNext
+        label="November 2026"
+        onPrevious={() => {}}
+        onNext={() => {}}
+        nextDisabled
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Previous" })).toBeTruthy();
+    expect(aria(screen.getByRole("button", { name: "Next" }), "disabled")).toBe(
+      "true",
+    );
+    const label = screen.getByText("November 2026").closest("[aria-live]");
+    expect(label && aria(label as HTMLElement, "live")).toBe("polite");
   });
 
   it("Breadcrumbs are a navigation landmark whose last item is the current page", () => {

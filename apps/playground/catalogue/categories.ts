@@ -129,6 +129,7 @@ export const CATEGORIES: Category[] = [
       "TabContent",
       "Breadcrumbs",
       "Pagination",
+      "PrevNext",
       "Stepper",
     ],
   },

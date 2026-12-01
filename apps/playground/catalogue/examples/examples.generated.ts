@@ -73,6 +73,7 @@ import PasswordField from "./PasswordField";
 import PinInput from "./PinInput";
 import Popover from "./Popover";
 import Portal from "./Portal";
+import PrevNext from "./PrevNext";
 import ProgressButton from "./ProgressButton";
 import QrCode from "./QrCode";
 import RadioButton from "./RadioButton";
@@ -601,6 +602,13 @@ export const EXAMPLES: Record<
     file: "Portal.tsx",
     source:
       'import { useState } from "react";\nimport {\n  Card,\n  IconButton,\n  ListItem,\n  Portal,\n  Snackbar,\n  Typography,\n  VStack,\n} from "@its/glowup-ui";\n\n// `Portal` takes no props: it draws its children at the `Portal.Host` above it.\n// An app mounts the host once at its root; the example brings its own.\nexport default function PortalExample() {\n  const [trashed, setTrashed] = useState(false);\n\n  return (\n    <Portal.Host>\n      <VStack spacing="m">\n        <Typography variant="titleMedium">Drafts</Typography>\n        <Typography variant="bodySmall" color="onSurfaceVariant">\n          The card clips whatever sticks out of it, but the notice that appears\n          when you trash the draft is drawn by the host, above the page.\n        </Typography>\n        <Card variant="outlined">\n          <ListItem\n            icon="file-document-outline"\n            primaryText="Quarterly report"\n            secondaryText="Edited yesterday"\n            dimmed={trashed}\n            action={\n              <IconButton\n                icon="trash-can-outline"\n                accessibilityLabel="Move to trash"\n                onClick={() => setTrashed(true)}\n              />\n            }\n          />\n          {/* Without the Portal this snackbar would be drawn, and cut off,\n              inside the card. */}\n          {trashed && (\n            <Portal>\n              <Snackbar\n                visible\n                message="Moved to trash"\n                action={{ label: "Undo", onClick: () => setTrashed(false) }}\n                onDismiss={() => setTrashed(false)}\n              />\n            </Portal>\n          )}\n        </Card>\n      </VStack>\n    </Portal.Host>\n  );\n}\n',
+  },
+  PrevNext: {
+    id: "PrevNext",
+    Component: PrevNext,
+    file: "PrevNext.tsx",
+    source:
+      'import { useState } from "react";\nimport {\n  Box,\n  Divider,\n  PrevNext,\n  Typography,\n  VStack,\n  type PrevNextProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<PrevNextProps> = {\n  fullWidth: true,\n};\n\n// Closed deals by month, invented. The last one is the current month.\nconst MONTHS = [\n  { name: "July 2026", deals: 14, revenue: "€ 48,200" },\n  { name: "August 2026", deals: 9, revenue: "€ 31,750" },\n  { name: "September 2026", deals: 17, revenue: "€ 56,900" },\n  { name: "October 2026", deals: 21, revenue: "€ 71,300" },\n  { name: "November 2026", deals: 12, revenue: "€ 40,100" },\n];\n\nexport default function PrevNextExample() {\n  const [index, setIndex] = useState(MONTHS.length - 1);\n  const month = MONTHS[index];\n  return (\n    <Box\n      background="surface"\n      radius="large"\n      borderWidth={1}\n      borderColor="outlineVariant"\n      padding={16}\n      width="100%"\n      style={{ maxWidth: 400, alignSelf: "center" }}\n    >\n      <VStack spacing="s">\n        <PrevNext\n          {...props}\n          label={month.name}\n          onPrevious={() => setIndex(index - 1)}\n          onNext={() => setIndex(index + 1)}\n          previousDisabled={index === 0}\n          nextDisabled={index === MONTHS.length - 1}\n        />\n        <Divider />\n        <Typography variant="bodyMedium">\n          {`${month.deals} deals closed`}\n        </Typography>\n        <Typography variant="titleLarge">{month.revenue}</Typography>\n      </VStack>\n    </Box>\n  );\n}\n',
   },
   ProgressButton: {
     id: "ProgressButton",

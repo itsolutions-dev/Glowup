@@ -162,6 +162,8 @@ export const DESCRIPTIONS: Record<string, string> = {
   Breadcrumbs: "The path to the current page, with links back up.",
   Pagination:
     "Moves between pages of results with numbers, arrows and a page picker.",
+  PrevNext:
+    "Steps a day, week or month back and forth with an arrow on each side of its label.",
   Stepper:
     "Shows progress through a sequence of steps, horizontal or vertical.",
 

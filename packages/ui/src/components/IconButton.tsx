@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import {
+  Insets,
   Pressable,
   StyleSheet,
   StyleProp,
@@ -54,6 +55,12 @@ export interface IconButtonProps {
   style?: StyleProp<ViewStyle>;
   testID?: string;
   /**
+   * How far beyond the drawn circle a touch still presses it, as `Pressable`'s
+   * `hitSlop`: lets a `small` or `medium` button reach the 48 dp touch target
+   * without growing the row it sits in.
+   */
+  hitSlop?: Insets | number;
+  /**
    * Report the press (a toggle when `selected` is set) to `ThemeProvider`'s `onInteractionFeedback` (haptics).
    * Defaults to true.
    */
@@ -78,6 +85,7 @@ const IconButton = ({
   accessibilityLabel,
   style,
   testID,
+  hitSlop,
   feedback = true,
 }: IconButtonProps) => {
   const { theme } = useTheme();
@@ -186,6 +194,7 @@ const IconButton = ({
           : undefined
       }
       testID={testID}
+      hitSlop={hitSlop}
       style={({ hovered, pressed, focused }: PressableState) => [
         styles.container,
         {

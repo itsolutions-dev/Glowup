@@ -397,6 +397,7 @@ export const LEFT_OUT: Record<string, string> = {
   AspectRatio: "Keeps a ratio, and a grid item has both sides fixed.",
   Visible: "Shows content by window size; a layout stacks on phones by itself.",
   WeekStrip: "Days and a selected date held in code; later.",
+  PrevNext: "Its label and its steps are held in code; later.",
   DayTimeline: "A day's events, data held in code; later.",
 };
 

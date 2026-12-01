@@ -2,7 +2,7 @@
   "libraryName": "@its/glowup-ui",
   "libraryVersion": "0.13.0",
   "generatedFrom": "packages/ui/src/index.ts",
-  "componentCount": 126,
+  "componentCount": 127,
   "components": {
     "ViewportProvider": {
       "name": "ViewportProvider",
@@ -4660,6 +4660,13 @@
           "deprecated": false
         },
         {
+          "name": "hitSlop",
+          "type": "Insets | number",
+          "required": false,
+          "description": "How far beyond the drawn circle a touch still presses it, as `Pressable`'s\n`hitSlop`: lets a `small` or `medium` button reach the 48 dp touch target\nwithout growing the row it sits in.",
+          "deprecated": false
+        },
+        {
           "name": "loading",
           "type": "boolean",
           "required": false,
@@ -6000,6 +6007,108 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "PrevNext": {
+      "name": "PrevNext",
+      "source": "packages/ui/src/components/PrevNext.tsx",
+      "propsTypeName": "PrevNextProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "label",
+          "type": "ReactNode",
+          "required": true,
+          "description": "What is shown between the arrows: a string is drawn as `Typography` in `labelVariant`, any other node as given.",
+          "deprecated": false
+        },
+        {
+          "name": "onNext",
+          "type": "() => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onPrevious",
+          "type": "() => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "feedback",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Report the arrows' presses to `ThemeProvider`'s `onInteractionFeedback` (haptics). Defaults to true.",
+          "deprecated": false
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Takes the whole row: the arrows at the edges, the label centred between them. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "labelVariant",
+          "type": "TypographyVariant",
+          "required": false,
+          "default": "\"labelLarge\"",
+          "description": "The type of a string `label`. Defaults to `\"labelLarge\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "nextDisabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "nextLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Next\"",
+          "description": "Accessible name of the right arrow. Defaults to `\"Next\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "previousDisabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "previousLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Previous\"",
+          "description": "Accessible name of the left arrow. Defaults to `\"Previous\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "PrevNextSize",
+          "required": false,
+          "default": "\"medium\"",
+          "description": "Size of the two `IconButton`s. Defaults to `\"medium\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "The row's id; the arrows get `${testID}-previous` and `${testID}-next`.",
           "deprecated": false
         }
       ]

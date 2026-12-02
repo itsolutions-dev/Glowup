@@ -1349,6 +1349,24 @@ Non ha una pagina sua: colora il codice dentro CodeBlock e si vede da solo nell'
 - I pulsanti, se non stanno in una riga, vanno a capo: niente esce dal riquadro.
 - La tastiera che copre il riquadro "Search page" (PAG-03): segnalalo con il modello del telefono.
 
+### PrevNext
+
+`/components/PrevNext` · Priorità 2
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                                             | Atteso                                                                                     |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| PNX-01 | Tocca la freccia a sinistra                                        | Si passa a "October 2026", "21 deals closed", "€ 71,300"; la freccia a destra torna attiva |
+| PNX-02 | Tocca la freccia a sinistra fino a "July 2026", poi toccala ancora | La freccia a sinistra diventa grigia e il tocco non cambia niente                          |
+| PNX-03 | Tocca appena sopra o sotto la freccia a destra, fuori dal cerchio  | Il mese avanza lo stesso: l'area di tocco è più grande del disegno                         |
+| PNX-04 | In Properties spegni "Full width", poi "Size" → "Small"            | Frecce ed etichetta vicine, a sinistra; con "Small" le frecce sono più piccole             |
+| PNX-05 | Con TalkBack (o VoiceOver) vai sulla freccia a sinistra e attivala | Si sente "Previous", pulsante; dopo il tocco si sente il mese nuovo                        |
+
+**Da guardare:**
+
+- L'etichetta che cambia larghezza (da "July 2026" a "September 2026") non deve spostare le frecce con "Full width" acceso.
+
 ### TableHead · TableHeaderCell · TableRow · TableCell
 
 `/components/Table` · `/components/DataGrid` · Priorità 2
@@ -1959,9 +1977,12 @@ Non ha una pagina sua: si vede nel giorno scelto di WeekStrip (l'esempio ha "Bra
 
 **Da guardare:** in orizzontale, con "Full", le card per riga diventano due o tre secondo la larghezza del telefono: è voluto.
 
-### GridLayout
+### GridLayout · GridCells · GridResizeHandles
 
 `/components/GridLayout` · Priorità 3
+
+GridCells e GridResizeHandles non hanno una pagina loro: sono le celle e le maniglie della modalità di modifica,
+provate nella sezione [Editor di layout](#editor-di-layout).
 
 **Prima di iniziare:** il telefono in verticale.
 
@@ -2016,12 +2037,13 @@ HStack e VStack non hanno una pagina loro: sono le righe e le colonne dentro que
 | VIS-04 | Spegni "When"                                                                 | Resta solo il pulsante di testo "Upgrade to 1 TB", anche girando il telefono                                                                        |
 | VIS-05 | Riaccendi "When" e metti "Only" su "compact"; gira il telefono in orizzontale | In verticale c'è la card; in orizzontale torna solo il pulsante di testo                                                                            |
 
-### AlertProvider · AlertProviderWrapper · ToastProvider · ViewportProvider
+### AlertProvider · AlertProviderWrapper · ToastProvider · ViewportProvider · LinkProvider
 
 `/components/Toast` e `/components/Visible` · Priorità 2
 
 Non hanno una pagina loro. ToastProvider si vede nell'esempio di Toast, che ne ha uno suo; ViewportProvider è il
-selettore "360 / 720 / Full" sopra ogni esempio.
+selettore "360 / 720 / Full" sopra ogni esempio. LinkProvider il playground non lo monta: si vede nell'app che lo usa,
+nelle voci di NavBar e NavigationRail con `href`.
 
 **Prima di iniziare:** —
 

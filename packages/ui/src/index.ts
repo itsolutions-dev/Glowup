@@ -208,6 +208,8 @@ export { default as Drawer } from "./components/Drawer";
 export * from "./components/Drawer";
 export { default as NavigationRail } from "./components/NavigationRail";
 export * from "./components/NavigationRail";
+export { default as PrevNext } from "./components/PrevNext";
+export * from "./components/PrevNext";
 export { default as Pagination } from "./components/Pagination";
 export type {
   PaginationLabels,

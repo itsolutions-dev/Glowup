@@ -177,6 +177,7 @@ const CATALOGUE = [
   "TabContent",
   "Breadcrumbs",
   "Pagination",
+  "PrevNext",
   "Stepper",
   // Layout
   "Box",

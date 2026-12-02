@@ -2,6 +2,7 @@ import {
   NavBar,
   Breadcrumbs,
   Pagination,
+  PrevNext,
   Stepper,
   Tabs,
   TabContent,
@@ -25,7 +26,7 @@ const COLOR_OPTIONS = [
 ];
 
 /**
- * Navigation: 10 catalogue entries. Where the user is (`activeId`, `activeTab`,
+ * Navigation: 11 catalogue entries. Where the user is (`activeId`, `activeTab`,
  * `activePage`, `activeStep`) is the example's own state, not a control.
  */
 export const navigation: Record<string, ComponentMetadata> = {
@@ -136,6 +137,50 @@ export const navigation: Record<string, ComponentMetadata> = {
         ],
       },
       disabled: { type: "boolean", default: false, label: "Disabled" },
+    },
+  },
+  PrevNext: {
+    name: "PrevNext",
+    Component: PrevNext,
+    props: {
+      labelVariant: {
+        type: "select",
+        default: "labelLarge",
+        label: "Label variant",
+        options: [
+          "displayLarge",
+          "displayMedium",
+          "displaySmall",
+          "headlineLarge",
+          "headlineMedium",
+          "headlineSmall",
+          "titleLarge",
+          "titleMedium",
+          "titleSmall",
+          "labelLarge",
+          "labelMedium",
+          "labelSmall",
+          "bodyLarge",
+          "bodyMedium",
+          "bodySmall",
+        ].map((value) => ({ label: value, value })),
+      },
+      size: {
+        type: "select",
+        default: "medium",
+        label: "Size",
+        options: [
+          { label: "Small", value: "small" },
+          { label: "Medium", value: "medium" },
+        ],
+      },
+      fullWidth: { type: "boolean", default: false, label: "Full width" },
+      previousLabel: {
+        type: "text",
+        default: "Previous",
+        label: "Previous label",
+      },
+      nextLabel: { type: "text", default: "Next", label: "Next label" },
     },
   },
   Stepper: {

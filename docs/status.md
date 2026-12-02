@@ -1,5 +1,7 @@
 # Project status: done, left, and what not to redo
 
+Last updated **2026-12-02** (the CRM web fixes of 1/12 under Library hardening; the handoff of 1/12 has the rest).
+
 As of **2026-11-26**, at the commit that carries this file (the `claude/appshell` branch adds to `dev` of 5/11 the
 navigation links and the CRM's gaps G2–G6, see the handoff of 25/11; `fix-g` adds the fixes from the CRM's first
 checklist run, see the handoff of 26/11; `claude/appshell-sync-master` adds `master` on top — the scanner and RFID
@@ -314,6 +316,12 @@ not hardening: they are in "Library: what is left to build".
 disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from the theme.
   - Found on the way: text fields named for TalkBack (`accessibilityLabelledBy`, no value copied into
     `accessibilityValue`); `FormField`'s function child typed; `DataGrid` rows memoised.
+- **Done (1/12), found by measuring the CRM on the web** (`3316906`, changeset `crm-web-alignment`, patch; tests in
+  `__web_tests__/focus-visible` and `crm-alignment`): on the web the focus ring of `DrawerItem`, `NavigationRail`,
+  `IconButton`, `Tree`, `Slider` and the `DataGrid` section header shows only for the keyboard
+  (`internal/focusVisible`), and `DrawerItem`'s is drawn inside the pill; a `Drawer` sheet's title, body and buttons
+  start at 24px; a collapsed `Drawer` hides its scrollbar so the icons are centred; an outlined `Button` is as tall as a
+  filled one; `Avatar`, `Badge`, `Input` affixes, `StatusBadge` and the `Table` header use the palette's font.
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard
@@ -359,6 +367,9 @@ day, **M** a few days, **L** a week or more.
   portalled overlay opened in a `Dialog` or a sheet is drawn in that window. A web popover that is not portalled must be a
   `Modal` of its own (as `Popover` and the date picker's), never `createPortal` to `document.body` with a z-index:
   react-native-web's modals sit at z-index 9999 in the order they open, and only the topmost takes Escape and focus.
+- **A web focus ring follows `:focus-visible`** (1/12): a new focusable control draws its ring with
+  `focusVisible(focused) && getFocusRing(theme)` (`internal/focusVisible.ts`), never on `focused` alone, or a click
+  leaves it lit. Inside a `Collapse` (a `DrawerSection`) draw it inset: the section clips anything outside the item.
 - **`aria-disabled` on a `Pressable` that must stay enabled** (26/11): react-native-web overwrites it with `disabled`, and a
   `disabled` Pressable lets the click through to its parent; use `ariaDisabledRef` (`internal/a11yState.ts`).
 - **Checked 4/11, not defects:** a `Dialog` without `testID` names its parts `dialog-…` (the default is `"dialog"`),

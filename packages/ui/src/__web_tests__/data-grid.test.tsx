@@ -1,6 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { DataGrid, ThemeProvider } from "..";
+import { createPortal } from "react-dom";
+import { DataGrid, TableRow, ThemeProvider } from "..";
 
 // In the browser a section header says whether it is open, and actions that
 // show on hover show while the pointer is on the row or a button has focus.
@@ -49,5 +50,21 @@ describe("DataGrid on the web", () => {
     expect(getComputedStyle(box).opacity).toBe("1");
     act(() => button.blur());
     expect(getComputedStyle(box).opacity).toBe("0");
+  });
+});
+
+describe("TableRow on the web", () => {
+  it("is not pressed by a press in a portal one of its cells opened", () => {
+    const onClick = jest.fn();
+    draw(
+      <TableRow onClick={onClick}>
+        <span>cell</span>
+        {createPortal(<span>in a dialog</span>, document.body)}
+      </TableRow>,
+    );
+    fireEvent.click(screen.getByText("in a dialog"));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("cell"));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

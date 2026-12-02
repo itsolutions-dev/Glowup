@@ -48,7 +48,7 @@ const RadioButton = ({
       <Text
         style={[
           theme.typography.bodyLarge,
-          { color: theme.colors.onSurface },
+          { color: theme.colors.onSurface, flexShrink: 1 },
           labelPosition === "left" ? { marginRight: 12 } : { marginLeft: 12 },
         ]}
       >
@@ -200,6 +200,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 8,
     alignSelf: "flex-start",
+    // In a narrow parent (a table cell) the label wraps instead of running past it.
+    flexShrink: 1,
     ...Platform.select({
       web: { cursor: "pointer" },
     }),
@@ -210,6 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    flexShrink: 0,
   },
   stateLayer: {
     position: "absolute",

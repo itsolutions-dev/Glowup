@@ -7584,6 +7584,14 @@
           "deprecated": false
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Marks the field as required: its label is followed by `*`, as the other fields draw it. Default false.",
+          "deprecated": false
+        },
+        {
           "name": "reserveHelperText",
           "type": "boolean",
           "required": false,

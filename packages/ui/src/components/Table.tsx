@@ -392,10 +392,21 @@ export const TableRow = ({
   // button may not hold the buttons in its cells. iOS and Android have no
   // rows, so there it is a button.
   const role = onClick && Platform.OS !== "web" ? "button" : "row";
+  // On the web a press inside a portal a cell opened (a dialog) bubbles up the
+  // React tree to the row: only a press on the row's own elements presses it.
+  const onPress =
+    onClick &&
+    ((event: { target?: unknown; currentTarget?: unknown }) => {
+      const row = event.currentTarget as
+        { contains?: (node: unknown) => boolean } | undefined;
+      if (Platform.OS === "web" && row?.contains && !row.contains(event.target))
+        return;
+      onClick();
+    });
   return (
     <Pressable
       role={role}
-      onPress={onClick}
+      onPress={onPress}
       onHoverIn={onHoverChange && (() => onHoverChange(true))}
       onHoverOut={onHoverChange && (() => onHoverChange(false))}
       testID={testID}

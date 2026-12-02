@@ -106,6 +106,8 @@ export interface SelectProps {
    * does not push the next field down. Default false.
    */
   reserveHelperText?: boolean;
+  /** Marks the field as required: its label is followed by `*`, as the other fields draw it. Default false. */
+  required?: boolean;
   /**
    * Finds the select in tests: on the field you press to open it. Each option
    * of the open list is `` `${testID}-option-${value}` ``.
@@ -115,6 +117,7 @@ export interface SelectProps {
 
 const Select = ({
   label,
+  required = false,
   error,
   disabled,
   options: rawOptions,
@@ -289,7 +292,7 @@ const Select = ({
                 { color: visible ? labelColor : theme.colors.onSurfaceVariant },
               ]}
             >
-              {label}
+              {required ? `${label} *` : label}
             </Text>
           )}
           {getDisplayContent()}
@@ -353,7 +356,7 @@ const Select = ({
             { color: theme.colors.primary, marginBottom: 4, marginLeft: 4 },
           ]}
         >
-          {label}
+          {required ? `${label} *` : label}
         </Text>
       )}
 

@@ -27,8 +27,8 @@ import {
   Chip,
   Divider,
   Input,
+  Switch,
   ThemeProvider,
-  Toggle,
   ToastProvider,
   Typography,
   useTheme,
@@ -75,12 +75,12 @@ const Showcase = () => {
           <Input
             label="Name"
             value={name}
-            onChangeText={setName}
+            onChange={setName}
             placeholder="Type something"
           />
           <View style={styles.row}>
             <Chip label="Material You" selected />
-            <Chip label="React Native" mode="outlined" />
+            <Chip label="React Native" variant="outlined" />
           </View>
           <View style={styles.row}>
             <Typography
@@ -89,18 +89,18 @@ const Showcase = () => {
             >
               Dark theme
             </Typography>
-            <Toggle
+            <Switch
               value={dark}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setDark(next);
                 toggleTheme();
               }}
             />
           </View>
           <Button
-            mode="filled"
+            variant="filled"
             iconName={ICON}
-            onPress={() => toast.show({ message: `Hello ${name || "there"}` })}
+            onClick={() => toast.show({ message: `Hello ${name || "there"}` })}
           >
             Show a toast
           </Button>

@@ -1,5 +1,7 @@
 # Project status: done, left, and what not to redo
 
+Last updated **2026-12-02** (the CRM web fixes of 1/12 under Library hardening; the handoff of 1/12 has the rest).
+
 As of **2026-11-26**, at the commit that carries this file (the `claude/appshell` branch adds to `dev` of 5/11 the
 navigation links and the CRM's gaps G2–G6, see the handoff of 25/11; `fix-g` adds the fixes from the CRM's first
 checklist run, see the handoff of 26/11; `claude/appshell-sync-master` adds `master` on top — the scanner and RFID
@@ -36,7 +38,7 @@ re-reading seven handoffs.
 | Phase 7: pivot (`packages/pivot`)         | 95%  | `█████████▌` | use in the CRM, parity test                   | yes | yes      | yes     |
 | Phase 8: CRM pilot screens                | 100% | `██████████` | nothing (iPhone and a real phone are Stage 6) | yes | –        | yes     |
 | Library hardening                         | 90%  | `█████████░` | the limits listed under Library hardening     | yes | –        | partly  |
-| Releasing the new packages (A9)           | 50%  | `█████░░░░░` | trusted publishers                            | –   | –        | –       |
+| Releasing the new packages (A9)           | 90%  | `█████████░` | the consumer smoke installing the three       | –   | –        | –       |
 | **Overall (phases 0–8 but 5, weighted)**  | ~85% | `████████▌░` |                                               |     |          |         |
 
 Phase 7 is 95% of the scope decided on 27/10 (a table that shows data and exports it). Against the original four
@@ -317,6 +319,12 @@ not hardening: they are in "Library: what is left to build".
 disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from the theme.
   - Found on the way: text fields named for TalkBack (`accessibilityLabelledBy`, no value copied into
     `accessibilityValue`); `FormField`'s function child typed; `DataGrid` rows memoised.
+- **Done (1/12), found by measuring the CRM on the web** (`3316906`, changeset `crm-web-alignment`, patch; tests in
+  `__web_tests__/focus-visible` and `crm-alignment`): on the web the focus ring of `DrawerItem`, `NavigationRail`,
+  `IconButton`, `Tree`, `Slider` and the `DataGrid` section header shows only for the keyboard
+  (`internal/focusVisible`), and `DrawerItem`'s is drawn inside the pill; a `Drawer` sheet's title, body and buttons
+  start at 24px; a collapsed `Drawer` hides its scrollbar so the icons are centred; an outlined `Button` is as tall as a
+  filled one; `Avatar`, `Badge`, `Input` affixes, `StatusBadge` and the `Table` header use the palette's font.
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard
@@ -362,6 +370,9 @@ day, **M** a few days, **L** a week or more.
   portalled overlay opened in a `Dialog` or a sheet is drawn in that window. A web popover that is not portalled must be a
   `Modal` of its own (as `Popover` and the date picker's), never `createPortal` to `document.body` with a z-index:
   react-native-web's modals sit at z-index 9999 in the order they open, and only the topmost takes Escape and focus.
+- **A web focus ring follows `:focus-visible`** (1/12): a new focusable control draws its ring with
+  `focusVisible(focused) && getFocusRing(theme)` (`internal/focusVisible.ts`), never on `focused` alone, or a click
+  leaves it lit. Inside a `Collapse` (a `DrawerSection`) draw it inset: the section clips anything outside the item.
 - **`aria-disabled` on a `Pressable` that must stay enabled** (26/11): react-native-web overwrites it with `disabled`, and a
   `disabled` Pressable lets the click through to its parent; use `ariaDisabledRef` (`internal/a11yState.ts`).
 - **Checked 4/11, not defects:** a `Dialog` without `testID` names its parts `dialog-…` (the default is `"dialog"`),
@@ -664,9 +675,12 @@ pages, notifications, the native hooks, drag and drop, and the layout editor's 1
 The branch decision can be taken any time before this. Before the first publish, `dev`'s `ui` (0.11.1) must move past
 npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
 
-- [ ] **Alice:** the release pipeline for `pdf`, `charts`, `pivot` (A9): trusted publishers, `release.yml`,
-      `ci.yml`, changesets, `examples/consumer` installing them from the registry. 0.x while the API settles.
-- [ ] **Alice + Adriano + Gabriele: which branch publishes** (28/10). `release.yml` publishes from `master` only, and
+- [x] **Alice:** the release pipeline for `pdf`, `charts`, `pivot` (A9): trusted publishers, `release.yml`,
+      `ci.yml`, changesets. 0.x while the API settles. **Done 30/11:** trusted publishers for all nine packages, first
+      publishes by hand (npm runs them as staged: a `0.0.0-stage` placeholder, then the version), then PR #110 published
+      `ui` 0.13.0, `device` 0.12.1, `notifications` 0.3.3, `pdf`/`charts`/`pivot` 0.1.0, `rfid-honeywell` 0.1.3 from CI.
+- [x] **Alice + Adriano + Gabriele: which branch publishes** (28/10). **Settled 30/11:** `dev` reached `master` through
+      `claude/appshell` (PR #115, which had merged `master` and `dev`), and `dev` = `master` since PR #110. `release.yml` publishes from `master` only, and
       `dev` and `master` have split (140 and 105 commits). `@its/glowup-ui@0.12.0` on npm is `master`'s, without
       `dev`'s library work, and `pdf`, `charts`, `pivot` are built against `dev`'s `ui`. Options: `dev` into
       `master` through a PR (the one published line 1.0 needs); a `next` pre-release from `dev`; or postpone.
@@ -683,8 +697,9 @@ npm's 0.12.0 (`master`'s), or the next minor bump collides with it.
         checked, limits, license; no links into `docs/`. "Not on npm yet" deleted from `charts` and `pivot` (30/11);
         `pdf`'s on 30/11, when it left `private` (0.0.0 published by hand from a terminal, as were `device` and `notifications`).
   - [x] `private: false`, a first changeset for each, `release.yml`'s comment (30/11).
-  - [ ] `examples/consumer` plus
-        `consumer-smoke.yml` installing the three.
+  - [x] `examples/consumer` on `ui` 0.13's API (1/12: `Switch`, `variant`, `onClick`, `onChange`; the smoke had
+        stopped at the type-check after PR #110).
+  - [ ] `examples/consumer` plus `consumer-smoke.yml` installing the three.
 
 ### Stage 6: one real phone, then 1.0
 

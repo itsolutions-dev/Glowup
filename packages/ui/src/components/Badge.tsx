@@ -89,8 +89,10 @@ const makeStyles = (theme: Theme) =>
     "top-left": { top: -theme.spacing.xs, left: -theme.spacing.xs },
     "bottom-left": { bottom: -theme.spacing.xs, left: -theme.spacing.xs },
     text: {
+      // The palette's font (a brand set names its own); the size stays 10.
+      fontFamily: theme.typography.labelSmall.fontFamily,
+      fontWeight: theme.typography.labelSmall.fontWeight,
       fontSize: 10,
-      fontWeight: "500",
       lineHeight: 12, // M3 specs for small text
       textAlign: "center",
     },

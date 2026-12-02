@@ -17,6 +17,7 @@ import Tooltip from "./Tooltip";
 import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import { focusVisible } from "./internal/focusVisible";
 
 export type IconButtonVariant = "standard" | "filled" | "tonal" | "outlined";
 export type IconButtonSize = "small" | "medium" | "large";
@@ -204,7 +205,7 @@ const IconButton = ({
           backgroundColor: stateLayer({ pressed, hovered }),
         },
         borderColor && { borderWidth: 1, borderColor },
-        focused && getFocusRing(theme),
+        focusVisible(focused) && getFocusRing(theme),
         disabled && styles.disabled,
         style,
       ]}

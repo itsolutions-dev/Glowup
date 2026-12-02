@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { getFocusRing, useTheme, Theme } from "../providers/ThemeProvider";
+import { useTheme, Theme } from "../providers/ThemeProvider";
 import Collapse from "./Collapse";
 import Divider from "./Divider";
 import Icon from "./Icon";
@@ -18,6 +18,7 @@ import { elevationStyle } from "./internal/elevation";
 import type { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
 import { a11yState } from "./internal/a11yState";
+import { focusVisible } from "./internal/focusVisible";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
 // M3 navigation drawer: up to 360dp wide, 56dp items with a full-width pill
@@ -126,7 +127,7 @@ export const DrawerItem = ({
           (hovered || pressed) && {
             backgroundColor: theme.colors.surfaceContainerHigh,
           },
-        focused && Platform.OS === "web" && styles.focused,
+        Platform.OS === "web" && focusVisible(focused) && styles.focused,
         disabled && styles.disabled,
       ]}
     >
@@ -397,6 +398,9 @@ const Drawer = ({
       {header != null && <View style={styles.header}>{header}</View>}
       <ScrollView
         style={vertical ? styles.scrollFit : undefined}
+        // Icons only, a 10px scrollbar took its width from a 72px rail and the
+        // icons sat 5px left of centre, under a centred logo.
+        showsVerticalScrollIndicator={!collapsed}
         contentContainerStyle={[
           sheet ? styles.scrollSheet : styles.scroll,
           collapsed && styles.scrollCollapsed,
@@ -496,7 +500,9 @@ const makeStyles = (theme: Theme) =>
       paddingTop: theme.spacing.s,
     },
     sheetTitle: { flex: 1 },
-    sheetTitleStart: { paddingStart: theme.spacing.s },
+    // The title starts where the content does (the header's 8 + 16 = the
+    // body's 24): it sat 8px to the left of everything under it.
+    sheetTitleStart: { paddingStart: theme.spacing.m },
     scrollSheet: {
       paddingHorizontal: theme.spacing.l,
       paddingBottom: theme.spacing.l,
@@ -505,7 +511,9 @@ const makeStyles = (theme: Theme) =>
       flexDirection: "row",
       justifyContent: "flex-end",
       gap: theme.spacing.s,
-      paddingHorizontal: theme.spacing.l,
+      // A Button carries a 4px margin of its own: less of it here, so the
+      // buttons' edges line up with the content's 24 instead of 28.
+      paddingHorizontal: theme.spacing.l - theme.spacing.xs,
       paddingVertical: theme.spacing.m,
     },
     header: { paddingHorizontal: ITEM_INSET, paddingTop: ITEM_INSET },
@@ -554,7 +562,14 @@ const makeStyles = (theme: Theme) =>
       paddingEnd: 0,
       gap: 0,
     },
-    focused: getFocusRing(theme),
+    // Drawn inside the pill: a section's Collapse clips anything outside it,
+    // which cut the ring off at the sides.
+    focused: Platform.select({
+      web: {
+        boxShadow: `inset 0 0 0 1px ${theme.colors.primary}, inset 0 0 0 4px ${theme.colors.primary}33`,
+      },
+      default: {},
+    }),
     disabled: { opacity: 0.38 },
     footer: {
       paddingHorizontal: ITEM_INSET,

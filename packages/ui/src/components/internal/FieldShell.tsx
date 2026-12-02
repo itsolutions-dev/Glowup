@@ -294,8 +294,9 @@ const makeStyles = (theme: Theme, dense: boolean, multiline: boolean) =>
     },
     affix: {
       paddingHorizontal: 4,
+      fontFamily: theme.typography.bodyLarge.fontFamily,
+      fontWeight: theme.typography.bodyLarge.fontWeight,
       fontSize: 16,
-      fontWeight: "400",
       textAlignVertical: "center",
     },
   });

@@ -25,6 +25,7 @@ import Table, {
   type TableAlign,
 } from "./Table";
 import { a11yState } from "./internal/a11yState";
+import { focusVisible } from "./internal/focusVisible";
 import type { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { useDensity, type Density } from "../providers/Density";
 
@@ -583,7 +584,7 @@ const SectionHeader = React.memo(function SectionHeader({
           (hovered || pressed) && {
             backgroundColor: theme.colors.surfaceContainerHigh,
           },
-          focused && getFocusRing(theme),
+          focusVisible(focused) && getFocusRing(theme),
         ]}
       >
         <Icons

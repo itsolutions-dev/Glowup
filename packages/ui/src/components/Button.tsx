@@ -250,17 +250,22 @@ const Button = ({
           (hovered || pressed) && isInteractive
             ? getFocusRing(theme)
             : undefined;
+        // The outline is drawn inside the box: it takes its width from the
+        // padding, or an outlined button stood 2px taller than a filled one
+        // beside it (50 against 48 in the CRM's toolbars).
+        const inset = variant === "outlined" ? 1 : 0;
 
         return [
           styles.buttonContainer,
           {
             backgroundColor: currentBg,
-            borderWidth: variant === "outlined" ? 1 : 0,
+            borderWidth: inset,
             borderColor: border || "transparent",
+            paddingVertical: (dense ? 10 : theme.spacing.m) - inset,
+            paddingHorizontal: theme.spacing.m - inset,
             ...ring,
             opacity: isDisabled ? 0.38 : 1,
           },
-          dense && styles.dense,
           fullWidth && styles.fullWidth,
           underlay != null && styles.clipped,
           style,
@@ -321,7 +326,6 @@ const makeStyles = (theme: Theme) =>
       marginBottom: theme.spacing.xs,
       marginLeft: theme.spacing.xs,
       marginRight: theme.spacing.xs,
-      padding: theme.spacing.m,
       borderRadius: theme.shape.medium,
       alignItems: "center",
       justifyContent: "center",
@@ -349,10 +353,6 @@ const makeStyles = (theme: Theme) =>
       minWidth: 16,
       height: 16,
       marginLeft: theme.spacing.s,
-    },
-    dense: {
-      paddingVertical: 10,
-      paddingHorizontal: theme.spacing.m,
     },
     fullWidth: {
       alignSelf: "stretch",

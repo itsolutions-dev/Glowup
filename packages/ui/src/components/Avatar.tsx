@@ -176,8 +176,11 @@ const makeStyles = (theme: Theme) =>
       alignItems: "center",
       overflow: "hidden",
     },
+    // The palette's face: a brand font picks its weight by family (Databeasy's
+    // "Roboto_500Medium"), so a bare fontWeight fell back to the system font.
     initials: {
-      fontWeight: "500",
+      fontFamily: theme.typography.labelLarge.fontFamily,
+      fontWeight: theme.typography.labelLarge.fontWeight,
       letterSpacing: 0.1,
     },
     statusDot: {

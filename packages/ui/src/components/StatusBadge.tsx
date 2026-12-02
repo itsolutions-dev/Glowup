@@ -63,7 +63,11 @@ const StatusBadge = ({
         {/* The badge is named by its label already: inside a pressable row the
           text would be read a second time ("Due, Due"). */}
         <Text
-          style={[styles.statusText, { color: on }]}
+          style={[
+            styles.statusText,
+            // The palette's font; the weight stays this badge's own.
+            { color: on, fontFamily: theme.typography.labelMedium.fontFamily },
+          ]}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
           aria-hidden

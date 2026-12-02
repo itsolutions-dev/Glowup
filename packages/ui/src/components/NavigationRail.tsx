@@ -9,6 +9,7 @@ import type { NavBarItem } from "./NavBar";
 import type { PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
 import { a11yState } from "./internal/a11yState";
+import { focusVisible } from "./internal/focusVisible";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
 // M3 navigation rail: 80dp container, 56x32 active indicator, 56dp per item.
@@ -115,7 +116,9 @@ const NavigationRail = ({
                         (hovered || pressed) && {
                           backgroundColor: theme.colors.surfaceContainerHigh,
                         },
-                      focused && Platform.OS === "web" && styles.focused,
+                      Platform.OS === "web" &&
+                        focusVisible(focused) &&
+                        styles.focused,
                     ]}
                   >
                     <Icon

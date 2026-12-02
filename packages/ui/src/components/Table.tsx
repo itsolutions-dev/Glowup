@@ -493,7 +493,14 @@ export const TableHeaderCell = ({
       {typeof children === "string" || typeof children === "number" ? (
         <Text
           numberOfLines={1}
-          style={[styles.thText, { color: theme.colors.onSurface }]}
+          style={[
+            styles.thText,
+            // The palette's font; the weight stays the header's own.
+            {
+              color: theme.colors.onSurface,
+              fontFamily: theme.typography.labelLarge.fontFamily,
+            },
+          ]}
         >
           {children}
         </Text>

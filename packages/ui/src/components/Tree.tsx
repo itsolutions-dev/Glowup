@@ -30,6 +30,7 @@ import {
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { useReduceMotion } from "./internal/useReduceMotion";
 import { toggleIn } from "./internal/selection";
+import { focusVisible } from "./internal/focusVisible";
 import {
   CheckState,
   RowInfo,
@@ -484,7 +485,7 @@ const TreeBranch = React.memo(function Branch({
                     )
                   : "transparent",
           },
-          focused && getFocusRing(theme),
+          focusVisible(focused) && getFocusRing(theme),
           rowDisabled && styles.disabled,
         ]}
         {...rowProps}

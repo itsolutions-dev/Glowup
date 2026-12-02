@@ -34,6 +34,8 @@ export interface ToastOptions {
    * `duration` is not used. Called after the toast has left the queue.
    */
   onClose?: () => void;
+  /** A close button that dismisses it at once, the timer still running. Defaults to the provider's `dismissible`. */
+  dismissible?: boolean;
   /**
    * Replaces any queued toast carrying the same id, in its place, instead of
    * appending one; a toast already on screen restarts its timer. Use it to
@@ -101,11 +103,13 @@ const ToastViewport = ({
   hide,
   duration,
   closeLabel,
+  dismissible,
 }: {
   stacks: [SnackbarPosition, QueuedToast[]][];
   hide: (key: string) => void;
   duration?: number;
   closeLabel?: string;
+  dismissible?: boolean;
 }) =>
   stacks.map(([at, toasts]) => (
     <SnackbarStack key={at} position={at}>
@@ -122,6 +126,7 @@ const ToastViewport = ({
           icon={toast.icon}
           duration={toast.duration ?? duration}
           closeLabel={closeLabel}
+          dismissible={toast.dismissible ?? dismissible}
           action={toast.action}
           onDismiss={() => hide(toast.key)}
           onClose={
@@ -154,6 +159,8 @@ export interface ToastProviderProps {
   duration?: number;
   /** Accessible name of a toast's close button. Defaults to `"Close"`. */
   closeLabel?: string;
+  /** Whether a toast that sets none has a close button beside its timer. Defaults to `false`. */
+  dismissible?: boolean;
 }
 
 /**
@@ -166,6 +173,7 @@ export const ToastProvider = ({
   maxVisible = 1,
   duration,
   closeLabel,
+  dismissible = false,
 }: ToastProviderProps) => {
   const [queue, setQueue] = useState<QueuedToast[]>([]);
   // The queue also lives in a ref, so the API below can stay one object for
@@ -229,6 +237,7 @@ export const ToastProvider = ({
       hide={api.hide}
       duration={duration}
       closeLabel={closeLabel}
+      dismissible={dismissible}
     />
   );
 

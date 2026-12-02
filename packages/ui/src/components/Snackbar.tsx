@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getStateColor } from "../providers/ThemeProvider";
-import Button from "./Button";
 import Icons from "./Glyph";
 import { colorRoleTokens } from "./internal/colorRole";
 import {
@@ -81,6 +80,12 @@ export interface SnackbarProps {
   position?: SnackbarPosition;
   /** Overrides the icon implied by `severity`. */
   icon?: MaterialCommunityIconsGlyphs;
+  /**
+   * Shows a close icon button that dismisses the snackbar (`onDismiss`) at
+   * once, while the timer still runs. With `onClose` the button is there
+   * anyway.
+   */
+  dismissible?: boolean;
   /** Accessible name of the close button `onClose` adds. Defaults to `"Close"`. */
   closeLabel?: string;
 }
@@ -146,6 +151,7 @@ const Snackbar = ({
   variant = "contained",
   position = "bottom-center",
   icon,
+  dismissible = false,
   closeLabel = "Close",
 }: SnackbarProps) => {
   const { theme } = useTheme();
@@ -232,9 +238,22 @@ const Snackbar = ({
 
   if (!shouldRender) return null;
 
-  // The close button: `onClose`'s, or `onDismiss`'s when no timer and no
-  // action would ever dismiss the snackbar (it stayed up for good).
-  const close = onClose ?? (duration <= 0 && !action ? onDismiss : undefined);
+  // The close button: `onClose`'s, or `onDismiss`'s when asked for or when no
+  // timer and no action would ever dismiss the snackbar (it stayed up for good).
+  const close =
+    onClose ??
+    (dismissible || (duration <= 0 && !action) ? onDismiss : undefined);
+
+  // The action and the close button take the snackbar's own colours: a state
+  // layer of its text over its fill, never the app's surface.
+  const stateStyle = ({ hovered, pressed }: PressableState) =>
+    (pressed || hovered) && {
+      backgroundColor: getStateColor(
+        colors.background,
+        colors.text,
+        pressed ? "press" : "hover",
+      ),
+    };
 
   const iconName = icon ?? (severity ? SEVERITY_ICONS[severity] : undefined);
   const edge =
@@ -284,17 +303,21 @@ const Snackbar = ({
         </View>
 
         {action && (
-          <Button
-            variant="text"
-            onClick={() => {
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
               action.onClick();
               (onClose ?? onDismiss)?.();
             }}
-            style={styles.actionButton}
-            labelStyle={{ color: colors.action }}
+            style={(state: PressableState) => [
+              styles.actionButton,
+              stateStyle(state),
+            ]}
           >
-            {action.label}
-          </Button>
+            <Text style={[theme.typography.labelLarge, styles.actionLabel]}>
+              {action.label}
+            </Text>
+          </Pressable>
         )}
 
         {close && (
@@ -302,15 +325,9 @@ const Snackbar = ({
             accessibilityRole="button"
             accessibilityLabel={closeLabel}
             onPress={close}
-            style={({ hovered, pressed }: PressableState) => [
+            style={(state: PressableState) => [
               styles.closeButton,
-              (pressed || hovered) && {
-                backgroundColor: getStateColor(
-                  colors.background,
-                  colors.text,
-                  pressed ? "press" : "hover",
-                ),
-              },
+              stateStyle(state),
             ]}
           >
             <Icons name="close" size={18} color={colors.icon} />
@@ -373,10 +390,16 @@ const makeStyles = (theme: Theme, colors: SnackbarColors) =>
       marginRight: 12,
     },
     actionButton: {
-      marginLeft: 8,
-      paddingVertical: 6,
-      paddingHorizontal: 12,
+      marginLeft: theme.spacing.s,
+      paddingVertical: theme.spacing.xs,
+      paddingHorizontal: theme.spacing.m,
       minHeight: 32,
+      borderRadius: 16,
+      justifyContent: "center",
+      ...Platform.select({ web: { cursor: "pointer" } }),
+    } as any,
+    actionLabel: {
+      color: colors.action,
     },
     closeButton: {
       width: 32,

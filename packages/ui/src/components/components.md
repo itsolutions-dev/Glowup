@@ -1864,18 +1864,19 @@ uses).
 
 A transient message, animated in and out; bottom centre by default.
 
-| Prop      | Type                                                                                              | Default         | Req | Description                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------- | --------------- | --- | ------------------------------------------------------------------------------------------------------------ |
-| visible   | boolean                                                                                           | —               | ✓   |                                                                                                              |
-| message   | string                                                                                            | —               | ✓   |                                                                                                              |
-| onDismiss | () => void                                                                                        |                 |     | The snackbar timed out (after `duration`) or its `action` was clicked. Not called when `onClose` is set      |
-| duration  | number (ms)                                                                                       | `4000`          |     | 0 = no auto-hide. Not used when `onClose` is set                                                             |
-| action    | `{ label, onClick }`                                                                              |                 |     | Trailing text button; clicking it runs `onClick`, then dismisses the snackbar                                |
-| onClose   | () => void                                                                                        |                 |     | Shows a close icon button and keeps the snackbar up until the user closes it                                 |
-| severity  | `"success" \| "info" \| "warning" \| "error"`                                                     |                 |     | Colours and default icon. Left out, the snackbar is the neutral inverse surface, with no icon                |
-| variant   | `"contained" \| "outlined"`                                                                       | `contained`     |     | Filled with the severity's colours, or drawn on the surface with a severity-coloured outline, label and icon |
-| position  | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `bottom-center` |     | Which edge and corner it sits in, clear of the safe-area insets                                              |
-| icon      | icon                                                                                              |                 |     | Overrides the icon implied by `severity`                                                                     |
+| Prop        | Type                                                                                              | Default         | Req | Description                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------- | --------------- | --- | ------------------------------------------------------------------------------------------------------------ |
+| visible     | boolean                                                                                           | —               | ✓   |                                                                                                              |
+| message     | string                                                                                            | —               | ✓   |                                                                                                              |
+| onDismiss   | () => void                                                                                        |                 |     | The snackbar timed out (after `duration`) or its `action` was clicked. Not called when `onClose` is set      |
+| duration    | number (ms)                                                                                       | `4000`          |     | 0 = no auto-hide. Not used when `onClose` is set                                                             |
+| action      | `{ label, onClick }`                                                                              |                 |     | Trailing text button; clicking it runs `onClick`, then dismisses the snackbar                                |
+| onClose     | () => void                                                                                        |                 |     | Shows a close icon button and keeps the snackbar up until the user closes it                                 |
+| dismissible | boolean                                                                                           | `false`         |     | A close icon button that dismisses at once, the timer still running                                          |
+| severity    | `"success" \| "info" \| "warning" \| "error"`                                                     |                 |     | Colours and default icon. Left out, the snackbar is the neutral inverse surface, with no icon                |
+| variant     | `"contained" \| "outlined"`                                                                       | `contained`     |     | Filled with the severity's colours, or drawn on the surface with a severity-coloured outline, label and icon |
+| position    | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `bottom-center` |     | Which edge and corner it sits in, clear of the safe-area insets                                              |
+| icon        | icon                                                                                              |                 |     | Overrides the icon implied by `severity`                                                                     |
 
 ### Banner
 
@@ -2224,6 +2225,7 @@ toast.hide(); // clears the queue
 | action         | `{ label, onClick }`                          |                 | Clicking it runs `onClick` and dismisses the toast                                       |
 | onClose        | () => void                                    |                 | Keeps the toast up until the user closes it, with a close button; called once it is gone |
 | id             | string                                        |                 | Replaces a queued toast with the same id instead of stacking                             |
+| dismissible    | boolean                                       | the provider's  | A close button beside the timer; `ToastProvider` takes it too, for every toast           |
 
 ---
 

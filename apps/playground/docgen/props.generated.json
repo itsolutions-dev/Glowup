@@ -7860,6 +7860,14 @@
           "deprecated": false
         },
         {
+          "name": "dismissible",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Shows a close icon button that dismisses the snackbar (`onDismiss`) at\nonce, while the timer still runs. With `onClose` the button is there\nanyway.",
+          "deprecated": false
+        },
+        {
           "name": "duration",
           "type": "number",
           "required": false,
@@ -10449,6 +10457,14 @@
           "type": "string",
           "required": false,
           "description": "Accessible name of a toast's close button. Defaults to `\"Close\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "dismissible",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Whether a toast that sets none has a close button beside its timer. Defaults to `false`.",
           "deprecated": false
         },
         {

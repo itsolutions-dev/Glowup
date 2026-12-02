@@ -400,3 +400,41 @@ describe("useToast", () => {
     }
   });
 });
+
+describe("Snackbar dismissible", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("draws a close button that dismisses at once, the timer still running", async () => {
+    const onDismiss = jest.fn();
+    const { getByLabelText } = await draw(
+      <Snackbar
+        visible
+        message="Widget rimosso"
+        severity="info"
+        dismissible
+        closeLabel="Chiudi"
+        action={{ label: "Annulla", onClick: () => {} }}
+        onDismiss={onDismiss}
+      />,
+    );
+    await fireEvent.press(getByLabelText("Chiudi"));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    await act(async () => jest.advanceTimersByTime(4000));
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws the action in the snackbar's own colour, not a button's", async () => {
+    const { getByText } = await draw(
+      <Snackbar
+        visible
+        message="Widget rimosso"
+        severity="info"
+        action={{ label: "Annulla", onClick: () => {} }}
+      />,
+    );
+    const message = StyleSheet.flatten(getByText("Widget rimosso").props.style);
+    const action = StyleSheet.flatten(getByText("Annulla").props.style);
+    expect(action.color).toBe(message.color);
+  });
+});

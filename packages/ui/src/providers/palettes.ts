@@ -2,6 +2,7 @@ import themeConfig from "./theme.json";
 import type {
   Theme,
   ThemeColorTokens,
+  ThemeGradient,
   ThemeShapeTokens,
 } from "./ThemeProvider";
 import { BRAND_PALETTES } from "./brandPalettes";
@@ -43,11 +44,11 @@ export interface ThemePalette {
    */
   shape?: Partial<ThemeShapeTokens>;
   /**
-   * The brand gradient, from one colour to the other: a `Button` with `brand`
-   * and a `Drawer` with `selectedStyle="brand"` draw it. Leave it out and they
-   * fall back to the plain colours.
+   * The brand gradient of each scheme, with the colour of what is drawn on it:
+   * a `Button` with `brand` and a `Drawer` with `selectedStyle="brand"` draw
+   * it. Leave it out and they fall back to the plain colours.
    */
-  gradient?: [string, string];
+  gradient?: { light: ThemeGradient; dark: ThemeGradient };
 }
 
 /**

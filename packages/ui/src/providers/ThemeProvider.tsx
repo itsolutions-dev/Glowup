@@ -106,6 +106,12 @@ export interface ThemeShapeTokens {
   extraLarge: number;
 }
 
+/**
+ * A brand gradient for one scheme: the two colours it runs between and the
+ * colour of the content drawn on it.
+ */
+export type ThemeGradient = { from: string; to: string; on: string };
+
 /** The named icon sizes: `Icon` takes one of these or a number of pixels. */
 export type IconSize = "small" | "medium" | "large" | "xlarge";
 
@@ -185,11 +191,13 @@ export interface Theme {
   iconSize: Record<IconSize, number>;
   motion: ThemeMotionTokens;
   /**
-   * The brand gradient, from one colour to the other, or `null` when the
-   * palette declares none. Not a `theme.json` token: it belongs to the palette
-   * (`ThemePalette.gradient`). Draw it with `gradientStyle(...theme.gradient)`.
+   * The brand gradient of the current scheme, with the colour of what is drawn
+   * on it, or `null` when the palette declares none. Not a `theme.json` token:
+   * it belongs to the palette (`ThemePalette.gradient`). Draw it with
+   * `gradientStyle(theme.gradient.from, theme.gradient.to)` and paint on it
+   * with `theme.gradient.on`.
    */
-  gradient: [string, string] | null;
+  gradient: ThemeGradient | null;
   /** The chart palette of the current scheme. */
   charts: ThemeChartTokens;
   isDark: boolean;
@@ -390,7 +398,7 @@ export const ThemeProvider = ({
         : themeConfig.shape,
       iconSize: themeConfig.iconSize,
       motion: themeConfig.motion as ThemeMotionTokens,
-      gradient: palette.gradient ?? null,
+      gradient: palette.gradient?.[mode === "dark" ? "dark" : "light"] ?? null,
       charts:
         mode === "dark" ? themeConfig.charts.dark : themeConfig.charts.light,
       isDark: mode === "dark",

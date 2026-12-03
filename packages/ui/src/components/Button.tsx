@@ -76,9 +76,9 @@ export const getButtonColors = (
   // wherever no gradient can be drawn.
   if (brand && variant === "filled" && theme.gradient) {
     return {
-      bg: theme.gradient[0],
-      on: colors.onPrimary,
-      underlay: theme.gradient[0],
+      bg: theme.gradient.from,
+      on: theme.gradient.on,
+      underlay: theme.gradient.from,
     };
   }
   switch (variant) {
@@ -111,7 +111,7 @@ export interface ButtonProps {
    */
   color?: ButtonColor;
   /**
-   * Fills a `"filled"` button with the palette's gradient, `onPrimary` text:
+   * Fills a `"filled"` button with the palette's gradient and its own text colour:
    * the one call to action of a screen, so use it once per screen. Without a
    * `gradient` in the palette, or in another variant, it has no effect.
    */
@@ -216,7 +216,7 @@ const Button = ({
   );
   const gradient =
     brand && variant === "filled" && theme.gradient
-      ? gradientStyle(...theme.gradient)
+      ? gradientStyle(theme.gradient.from, theme.gradient.to)
       : undefined;
   const stateLayer = useStateLayer(stateBase, on);
 

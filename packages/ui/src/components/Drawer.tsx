@@ -95,7 +95,7 @@ export const DrawerItem = ({
   // The brand fill needs the palette's gradient: without one the item stays tonal.
   const brand = selected && selectedStyle === "brand" && theme.gradient != null;
   const content = brand
-    ? theme.colors.onPrimary
+    ? theme.gradient!.on
     : selected
       ? theme.colors.onSecondaryContainer
       : theme.colors.onSurfaceVariant;
@@ -131,7 +131,7 @@ export const DrawerItem = ({
         collapsed && styles.itemCollapsed,
         selected &&
           (brand
-            ? gradientStyle(...theme.gradient!)
+            ? gradientStyle(theme.gradient!.from, theme.gradient!.to)
             : { backgroundColor: theme.colors.secondaryContainer }),
         !selected &&
           (hovered || pressed) && {
@@ -303,7 +303,7 @@ export interface DrawerProps {
   collapsed?: boolean;
   /**
    * How the selected item is drawn: `"tonal"` is the secondary container,
-   * `"brand"` the palette's gradient with `onPrimary` content. A palette
+   * `"brand"` the palette's gradient with its own content colour. A palette
    * without a `gradient` stays tonal. Defaults to `"tonal"`.
    */
   selectedStyle?: "tonal" | "brand";

@@ -2,6 +2,7 @@ import themeConfig from "./theme.json";
 import type {
   Theme,
   ThemeColorTokens,
+  ThemeGradient,
   ThemeShapeTokens,
   ThemeStatusTokens,
   TypographyVariant,
@@ -25,7 +26,7 @@ interface BrandPalette {
   typography: Theme["typography"];
   iconSet: "material" | "eva";
   shape?: Partial<ThemeShapeTokens>;
-  gradient?: [string, string];
+  gradient?: { light: ThemeGradient; dark: ThemeGradient };
 }
 
 type Weight = "400" | "500" | "600" | "700";
@@ -143,7 +144,12 @@ export const BRAND_PALETTES: readonly BrandPalette[] = [
     iconSet: "material",
     // Cards (Paper uses `large`) at 18; fields and buttons keep `medium`, 12.
     shape: { large: 18 },
-    gradient: ["#1D5A9D", "#61B340"],
+    // White on the green end in light; the dark pair lifts the blue so the
+    // dark content reads on it.
+    gradient: {
+      light: { from: "#1D5A9D", to: "#61B340", on: "#FFFFFF" },
+      dark: { from: "#5893D4", to: "#61B340", on: "#0A2540" },
+    },
     light: {
       primary: "#1D5B9D",
       onPrimary: "#FFFFFF",

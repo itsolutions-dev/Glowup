@@ -41,6 +41,8 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
 | surfaceDim                                       | `#DED8E1`                                     | `#0F0D13`                                     |
 | shadow                                           | `#000000`                                     | `#000000`                                     |
 
+`theme.charts` holds the colours for data, apart from the UI roles and fixed in every palette: `categorical` (eight colours, one index per category with no meaning of its own, in this order and never cycled; past eight, fold the rest into "Other"), `sequential` (one hue, light to dark, for a magnitude) and `diverging` (`negative`, `neutral`, `positive`, for values around a reference).
+
 `colorRoleTokens(theme, role)` → `{ main, onMain, container, onContainer }` for a `ColorRole` (`primary`, `secondary`, `tertiary`, `error`, `success`, `warning`, `info`, `neutral`): the four tokens a control with that `color` paints with, for an app that draws its own accent the same way.
 
 ### 1.3 Typography scale (M3)
@@ -102,9 +104,11 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
   arrived, and keeps that width, so medium-weight labels come out cut ("Sav", "Dai…").
 - A palette may also set `shape` (a `Partial` of the corner radii, merged per token over `theme.json`:
   `databeasy` has `{ large: 18 }`, the radius of `Paper` and cards, and keeps `medium` 12 for fields and
-  buttons) and `gradient` (`[from, to]`, exposed as `theme.gradient`, `null` when absent). The gradient is
-  a palette property, not a `theme.json` token: draw it with `gradientStyle(...theme.gradient)`, or let
-  `Button brand` and `Drawer selectedStyle="brand"` do it.
+  buttons) and `gradient` (`{ light, dark }`, each `{ from, to, on }`: the two colours and the colour of what is drawn on
+  it; exposed as `theme.gradient` for the current scheme, `null` when absent). The gradient is
+  a palette property, not a `theme.json` token: draw it with `gradientStyle(theme.gradient.from, theme.gradient.to)`
+  and paint on it with `theme.gradient.on`, or let `Button brand` and `Drawer selectedStyle="brand"` do it.
+  `databeasy` is `#1D5A9D` to `#61B340` with white content in light, `#5893D4` to `#61B340` with `#0A2540` in dark.
 - `createPalette(seed, { id?, name?, chroma? })` — the same derivation for a brand colour.
   Error stays the fixed Material red whatever the seed.
 - `<ThemeProvider initialPalette={palettes.teal}>` picks one on mount;
@@ -290,7 +294,7 @@ whole section.)
 | onClick            | () => void                                    |                      |     |                                                                                   |
 | variant            | `"filled" \| "tonal" \| "outlined" \| "text"` | `filled`             |     |                                                                                   |
 | color              | `ButtonColor`                                 | `primary`            |     | Colour role, see below                                                            |
-| brand              | boolean                                       | `false`              |     | `filled` only: the palette's gradient, `onPrimary` text; one per screen           |
+| brand              | boolean                                       | `false`              |     | `filled` only: the palette's gradient and its content colour; one per screen      |
 | iconName           | icon                                          |                      |     | Leading/trailing icon                                                             |
 | iconPosition       | `"start" \| "end"`                            | `start`              |     | Icon side relative to the label                                                   |
 | iconStyle          | object                                        |                      |     |                                                                                   |
@@ -308,7 +312,7 @@ whole section.)
 | style              | object                                        |                      |     |                                                                                   |
 
 `brand` is the call to action of a screen: use it on one button per screen. It fills a `filled` button
-with the palette's `gradient` and sets the text to `onPrimary`; without a `gradient`, or in another
+with the current scheme's `gradient` and sets the text to its `on`; without a `gradient`, or in another
 variant, the button is drawn as usual.
 
 `color` takes a colour role (`ColorRole`, also the `color` of `IconButton`, `Chip` and `Badge`):
@@ -2358,7 +2362,7 @@ its edge, the scrim, Android back and Escape close it. A right-hand side sheet i
 | showCloseButton | boolean                                  | `false`                   |     | Adds a close button to the header row, which calls `onClose`                                                                                                                                       |
 | onBack          | () => void                               |                           |     | A back button before the title, for a drawer with sub-pages                                                                                                                                        |
 | collapsed       | boolean                                  | `false`                   |     | Icons only, 72 wide: labels, badges, titles and sub-items are hidden                                                                                                                               |
-| selectedStyle   | `"tonal" \| "brand"`                     | `tonal`                   |     | The selected item: the secondary container, or the palette's `gradient` with `onPrimary` content (tonal when the palette has none)                                                                 |
+| selectedStyle   | `"tonal" \| "brand"`                     | `tonal`                   |     | The selected item: the secondary container, or the palette's `gradient` with its `on` content (tonal when the palette has none)                                                                    |
 | width           | number                                   | `360`                     |     | Left and right; capped at the window width when swipeable                                                                                                                                          |
 | height          | number                                   | `360`                     |     | Top and bottom: the largest height                                                                                                                                                                 |
 | style / testID  |                                          |                           |     |                                                                                                                                                                                                    |

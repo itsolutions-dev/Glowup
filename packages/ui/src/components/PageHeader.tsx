@@ -32,7 +32,9 @@ export interface PageHeaderProps {
  * The head of a page: an optional back arrow and avatar, the title with an
  * overline and a status beside it, the actions at the end of the row and a
  * toolbar below. `hero` puts it all in an elevation-2 `Paper`, as a record's
- * detail page opens.
+ * detail page opens. Without `hero` it takes no outer padding but a gap of
+ * `m` below: put it in a `Page`, whose padding is the inset of both the header
+ * and the content.
  */
 const PageHeader = ({
   title,
@@ -107,7 +109,7 @@ const PageHeader = ({
   }
 
   return (
-    <VStack spacing="s" testID={testID} style={styles.band}>
+    <VStack spacing="s" testID={testID} style={styles.plain}>
       {content}
     </VStack>
   );
@@ -115,10 +117,14 @@ const PageHeader = ({
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    // The hero is a card of its own, so it pads itself.
     band: {
       paddingHorizontal: theme.spacing.l,
       paddingVertical: theme.spacing.m,
     },
+    // Without `hero` the Page's padding is the inset: only the gap to the
+    // content below belongs to the header.
+    plain: { paddingBottom: theme.spacing.m },
     // At its natural width it shares the row with the actions; when both no
     // longer fit the actions wrap below, and alone on its line it gives way.
     lead: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0 },

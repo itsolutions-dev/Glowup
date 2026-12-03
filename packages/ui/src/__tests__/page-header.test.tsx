@@ -186,14 +186,16 @@ describe("PageHeader", () => {
     expect(a).toBeLessThan(b);
   });
 
-  it("pads l across and m down", async () => {
+  it("leaves the inset to the Page: no outer padding but m below", async () => {
     const { getByTestId } = await draw(
       <PageHeader title="Clienti" testID="header" />,
     );
-    expect(style(getByTestId("header"))).toMatchObject({
-      paddingHorizontal: theme.spacing.l,
-      paddingVertical: theme.spacing.m,
-    });
+    const header = style(getByTestId("header"));
+    expect(header).toMatchObject({ paddingBottom: theme.spacing.m });
+    expect(header.padding).toBeUndefined();
+    expect(header.paddingHorizontal).toBeUndefined();
+    expect(header.paddingVertical).toBeUndefined();
+    expect(header.paddingTop).toBeUndefined();
   });
 
   it("is a plain band unless hero", async () => {
@@ -229,6 +231,42 @@ describe("PageHeader", () => {
 });
 
 describe("Page", () => {
+  it("centres its content up to maxWidth, full width below it", async () => {
+    const { getByTestId } = await draw(
+      <Page testID="page" maxWidth={960}>
+        <Text testID="content">Contenuto</Text>
+      </Page>,
+    );
+    const column = getByTestId("content").parent!;
+    expect(style(column)).toMatchObject({
+      width: "100%",
+      maxWidth: 960,
+      alignSelf: "center",
+    });
+  });
+
+  it("centres a scrolling page's content up to maxWidth too", async () => {
+    const { getByTestId } = await draw(
+      <Page testID="page" scroll maxWidth={720}>
+        <Text testID="content">Contenuto</Text>
+      </Page>,
+    );
+    expect(style(getByTestId("content").parent!)).toMatchObject({
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+    });
+  });
+
+  it("adds no wrapper without maxWidth", async () => {
+    const { getByTestId } = await draw(
+      <Page testID="page">
+        <Text testID="content">Contenuto</Text>
+      </Page>,
+    );
+    expect(getByTestId("content").parent).toBe(getByTestId("page"));
+  });
+
   it("fills its parent on the background, padded m by default", async () => {
     const { getByTestId } = await draw(
       <Page testID="page">

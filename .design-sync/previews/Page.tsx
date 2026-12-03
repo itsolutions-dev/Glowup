@@ -20,6 +20,17 @@ export const Padded = () => (
   </div>
 );
 
+export const MaxWidth = () => (
+  <div style={{ ...frame, width: 480 }}>
+    <Page maxWidth={320}>
+      <PageHeader title="Settings" />
+      <Typography variant="bodyMedium">
+        The content is centred and stops at 320.
+      </Typography>
+    </Page>
+  </div>
+);
+
 export const Scrolling = () => (
   <div style={frame}>
     <Page scroll>

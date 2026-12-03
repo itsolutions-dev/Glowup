@@ -2620,37 +2620,40 @@ Plus every `Box` prop except `height`.
 
 The root of a screen: it fills its parent (`flex: 1`) on the `background` colour and pads its content. With
 `scroll` it is a `ScrollView` and the padding goes in its `contentContainerStyle`, so the scrollbar stays at the
-edge and a short page still fills the height.
+edge and a short page still fills the height. With `maxWidth` the content is centred and takes the full width up
+to it, inside the padding: for a form or a detail page on a wide window.
 
-| Prop     | Type                       | Default | Description                                    |
-| -------- | -------------------------- | ------- | ---------------------------------------------- |
-| children | `ReactNode`                |         | The page: usually a `PageHeader`, then content |
-| scroll   | `boolean`                  | `false` | Scrolls the content                            |
-| padding  | `SpacingValue` (token\|px) | `"m"`   | Space around the content                       |
-| testID   | `string`                   |         |                                                |
+| Prop     | Type                       | Default | Description                                                       |
+| -------- | -------------------------- | ------- | ----------------------------------------------------------------- |
+| children | `ReactNode` (required)     |         | The page: usually a `PageHeader`, then content                    |
+| scroll   | `boolean`                  | `false` | Scrolls the content                                               |
+| padding  | `SpacingValue` (token\|px) | `"m"`   | Space around the content                                          |
+| maxWidth | `number`                   |         | The widest the content gets, centred; left out, it fills the page |
+| testID   | `string`                   |         |                                                                   |
 
 ### PageHeader
 
 The head of a page. A row with an optional back arrow (`IconButton arrow-left`) and `avatar`, then the title
 (`headlineSmall` in `primary`, `testID="page-title"`) under its `overline` (`labelMedium` in `onSurfaceVariant`)
-with `status` beside it, and the `actions` at the end; `toolbar` is a row below, `s` from the title. It is
-padded `l` across and `m` down. `hero` puts all of it in a `Paper` of elevation 2: the head of a record's detail
+with `status` beside it, and the `actions` at the end; `toolbar` is a row below, `s` from the title. It has no outer
+padding of its own, only `m` below it before the content: put it in a `Page`, whose padding is the inset of the
+header and of what follows, so both start at the same edge. `hero` puts all of it in a `Paper` of elevation 2: the head of a record's detail
 page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`, and its actions. On a narrow
 width the actions wrap onto a line of their own below the title, still at the end, and the title stays on one
 line, cut with an ellipsis when it does not fit.
 
-| Prop      | Type         | Default  | Description                                                 |
-| --------- | ------------ | -------- | ----------------------------------------------------------- |
-| title     | `string`     |          | The page's name                                             |
-| overline  | `string`     |          | A short caption above the title, such as the kind of record |
-| status    | `ReactNode`  |          | Beside the title, usually a `StatusBadge`                   |
-| avatar    | `ReactNode`  |          | Before the title block, usually an `Avatar`                 |
-| onBack    | `() => void` |          | Draws the back arrow before the title                       |
-| backLabel | `string`     | `"Back"` | Accessible name of the back arrow                           |
-| actions   | `ReactNode`  |          | At the end of the title row                                 |
-| toolbar   | `ReactNode`  |          | A row below the title: filters, a search, tabs              |
-| hero      | `boolean`    | `false`  | Draws everything inside an elevation-2 `Paper`              |
-| testID    | `string`     |          | On the root: the band, or the `Paper` as hero               |
+| Prop      | Type                | Default  | Description                                                 |
+| --------- | ------------------- | -------- | ----------------------------------------------------------- |
+| title     | `string` (required) |          | The page's name                                             |
+| overline  | `string`            |          | A short caption above the title, such as the kind of record |
+| status    | `ReactNode`         |          | Beside the title, usually a `StatusBadge`                   |
+| avatar    | `ReactNode`         |          | Before the title block, usually an `Avatar`                 |
+| onBack    | `() => void`        |          | Draws the back arrow before the title                       |
+| backLabel | `string`            | `"Back"` | Accessible name of the back arrow                           |
+| actions   | `ReactNode`         |          | At the end of the title row                                 |
+| toolbar   | `ReactNode`         |          | A row below the title: filters, a search, tabs              |
+| hero      | `boolean`           | `false`  | Draws everything inside an elevation-2 `Paper`              |
+| testID    | `string`            |          | On the root: the band, or the `Paper` as hero               |
 
 ```tsx
 <Page scroll>
@@ -2667,18 +2670,32 @@ line, cut with an ellipsis when it does not fit.
 </Page>
 ```
 
+Without `hero` the header sits flush with the content under it, both inset by the `Page`:
+
+```tsx
+<Page>
+  <PageHeader
+    title="Customers"
+    actions={<Button iconName="plus">New</Button>}
+  />
+  <CustomerTable />
+</Page>
+```
+
 ### PageTransition
 
 Wraps a page so that moving between screens is a soft arrival rather than a cut: when `transitionKey` changes
 the content goes from transparent and 8 px low to opaque and in place, in `medium1` with
 `emphasizedDecelerate`. The first render is not animated, and under reduced motion the change is instant.
-The content is not remounted, the key only starts the animation. It fills its parent (`flex: 1`).
+The content is not remounted, the key only starts the animation. It fills its parent (`flex: 1`). Opacity and
+transform are applied only while it runs: at rest the wrapper carries neither, so a `position: fixed` descendant
+still sizes against the window on the web.
 
-| Prop          | Type        | Default | Description                                                        |
-| ------------- | ----------- | ------- | ------------------------------------------------------------------ |
-| transitionKey | `string`    |         | Identifies the page shown; when it changes the content animates in |
-| children      | `ReactNode` |         | The page                                                           |
-| testID        | `string`    |         |                                                                    |
+| Prop          | Type                   | Default | Description                                                        |
+| ------------- | ---------------------- | ------- | ------------------------------------------------------------------ |
+| transitionKey | `string` (required)    |         | Identifies the page shown; when it changes the content animates in |
+| children      | `ReactNode` (required) |         | The page                                                           |
+| testID        | `string`               |         |                                                                    |
 
 ```tsx
 <PageTransition transitionKey={pathname}>

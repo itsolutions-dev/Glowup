@@ -1198,7 +1198,7 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Fills a `\"filled\"` button with the palette's gradient, `onPrimary` text:\nthe one call to action of a screen, so use it once per screen. Without a\n`gradient` in the palette, or in another variant, it has no effect.",
+          "description": "Fills a `\"filled\"` button with the palette's gradient and its own text colour:\nthe one call to action of a screen, so use it once per screen. Without a\n`gradient` in the palette, or in another variant, it has no effect.",
           "deprecated": false
         },
         {
@@ -5888,7 +5888,7 @@
           "type": "\"tonal\" | \"brand\"",
           "required": false,
           "default": "\"tonal\"",
-          "description": "How the selected item is drawn: `\"tonal\"` is the secondary container,\n`\"brand\"` the palette's gradient with `onPrimary` content. A palette\nwithout a `gradient` stays tonal. Defaults to `\"tonal\"`.",
+          "description": "How the selected item is drawn: `\"tonal\"` is the secondary container,\n`\"brand\"` the palette's gradient with its own content colour. A palette\nwithout a `gradient` stays tonal. Defaults to `\"tonal\"`.",
           "values": [
             "tonal",
             "brand"
@@ -6069,6 +6069,13 @@
           "name": "children",
           "type": "ReactNode",
           "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxWidth",
+          "type": "number",
+          "required": false,
+          "description": "The widest the content gets, in px: it is centred and takes the full width\nup to it. Leave it out and the content fills the page.",
           "deprecated": false
         },
         {

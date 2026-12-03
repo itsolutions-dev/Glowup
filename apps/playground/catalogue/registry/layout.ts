@@ -446,6 +446,7 @@ export const layout: Record<string, ComponentMetadata> = {
         label: "Padding",
         options: SPACING_OPTIONS,
       },
+      maxWidth: { type: "number", default: undefined, label: "Max width" },
     },
   },
   PageHeader: {

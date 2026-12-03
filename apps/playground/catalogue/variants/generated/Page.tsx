@@ -25,6 +25,17 @@ export const Padded = () => (
   </View>
 );
 
+export const MaxWidth = () => (
+  <View style={{ ...frame, width: 480 }}>
+    <Page maxWidth={320}>
+      <PageHeader title="Settings" />
+      <Typography variant="bodyMedium">
+        The content is centred and stops at 320.
+      </Typography>
+    </Page>
+  </View>
+);
+
 export const Scrolling = () => (
   <View style={frame}>
     <Page scroll>
@@ -43,6 +54,11 @@ export const variants: Variant[] = [
     name: "Padded",
     title: "Padded",
     render: Padded,
+  },
+  {
+    name: "MaxWidth",
+    title: "Max width",
+    render: MaxWidth,
   },
   {
     name: "Scrolling",

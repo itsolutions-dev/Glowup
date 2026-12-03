@@ -312,7 +312,7 @@ whole section.)
 | style              | object                                        |                      |     |                                                                                   |
 
 `brand` is the call to action of a screen: use it on one button per screen. It fills a `filled` button
-with the current scheme's `gradient` and sets the text to its `on`; without a `gradient`, or in another
+with the current scheme's `gradient` and sets the text to its `on` (hover and press tint it with an overlay of that colour); without a `gradient`, or in another
 variant, the button is drawn as usual.
 
 `color` takes a colour role (`ColorRole`, also the `color` of `IconButton`, `Chip` and `Badge`):

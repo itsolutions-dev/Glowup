@@ -219,6 +219,9 @@ const Button = ({
       ? gradientStyle(theme.gradient.from, theme.gradient.to)
       : undefined;
   const stateLayer = useStateLayer(stateBase, on);
+  // A gradient hides a background colour, so its feedback is an overlay of the
+  // on-colour at the same state opacities.
+  const overlayLayer = useStateLayer("transparent", on);
 
   const isInteractive = !isDisabled && !isLoading && !busy;
 
@@ -228,6 +231,42 @@ const Button = ({
       'An icon-only Button needs accessibilityLabel: screen readers read only "Button".',
     );
   }
+
+  const items = (
+    <View style={styles.itemsContainer}>
+      {isLoading ? (
+        // We use a smaller size to fit inside the button height
+        <CircularProgress size={20} strokeWidth={2.5} color={on} />
+      ) : (
+        <>
+          {!!iconName && iconPosition === "start" && (
+            <Icons
+              name={iconName}
+              size={size || theme.shape.medium}
+              style={[styles.icon, { color: on }, iconStyle]}
+            />
+          )}
+          {children != null && children !== "" && (
+            <Text style={[styles.buttonText, { color: on }, labelStyle]}>
+              {children}
+            </Text>
+          )}
+          {!!badge && badge > 0 && (
+            <View style={styles.badgeSlot}>
+              <Badge count={badge} />
+            </View>
+          )}
+          {!!iconName && iconPosition === "end" && (
+            <Icons
+              name={iconName}
+              size={size || theme.shape.medium}
+              style={[styles.icon, { color: on }, iconStyle]}
+            />
+          )}
+        </>
+      )}
+    </View>
+  );
 
   return (
     <Pressable
@@ -262,7 +301,7 @@ const Button = ({
       disabled={isDisabled || isLoading}
       style={({ hovered, pressed }: PressableState) => {
         const currentBg =
-          isInteractive && (pressed || hovered)
+          isInteractive && (pressed || hovered) && !gradient
             ? stateLayer({ pressed, hovered })
             : bg;
 
@@ -290,7 +329,7 @@ const Button = ({
             opacity: isDisabled ? 0.38 : 1,
           },
           fullWidth && styles.fullWidth,
-          underlay != null && styles.clipped,
+          (underlay != null || gradient) && styles.clipped,
           style,
         ];
       }}
@@ -298,44 +337,26 @@ const Button = ({
         android_ripple: { color: getStateColor(bg, on, "press") },
       })}
     >
-      {underlay != null && (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {underlay}
-        </View>
+      {({ hovered, pressed }: PressableState) => (
+        <>
+          {underlay != null && (
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {underlay}
+            </View>
+          )}
+          {gradient && isInteractive && (pressed || hovered) && (
+            <View
+              pointerEvents="none"
+              testID={testID ? `${testID}-state-layer` : undefined}
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: overlayLayer({ pressed, hovered }) },
+              ]}
+            />
+          )}
+          {items}
+        </>
       )}
-      <View style={styles.itemsContainer}>
-        {isLoading ? (
-          // We use a smaller size to fit inside the button height
-          <CircularProgress size={20} strokeWidth={2.5} color={on} />
-        ) : (
-          <>
-            {!!iconName && iconPosition === "start" && (
-              <Icons
-                name={iconName}
-                size={size || theme.shape.medium}
-                style={[styles.icon, { color: on }, iconStyle]}
-              />
-            )}
-            {children != null && children !== "" && (
-              <Text style={[styles.buttonText, { color: on }, labelStyle]}>
-                {children}
-              </Text>
-            )}
-            {!!badge && badge > 0 && (
-              <View style={styles.badgeSlot}>
-                <Badge count={badge} />
-              </View>
-            )}
-            {!!iconName && iconPosition === "end" && (
-              <Icons
-                name={iconName}
-                size={size || theme.shape.medium}
-                style={[styles.icon, { color: on }, iconStyle]}
-              />
-            )}
-          </>
-        )}
-      </View>
     </Pressable>
   );
 };

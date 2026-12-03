@@ -1,6 +1,8 @@
 import React from "react";
-import { StyleSheet } from "react-native";
-import { render } from "@testing-library/react-native";
+import { Platform, StyleSheet } from "react-native";
+import { fireEvent, render } from "@testing-library/react-native";
+import { parseToRgb } from "polished";
+import Pressability from "react-native/Libraries/Pressability/Pressability";
 import {
   Button,
   Drawer,
@@ -135,7 +137,7 @@ describe("palette shape and gradient", () => {
     const { from, to } = theme.gradient!;
     const { getByTestId, getByText } = await render(
       <ThemeProvider initialPalette={palettes.databeasy} initialMode="light">
-        <Button brand testID="button">
+        <Button brand testID="button" onClick={() => {}}>
           Save
         </Button>
       </ThemeProvider>,
@@ -150,7 +152,7 @@ describe("palette shape and gradient", () => {
   it("brand filled button in dark draws the dark pair with its own content colour", async () => {
     const { getByTestId, getByText } = await render(
       <ThemeProvider initialPalette={palettes.databeasy} initialMode="dark">
-        <Button brand testID="button">
+        <Button brand testID="button" onClick={() => {}}>
           Save
         </Button>
       </ThemeProvider>,
@@ -186,4 +188,55 @@ describe("palette shape and gradient", () => {
     expect(outlined.experimental_backgroundImage).toBeUndefined();
     expect(outlined.backgroundImage).toBeUndefined();
   });
+});
+
+describe("brand button feedback", () => {
+  const brandButton = async (mode: "light" | "dark" = "light") =>
+    render(
+      <ThemeProvider initialPalette={palettes.databeasy} initialMode={mode}>
+        <Button brand testID="button" onClick={() => {}}>
+          Save
+        </Button>
+      </ThemeProvider>,
+    );
+
+  it("has no overlay at rest", async () => {
+    const { queryByTestId } = await brandButton();
+    expect(queryByTestId("button-state-layer")).toBeNull();
+  });
+
+  // The overlay does not depend on the platform; Android's ripple needs a
+  // native view that jest does not have, so the press runs as iOS only.
+  const itPressed = Platform.OS === "ios" ? it : it.skip;
+  itPressed(
+    "draws the on-colour as an overlay while pressed, over the gradient",
+    async () => {
+      const { getByTestId, queryByTestId } = await brandButton("dark");
+      const button = getByTestId("button");
+      // Pressability measures the host before it reports a press; jest's host
+      // has no `measure`.
+      const spy = jest
+        .spyOn(Pressability.prototype as never, "_measureResponderRegion")
+        .mockImplementation(() => {});
+      await fireEvent(button, "responderGrant", {
+        currentTarget: {},
+        nativeEvent: { touches: [], timestamp: 0 },
+        persist: () => {},
+        touchHistory: { touchBank: [], numberActiveTouches: 0 },
+      });
+      spy.mockRestore();
+      const overlay = flat(getByTestId("button-state-layer"));
+      expect(parseToRgb(overlay.backgroundColor as string)).toMatchObject({
+        red: 10,
+        green: 37,
+        blue: 64,
+        alpha: expect.closeTo(0.12, 2),
+      });
+      expect(overlay.position).toBe("absolute");
+      const style = flat(button);
+      expect(style).toMatchObject(gradientStyle("#5893D4", "#61B340"));
+      expect(style.backgroundColor).toBe("#5893D4");
+      expect(queryByTestId("button-state-layer")).not.toBeNull();
+    },
+  );
 });

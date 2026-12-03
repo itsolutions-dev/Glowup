@@ -2,7 +2,7 @@
   "libraryName": "@its/glowup-ui",
   "libraryVersion": "0.15.0",
   "generatedFrom": "packages/ui/src/index.ts",
-  "componentCount": 128,
+  "componentCount": 130,
   "components": {
     "ViewportProvider": {
       "name": "ViewportProvider",
@@ -6055,6 +6055,121 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "Page": {
+      "name": "Page",
+      "source": "packages/ui/src/components/Page.tsx",
+      "propsTypeName": "PageProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "padding",
+          "type": "SpacingValue",
+          "required": false,
+          "default": "\"m\"",
+          "description": "Space around the content, a spacing token or px. Defaults to `\"m\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "scroll",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Scrolls the content: the page is a `ScrollView` and the padding goes inside it.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "PageHeader": {
+      "name": "PageHeader",
+      "source": "packages/ui/src/components/PageHeader.tsx",
+      "propsTypeName": "PageHeaderProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "The page's name, drawn `headlineSmall` in `primary`.",
+          "deprecated": false
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The page's actions, at the end of the title row.",
+          "deprecated": false
+        },
+        {
+          "name": "avatar",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn before the title block, usually an `Avatar`.",
+          "deprecated": false
+        },
+        {
+          "name": "backLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Back\"",
+          "description": "Accessible name of the back arrow. Defaults to `\"Back\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "hero",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the header as a detail page's hero: everything inside an elevation-2 `Paper`.",
+          "deprecated": false
+        },
+        {
+          "name": "onBack",
+          "type": "() => void",
+          "required": false,
+          "description": "Draws a back arrow before the title and calls this when it is pressed.",
+          "deprecated": false
+        },
+        {
+          "name": "overline",
+          "type": "string",
+          "required": false,
+          "description": "A short caption above the title (`labelMedium`), such as the kind of record.",
+          "deprecated": false
+        },
+        {
+          "name": "status",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn beside the title, usually a `StatusBadge`.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "toolbar",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A row below the title, such as filters or tabs.",
           "deprecated": false
         }
       ]

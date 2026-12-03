@@ -1505,6 +1505,7 @@ Virtualized, sortable grid: sortable columns, reorder, density, loading, empty s
 | onEndReached                   | () => void                    |          |     | Infinite scroll                                                                                                          |
 | onEndReachedThreshold          | number                        |          |     |                                                                                                                          |
 | emptyMessage                   | ReactNode                     |          |     | Shown when empty & not loading                                                                                           |
+| emptyState                     | ReactNode                     |          |     | Drawn instead of `emptyMessage` when empty & not loading: an illustration, a call to action                              |
 | style / rowStyle / headerStyle | ViewStyle                     |          |     |                                                                                                                          |
 
 ### Table / TableHead / TableRow / TableHeaderCell / TableCell
@@ -2611,6 +2612,55 @@ columns), `gridLayoutHeight(layout, rowHeight, gap)` (the bottom of the lowest i
 
 Plus every `Box` prop except `height`.
 
+### Page
+
+The root of a screen: it fills its parent (`flex: 1`) on the `background` colour and pads its content. With
+`scroll` it is a `ScrollView` and the padding goes in its `contentContainerStyle`, so the scrollbar stays at the
+edge and a short page still fills the height.
+
+| Prop     | Type                       | Default | Description                                    |
+| -------- | -------------------------- | ------- | ---------------------------------------------- |
+| children | `ReactNode`                |         | The page: usually a `PageHeader`, then content |
+| scroll   | `boolean`                  | `false` | Scrolls the content                            |
+| padding  | `SpacingValue` (token\|px) | `"m"`   | Space around the content                       |
+| testID   | `string`                   |         |                                                |
+
+### PageHeader
+
+The head of a page. A row with an optional back arrow (`IconButton arrow-left`) and `avatar`, then the title
+(`headlineSmall` in `primary`, `testID="page-title"`) under its `overline` (`labelMedium` in `onSurfaceVariant`)
+with `status` beside it, and the `actions` at the end; `toolbar` is a row below, `s` from the title. It is
+padded `l` across and `m` down. `hero` puts all of it in a `Paper` of elevation 2: the head of a record's detail
+page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`, and its actions.
+
+| Prop      | Type         | Default  | Description                                                 |
+| --------- | ------------ | -------- | ----------------------------------------------------------- |
+| title     | `string`     |          | The page's name                                             |
+| overline  | `string`     |          | A short caption above the title, such as the kind of record |
+| status    | `ReactNode`  |          | Beside the title, usually a `StatusBadge`                   |
+| avatar    | `ReactNode`  |          | Before the title block, usually an `Avatar`                 |
+| onBack    | `() => void` |          | Draws the back arrow before the title                       |
+| backLabel | `string`     | `"Back"` | Accessible name of the back arrow                           |
+| actions   | `ReactNode`  |          | At the end of the title row                                 |
+| toolbar   | `ReactNode`  |          | A row below the title: filters, a search, tabs              |
+| hero      | `boolean`    | `false`  | Draws everything inside an elevation-2 `Paper`              |
+| testID    | `string`     |          | On the root: the band, or the `Paper` as hero               |
+
+```tsx
+<Page scroll>
+  <PageHeader
+    hero
+    overline="Customer"
+    title="Mario Rossi"
+    avatar={<Avatar name="Mario Rossi" />}
+    status={<StatusBadge label="Active" type="success" />}
+    onBack={goBack}
+    actions={<Button variant="tonal">Edit</Button>}
+  />
+  …
+</Page>
+```
+
 ### PageTransition
 
 Wraps a page so that moving between screens is a soft arrival rather than a cut: when `transitionKey` changes
@@ -2814,7 +2864,7 @@ insertion index for lists that wrap (one row or column per zone; a grid places b
 ## 9. Component Index
 
 **Foundations**: Typography, Divider, Paper, Card, Card.Title/Content/Cover/Actions, Icon, TouchableRipple
-**Layout**: Box, Center, Stack/HStack/VStack, Spacer, Grid, GridLayout, AspectRatio, AbsoluteCenter, Break, PageTransition, ScrollArea, Visible/useBreakpointValue
+**Layout**: Box, Center, Stack/HStack/VStack, Spacer, Grid, GridLayout, AspectRatio, AbsoluteCenter, Break, Page, PageHeader, PageTransition, ScrollArea, Visible/useBreakpointValue
 **Actions**: Button, ProgressButton, IconButton, Link, Clipboard/useClipboard, Download/useDownload, FAB, SpeedDial, ToggleButton, ToggleButtonGroup, ButtonGroup, SplitButton, Chip, ChipGroup
 **Inputs**: Input, InputArea, PasswordField, Editable, Select, Autocomplete, PinInput, Upload, Form (FormField, useForm, useFormField, useWatch, useFormState), FormControl, HelperText, Checkbox, CheckboxGroup, RadioButton/RadioGroup, Switch, Slider, NumberField, SearchBar, DateTimePicker/DatePicker/TimePicker, Rating
 **Data display**: Avatar, Badge, StatusBadge, Blink, DataGrid, Table, ListItem, ListSection/ListSubheader, Tree, Tooltip, Accordion, Carousel, Stat, CaptionValue, Image, IFrame, CodeBlock/HighlightedCode, QrCode

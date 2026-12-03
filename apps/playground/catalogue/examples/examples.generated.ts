@@ -67,6 +67,8 @@ import Menu from "./Menu";
 import NavBar from "./NavBar";
 import NavigationRail from "./NavigationRail";
 import NumberField from "./NumberField";
+import Page from "./Page";
+import PageHeader from "./PageHeader";
 import PageTransition from "./PageTransition";
 import Pagination from "./Pagination";
 import Paper from "./Paper";
@@ -561,6 +563,20 @@ export const EXAMPLES: Record<
     file: "NumberField.tsx",
     source:
       'import { useState } from "react";\nimport {\n  Button,\n  Divider,\n  HStack,\n  NumberField,\n  Typography,\n  VStack,\n  type NumberFieldProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<NumberFieldProps> = {\n  label: "Quantity",\n  min: 1,\n  max: 10,\n};\n\nconst UNIT_PRICE = 112;\n\nexport default function NumberFieldExample() {\n  const [quantity, setQuantity] = useState(2);\n\n  return (\n    <VStack spacing="m">\n      <Typography variant="titleMedium">Your cart</Typography>\n      <HStack spacing="m" align="center" justify="space-between" wrap>\n        <VStack spacing="xs">\n          <Typography variant="bodyLarge">Trail backpack</Typography>\n          <Typography variant="bodySmall" color="onSurfaceVariant">\n            {`€${UNIT_PRICE}.00 each`}\n          </Typography>\n        </VStack>\n        <NumberField {...props} value={quantity} onChange={setQuantity} />\n      </HStack>\n      <Divider />\n      <HStack justify="space-between">\n        <Typography variant="titleSmall">Total</Typography>\n        <Typography variant="titleSmall">\n          {`€${(quantity * UNIT_PRICE).toFixed(2)}`}\n        </Typography>\n      </HStack>\n      <Button>Checkout</Button>\n    </VStack>\n  );\n}\n',
+  },
+  Page: {
+    id: "Page",
+    Component: Page,
+    file: "Page.tsx",
+    source:
+      'import {\n  Box,\n  Button,\n  ListItem,\n  Page,\n  PageHeader,\n  VStack,\n  type PageProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<PageProps> = {\n  scroll: true,\n  padding: "m",\n};\n\nconst CUSTOMERS = [\n  ["Mara Quinn", "Turin"],\n  ["Theo Alvarez", "Milan"],\n  ["Priya Nair", "Bologna"],\n  ["Jonas Weber", "Verona"],\n  ["Lena Fischer", "Genoa"],\n  ["Omar Haddad", "Florence"],\n  ["Sofia Rossi", "Rome"],\n  ["Kenji Mori", "Naples"],\n] as const;\n\nexport default function PageExample() {\n  return (\n    <Box\n      radius="large"\n      borderWidth={1}\n      borderColor="outlineVariant"\n      height={420}\n      width="100%"\n      style={{ maxWidth: 480, alignSelf: "center", overflow: "hidden" }}\n    >\n      <Page {...props}>\n        <PageHeader\n          overline="Contacts"\n          title="Customers"\n          actions={<Button iconName="plus">New</Button>}\n        />\n        <VStack spacing="xs">\n          {CUSTOMERS.map(([name, city]) => (\n            <ListItem\n              key={name}\n              icon="account-outline"\n              primaryText={name}\n              secondaryText={city}\n            />\n          ))}\n        </VStack>\n      </Page>\n    </Box>\n  );\n}\n',
+  },
+  PageHeader: {
+    id: "PageHeader",
+    Component: PageHeader,
+    file: "PageHeader.tsx",
+    source:
+      'import { useState } from "react";\nimport {\n  Avatar,\n  Button,\n  Chip,\n  HStack,\n  PageHeader,\n  StatusBadge,\n  type PageHeaderProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<PageHeaderProps> = {\n  title: "Mario Rossi",\n  overline: "Customer",\n  backLabel: "Back",\n  hero: true,\n};\n\nconst TABS = ["Details", "Practices", "Appointments"];\n\nexport default function PageHeaderExample() {\n  const [tab, setTab] = useState(TABS[0]);\n\n  return (\n    <PageHeader\n      {...props}\n      title={props.title ?? ""}\n      avatar={<Avatar name={props.title} />}\n      status={<StatusBadge label="Active" type="success" />}\n      onBack={() => setTab(TABS[0])}\n      actions={\n        <>\n          <Button variant="outlined" iconName="phone-outline">\n            Call\n          </Button>\n          <Button variant="tonal" iconName="pencil-outline">\n            Edit\n          </Button>\n        </>\n      }\n      toolbar={\n        <HStack spacing="s" wrap>\n          {TABS.map((label) => (\n            <Chip\n              key={label}\n              label={label}\n              variant={label === tab ? "tonal" : "outlined"}\n              selected={label === tab}\n              onClick={() => setTab(label)}\n            />\n          ))}\n        </HStack>\n      }\n    />\n  );\n}\n',
   },
   PageTransition: {
     id: "PageTransition",

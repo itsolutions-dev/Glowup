@@ -1,0 +1,225 @@
+import React, { useEffect } from "react";
+import { StyleSheet, Text } from "react-native";
+import { fireEvent, render, within } from "@testing-library/react-native";
+import { Page, PageHeader, ThemeProvider, useTheme, type Theme } from "..";
+
+let theme: Theme;
+const Probe = () => {
+  const current = useTheme().theme;
+  useEffect(() => {
+    theme = current;
+  }, [current]);
+  return null;
+};
+
+const draw = (ui: React.ReactElement) =>
+  render(
+    <ThemeProvider>
+      <Probe />
+      {ui}
+    </ThemeProvider>,
+  );
+
+const style = (element: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
+
+/** `node` and its ancestors, nearest first. */
+const lineage = (node: any) => {
+  const chain = [];
+  for (let n = node; n; n = n.parent) chain.push(n);
+  return chain;
+};
+
+/**
+ * The nearest view holding both nodes, and the index among its children of the
+ * branch each one is in.
+ */
+const commonParent = (a: any, b: any) => {
+  const ofB = lineage(b);
+  const ofA = lineage(a);
+  const at = ofA.findIndex((n) => ofB.includes(n));
+  const parent = ofA[at];
+  const branch = (chain: any[]) =>
+    parent.children.indexOf(chain[chain.indexOf(parent) - 1]);
+  return { parent, a: branch(ofA), b: branch(ofB) };
+};
+
+describe("PageHeader", () => {
+  it("draws the title as headlineSmall in primary", async () => {
+    const { getByTestId } = await draw(<PageHeader title="Clienti" />);
+    const title = getByTestId("page-title");
+    expect(title).toHaveTextContent("Clienti");
+    expect(style(title)).toMatchObject({
+      fontSize: theme.typography.headlineSmall.fontSize,
+      color: theme.colors.primary,
+    });
+  });
+
+  it("draws the overline as labelMedium in onSurfaceVariant", async () => {
+    const { getByText } = await draw(
+      <PageHeader title="Mario Rossi" overline="Cliente" />,
+    );
+    expect(style(getByText("Cliente"))).toMatchObject({
+      fontSize: theme.typography.labelMedium.fontSize,
+      color: theme.colors.onSurfaceVariant,
+    });
+  });
+
+  it("calls onBack once per press, under the back label", async () => {
+    const onBack = jest.fn();
+    const { getByLabelText } = await draw(
+      <PageHeader title="Pratica" onBack={onBack} backLabel="Indietro" />,
+    );
+    fireEvent.press(getByLabelText("Indietro"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the back button Back by default", async () => {
+    const { getByLabelText } = await draw(
+      <PageHeader title="Pratica" onBack={() => {}} />,
+    );
+    expect(getByLabelText("Back")).toBeTruthy();
+  });
+
+  it("draws no back button without onBack", async () => {
+    const { queryByLabelText, queryByRole } = await draw(
+      <PageHeader title="Pratica" />,
+    );
+    expect(queryByLabelText("Back")).toBeNull();
+    expect(queryByRole("button")).toBeNull();
+  });
+
+  it("puts the back button before the title", async () => {
+    const { getByLabelText, getByTestId } = await draw(
+      <PageHeader title="Pratica" onBack={() => {}} />,
+    );
+    const { parent, a, b } = commonParent(
+      getByLabelText("Back"),
+      getByTestId("page-title"),
+    );
+    expect(style(parent).flexDirection).toBe("row");
+    expect(a).toBeLessThan(b);
+  });
+
+  it("draws the status beside the title and the actions after it", async () => {
+    const { getByTestId, getByText } = await draw(
+      <PageHeader
+        title="Pratica"
+        status={<Text>Aperta</Text>}
+        actions={<Text>Modifica</Text>}
+      />,
+    );
+    const title = getByTestId("page-title");
+    const status = commonParent(title, getByText("Aperta"));
+    expect(style(status.parent).flexDirection).toBe("row");
+    expect(status.a).toBeLessThan(status.b);
+    const actions = commonParent(title, getByText("Modifica"));
+    expect(style(actions.parent).flexDirection).toBe("row");
+    expect(actions.a).toBeLessThan(actions.b);
+  });
+
+  it("draws the toolbar on a row below the title", async () => {
+    const { getByTestId, getByText } = await draw(
+      <PageHeader title="Clienti" toolbar={<Text>Filtri</Text>} />,
+    );
+    const { parent, a, b } = commonParent(
+      getByTestId("page-title"),
+      getByText("Filtri"),
+    );
+    expect(style(parent)).toMatchObject({
+      flexDirection: "column",
+      gap: theme.spacing.s,
+    });
+    expect(a).toBeLessThan(b);
+  });
+
+  it("pads l across and m down", async () => {
+    const { getByTestId } = await draw(
+      <PageHeader title="Clienti" testID="header" />,
+    );
+    expect(style(getByTestId("header"))).toMatchObject({
+      paddingHorizontal: theme.spacing.l,
+      paddingVertical: theme.spacing.m,
+    });
+  });
+
+  it("is a plain band unless hero", async () => {
+    const { getByTestId } = await draw(
+      <PageHeader title="Clienti" testID="header" />,
+    );
+    expect(style(getByTestId("header")).backgroundColor).toBeUndefined();
+  });
+
+  it("as hero, draws everything in an elevation-2 Paper with the avatar first", async () => {
+    const { getByTestId } = await draw(
+      <PageHeader
+        hero
+        testID="header"
+        title="Mario Rossi"
+        avatar={<Text testID="avatar">MR</Text>}
+      />,
+    );
+    const header = getByTestId("header");
+    expect(style(header)).toMatchObject({
+      backgroundColor: theme.colors.surfaceContainer,
+      paddingHorizontal: theme.spacing.l,
+      paddingVertical: theme.spacing.m,
+    });
+    const avatar = within(header).getByTestId("avatar");
+    const { parent, a, b } = commonParent(
+      avatar,
+      within(header).getByTestId("page-title"),
+    );
+    expect(style(parent).flexDirection).toBe("row");
+    expect(a).toBeLessThan(b);
+  });
+});
+
+describe("Page", () => {
+  it("fills its parent on the background, padded m by default", async () => {
+    const { getByTestId } = await draw(
+      <Page testID="page">
+        <Text>Contenuto</Text>
+      </Page>,
+    );
+    expect(style(getByTestId("page"))).toMatchObject({
+      flex: 1,
+      backgroundColor: theme.colors.background,
+      padding: theme.spacing.m,
+    });
+  });
+
+  it("takes the padding as a spacing token or a number", async () => {
+    const { getByTestId } = await draw(
+      <>
+        <Page testID="token" padding="l">
+          <Text>A</Text>
+        </Page>
+        <Page testID="number" padding={0}>
+          <Text>B</Text>
+        </Page>
+      </>,
+    );
+    expect(style(getByTestId("token")).padding).toBe(theme.spacing.l);
+    expect(style(getByTestId("number")).padding).toBe(0);
+  });
+
+  it("scrolls with the padding inside the content", async () => {
+    const { getByTestId, getByText } = await draw(
+      <Page testID="page" scroll>
+        <Text>Contenuto</Text>
+      </Page>,
+    );
+    const page = getByTestId("page");
+    expect(page.type).toBe("RCTScrollView");
+    expect(style(page)).toMatchObject({
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    });
+    expect(style(page).padding).toBeUndefined();
+    expect(StyleSheet.flatten(page.props.contentContainerStyle).padding).toBe(
+      theme.spacing.m,
+    );
+    expect(getByText("Contenuto")).toBeTruthy();
+  });
+});

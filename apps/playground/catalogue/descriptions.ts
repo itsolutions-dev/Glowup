@@ -187,6 +187,9 @@ export const DESCRIPTIONS: Record<string, string> = {
     "A scrollable area with themed scrollbars on web and native, a draggable thumb and automatic hiding.",
   PageTransition:
     "Fades and lifts a page in when its key changes, on the motion tokens, and not at all under reduced motion.",
+  Page: "The root of a screen: it fills it on the background colour and pads the content, scrolling it if asked.",
+  PageHeader:
+    "The head of a page: back arrow, title with overline and status, actions and a toolbar, or a detail page's hero.",
 };
 
 /** The sentence for a component, or a plain fallback for one not listed yet. */

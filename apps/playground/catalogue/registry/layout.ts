@@ -6,6 +6,8 @@ import {
   Center,
   Grid,
   GridLayout,
+  Page,
+  PageHeader,
   PageTransition,
   ScrollArea,
   Spacer,
@@ -431,6 +433,29 @@ export const layout: Record<string, ComponentMetadata> = {
         default: "/customers",
         label: "Transition key",
       },
+    },
+  },
+  Page: {
+    name: "Page",
+    Component: Page,
+    props: {
+      scroll: { type: "boolean", default: false, label: "Scroll" },
+      padding: {
+        type: "select",
+        default: "m",
+        label: "Padding",
+        options: SPACING_OPTIONS,
+      },
+    },
+  },
+  PageHeader: {
+    name: "PageHeader",
+    Component: PageHeader,
+    props: {
+      title: { type: "text", default: "Mario Rossi", label: "Title" },
+      overline: { type: "text", default: "Customer", label: "Overline" },
+      backLabel: { type: "text", default: "Back", label: "Back label" },
+      hero: { type: "boolean", default: true, label: "Hero" },
     },
   },
 };

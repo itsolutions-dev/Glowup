@@ -191,6 +191,8 @@ const CATALOGUE = [
   "Spacer",
   "Visible",
   "ScrollArea",
+  "Page",
+  "PageHeader",
   "PageTransition",
 ];
 

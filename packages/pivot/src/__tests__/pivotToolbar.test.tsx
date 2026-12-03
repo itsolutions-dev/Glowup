@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react-native";
 import { ThemeProvider } from "@its/glowup-ui";
@@ -109,7 +110,10 @@ describe("PivotGrid toolbar", () => {
     await fireEvent.press(screen.getByLabelText("Fullscreen"));
     expect(await screen.findAllByTestId("pivot-grid")).toHaveLength(2);
     await fireEvent.press(screen.getByLabelText("Exit Fullscreen"));
-    expect(screen.getAllByTestId("pivot-grid")).toHaveLength(1);
+    // The dialog leaves with its exit animation.
+    await waitFor(() =>
+      expect(screen.getAllByTestId("pivot-grid")).toHaveLength(1),
+    );
     expect(screen.queryByLabelText("Exit Fullscreen")).toBeNull();
   });
 

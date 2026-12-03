@@ -501,7 +501,7 @@ export const feedback: Record<string, ComponentMetadata> = {
         default: 0,
         label: "Collapsed Height",
       },
-      duration: { type: "number", default: 200, label: "Duration (ms)" },
+      duration: { type: "number", default: undefined, label: "Duration (ms)" },
       animateOpacity: { type: "boolean", default: true, label: "Fade" },
       keepMounted: { type: "boolean", default: false, label: "Keep Mounted" },
     },

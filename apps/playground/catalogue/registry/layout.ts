@@ -430,7 +430,7 @@ export const layout: Record<string, ComponentMetadata> = {
     props: {
       transitionKey: {
         type: "text",
-        default: "/customers",
+        default: "",
         label: "Transition key",
       },
     },
@@ -452,10 +452,10 @@ export const layout: Record<string, ComponentMetadata> = {
     name: "PageHeader",
     Component: PageHeader,
     props: {
-      title: { type: "text", default: "Mario Rossi", label: "Title" },
-      overline: { type: "text", default: "Customer", label: "Overline" },
+      title: { type: "text", default: "", label: "Title" },
+      overline: { type: "text", default: "", label: "Overline" },
       backLabel: { type: "text", default: "Back", label: "Back label" },
-      hero: { type: "boolean", default: true, label: "Hero" },
+      hero: { type: "boolean", default: false, label: "Hero" },
     },
   },
 };

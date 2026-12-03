@@ -179,6 +179,12 @@ export interface Theme {
   spacing: ThemeSpacingTokens;
   shape: ThemeShapeTokens;
   motion: ThemeMotionTokens;
+  /**
+   * The brand gradient, from one colour to the other, or `null` when the
+   * palette declares none. Not a `theme.json` token: it belongs to the palette
+   * (`ThemePalette.gradient`). Draw it with `gradientStyle(...theme.gradient)`.
+   */
+  gradient: [string, string] | null;
   /** The chart palette of the current scheme. */
   charts: ThemeChartTokens;
   isDark: boolean;
@@ -239,6 +245,7 @@ const ThemeContext = createContext<ThemeContextType>({
     spacing: themeConfig.spacing,
     shape: themeConfig.shape,
     motion: themeConfig.motion as ThemeMotionTokens,
+    gradient: null,
     charts: themeConfig.charts.light,
     isDark: false,
   },
@@ -371,8 +378,11 @@ export const ThemeProvider = ({
       colors: mode === "dark" ? palette.dark : palette.light,
       typography: mergeTypography(palette.typography),
       spacing: themeConfig.spacing,
-      shape: themeConfig.shape,
+      shape: palette.shape
+        ? { ...themeConfig.shape, ...palette.shape }
+        : themeConfig.shape,
       motion: themeConfig.motion as ThemeMotionTokens,
+      gradient: palette.gradient ?? null,
       charts:
         mode === "dark" ? themeConfig.charts.dark : themeConfig.charts.light,
       isDark: mode === "dark",

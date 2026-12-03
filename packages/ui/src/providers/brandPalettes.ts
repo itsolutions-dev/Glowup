@@ -2,6 +2,7 @@ import themeConfig from "./theme.json";
 import type {
   Theme,
   ThemeColorTokens,
+  ThemeShapeTokens,
   ThemeStatusTokens,
   TypographyVariant,
 } from "./ThemeProvider";
@@ -23,6 +24,8 @@ interface BrandPalette {
   dark: BrandScheme;
   typography: Theme["typography"];
   iconSet: "material" | "eva";
+  shape?: Partial<ThemeShapeTokens>;
+  gradient?: [string, string];
 }
 
 type Weight = "400" | "500" | "600" | "700";
@@ -138,6 +141,9 @@ export const BRAND_PALETTES: readonly BrandPalette[] = [
     seed: "#1D5B9D",
     typography: CRM_TYPE,
     iconSet: "material",
+    // Cards (Paper uses `large`) at 18; fields and buttons keep `medium`, 12.
+    shape: { large: 18 },
+    gradient: ["#1D5A9D", "#61B340"],
     light: {
       primary: "#1D5B9D",
       onPrimary: "#FFFFFF",

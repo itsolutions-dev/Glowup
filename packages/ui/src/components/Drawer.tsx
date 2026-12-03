@@ -20,6 +20,7 @@ import { activeGlyph } from "./internal/activeGlyph";
 import { a11yState } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
+import { gradientStyle } from "../providers/gradient";
 
 // M3 navigation drawer: up to 360dp wide, 56dp items with a full-width pill
 // indicator inset 12dp from the container edges.
@@ -35,6 +36,7 @@ const LEVEL_INDENT = 16;
 // Internal: how deep an item sits, and whether the drawer shows icons only.
 const LevelContext = createContext(0);
 const CollapsedContext = createContext(false);
+const SelectedStyleContext = createContext<"tonal" | "brand">("tonal");
 
 export interface DrawerItemProps {
   label: string;
@@ -84,14 +86,19 @@ export const DrawerItem = ({
   const { theme } = useTheme();
   const level = useContext(LevelContext);
   const collapsed = useContext(CollapsedContext);
+  const selectedStyle = useContext(SelectedStyleContext);
   const [expanded, setExpanded] = useState(defaultExpanded);
   // Collapsed, the children are hidden: a group is a plain item then, with no
   // open state to flip or announce.
   const isGroup = !collapsed && React.Children.toArray(children).length > 0;
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const content = selected
-    ? theme.colors.onSecondaryContainer
-    : theme.colors.onSurfaceVariant;
+  // The brand fill needs the palette's gradient: without one the item stays tonal.
+  const brand = selected && selectedStyle === "brand" && theme.gradient != null;
+  const content = brand
+    ? theme.colors.onPrimary
+    : selected
+      ? theme.colors.onSecondaryContainer
+      : theme.colors.onSurfaceVariant;
   const glyph = icon && activeGlyph(icon, selected);
 
   const navigate = useNavigateHandler();
@@ -122,7 +129,10 @@ export const DrawerItem = ({
         !collapsed &&
           level > 0 && { paddingStart: theme.spacing.m + level * LEVEL_INDENT },
         collapsed && styles.itemCollapsed,
-        selected && { backgroundColor: theme.colors.secondaryContainer },
+        selected &&
+          (brand
+            ? gradientStyle(...theme.gradient!)
+            : { backgroundColor: theme.colors.secondaryContainer }),
         !selected &&
           (hovered || pressed) && {
             backgroundColor: theme.colors.surfaceContainerHigh,
@@ -292,6 +302,12 @@ export interface DrawerProps {
    */
   collapsed?: boolean;
   /**
+   * How the selected item is drawn: `"tonal"` is the secondary container,
+   * `"brand"` the palette's gradient with `onPrimary` content. A palette
+   * without a `gradient` stays tonal. Defaults to `"tonal"`.
+   */
+  selectedStyle?: "tonal" | "brand";
+  /**
    * Headline at the top of the drawer. With a close button, a back button or
    * `actions` it is the title of a header row instead, in a larger type.
    */
@@ -339,6 +355,7 @@ const Drawer = ({
   elevation: elevationProp,
   header,
   collapsed = false,
+  selectedStyle = "tonal",
   title,
   children,
   footer,
@@ -429,7 +446,9 @@ const Drawer = ({
 
   const withContext = (node: React.ReactNode) => (
     <CollapsedContext.Provider value={collapsed}>
-      {node}
+      <SelectedStyleContext.Provider value={selectedStyle}>
+        {node}
+      </SelectedStyleContext.Provider>
     </CollapsedContext.Provider>
   );
 

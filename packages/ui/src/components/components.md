@@ -98,6 +98,11 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
   Android, load them **before the first render** (`useFonts`, rendering nothing until it is
   done): Android measures a label once, with the stand-in font if the real one has not
   arrived, and keeps that width, so medium-weight labels come out cut ("Sav", "Dai…").
+- A palette may also set `shape` (a `Partial` of the corner radii, merged per token over `theme.json`:
+  `databeasy` has `{ large: 18 }`, the radius of `Paper` and cards, and keeps `medium` 12 for fields and
+  buttons) and `gradient` (`[from, to]`, exposed as `theme.gradient`, `null` when absent). The gradient is
+  a palette property, not a `theme.json` token: draw it with `gradientStyle(...theme.gradient)`, or let
+  `Button brand` and `Drawer selectedStyle="brand"` do it.
 - `createPalette(seed, { id?, name?, chroma? })` — the same derivation for a brand colour.
   Error stays the fixed Material red whatever the seed.
 - `<ThemeProvider initialPalette={palettes.teal}>` picks one on mount;
@@ -272,6 +277,7 @@ whole section.)
 | onClick            | () => void                                    |                      |     |                                                                                   |
 | variant            | `"filled" \| "tonal" \| "outlined" \| "text"` | `filled`             |     |                                                                                   |
 | color              | `ButtonColor`                                 | `primary`            |     | Colour role, see below                                                            |
+| brand              | boolean                                       | `false`              |     | `filled` only: the palette's gradient, `onPrimary` text; one per screen           |
 | iconName           | icon                                          |                      |     | Leading/trailing icon                                                             |
 | iconPosition       | `"start" \| "end"`                            | `start`              |     | Icon side relative to the label                                                   |
 | iconStyle          | object                                        |                      |     |                                                                                   |
@@ -287,6 +293,10 @@ whole section.)
 | accessibilityHint  | string                                        |                      |     |                                                                                   |
 | testID             | string                                        |                      |     |                                                                                   |
 | style              | object                                        |                      |     |                                                                                   |
+
+`brand` is the call to action of a screen: use it on one button per screen. It fills a `filled` button
+with the palette's `gradient` and sets the text to `onPrimary`; without a `gradient`, or in another
+variant, the button is drawn as usual.
 
 `color` takes a colour role (`ColorRole`, also the `color` of `IconButton`, `Chip` and `Badge`):
 `primary`, `secondary`, `tertiary`, `error` (the destructive treatment), `success`, `warning`,
@@ -2320,23 +2330,24 @@ is a permanent panel beside the content; `"swipeable"` slides over it on a scrim
 its edge, the scrim, Android back and Escape close it. A right-hand side sheet is
 `<Drawer variant="swipeable" position="right">`. Presentational and navigator-agnostic.
 
-| Prop            | Type                                     | Default                   | Req | Description                                                                                                                                                                                        |
-| --------------- | ---------------------------------------- | ------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| variant         | `"static" \| "swipeable"`                | `static`                  |     | A permanent panel in the layout, or one that slides over the content on a scrim                                                                                                                    |
-| position        | `"left" \| "right" \| "top" \| "bottom"` | `left`                    |     | The window edge. `left` and `right` are columns of `width`; `top` and `bottom` span the full width, as tall as their content up to `height`. Physical edges, not mirrored in right-to-left layouts |
-| visible         | boolean                                  | `false`                   |     | Swipeable only: whether the drawer is open                                                                                                                                                         |
-| onClose         | () => void                               |                           |     | The close button; for a swipeable drawer also the scrim, a closing drag, Android back and Escape (web)                                                                                             |
-| elevation       | number 0–5                               | `0` static, `1` swipeable |     | The tone of the surface and, on iOS and Android, its shadow                                                                                                                                        |
-| title           | string                                   |                           |     | Headline; with a close button, a back button or `actions` it is the title of a header row                                                                                                          |
-| children        | ReactNode                                | —                         | ✓   | `DrawerSection`s and/or `DrawerItem`s, or any content (a form, filters, details)                                                                                                                   |
-| header / footer | ReactNode                                |                           |     | Pinned above / below the scrolling items                                                                                                                                                           |
-| actions         | ReactNode                                |                           |     | A row of buttons at the bottom, below a divider                                                                                                                                                    |
-| showCloseButton | boolean                                  | `false`                   |     | Adds a close button to the header row, which calls `onClose`                                                                                                                                       |
-| onBack          | () => void                               |                           |     | A back button before the title, for a drawer with sub-pages                                                                                                                                        |
-| collapsed       | boolean                                  | `false`                   |     | Icons only, 72 wide: labels, badges, titles and sub-items are hidden                                                                                                                               |
-| width           | number                                   | `360`                     |     | Left and right; capped at the window width when swipeable                                                                                                                                          |
-| height          | number                                   | `360`                     |     | Top and bottom: the largest height                                                                                                                                                                 |
-| style / testID  |                                          |                           |     |                                                                                                                                                                                                    |
+| Prop            | Type                                     | Default                   | Req     | Description                                                                                                                                                                                        |
+| --------------- | ---------------------------------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| variant         | `"static" \| "swipeable"`                | `static`                  |         | A permanent panel in the layout, or one that slides over the content on a scrim                                                                                                                    |
+| position        | `"left" \| "right" \| "top" \| "bottom"` | `left`                    |         | The window edge. `left` and `right` are columns of `width`; `top` and `bottom` span the full width, as tall as their content up to `height`. Physical edges, not mirrored in right-to-left layouts |
+| visible         | boolean                                  | `false`                   |         | Swipeable only: whether the drawer is open                                                                                                                                                         |
+| onClose         | () => void                               |                           |         | The close button; for a swipeable drawer also the scrim, a closing drag, Android back and Escape (web)                                                                                             |
+| elevation       | number 0–5                               | `0` static, `1` swipeable |         | The tone of the surface and, on iOS and Android, its shadow                                                                                                                                        |
+| title           | string                                   |                           |         | Headline; with a close button, a back button or `actions` it is the title of a header row                                                                                                          |
+| children        | ReactNode                                | —                         | ✓       | `DrawerSection`s and/or `DrawerItem`s, or any content (a form, filters, details)                                                                                                                   |
+| header / footer | ReactNode                                |                           |         | Pinned above / below the scrolling items                                                                                                                                                           |
+| actions         | ReactNode                                |                           |         | A row of buttons at the bottom, below a divider                                                                                                                                                    |
+| showCloseButton | boolean                                  | `false`                   |         | Adds a close button to the header row, which calls `onClose`                                                                                                                                       |
+| onBack          | () => void                               |                           |         | A back button before the title, for a drawer with sub-pages                                                                                                                                        |
+| collapsed       | boolean                                  | `false`                   |         | Icons only, 72 wide: labels, badges, titles and sub-items are hidden                                                                                                                               |
+| selectedStyle   | `"tonal"                                 | "brand"`                  | `tonal` |                                                                                                                                                                                                    | The selected item: the secondary container, or the palette's `gradient` with `onPrimary` content (tonal when the palette has none) |
+| width           | number                                   | `360`                     |         | Left and right; capped at the window width when swipeable                                                                                                                                          |
+| height          | number                                   | `360`                     |         | Top and bottom: the largest height                                                                                                                                                                 |
+| style / testID  |                                          |                           |         |                                                                                                                                                                                                    |
 
 `DrawerItem`: `label` (required), `icon`, `selected`, trailing `badge`, `onClick`, `href`, `disabled`, and
 `children` (sub-items, which make it a group that the press opens and closes; `defaultExpanded`,

@@ -1,5 +1,9 @@
 import themeConfig from "./theme.json";
-import type { Theme, ThemeColorTokens } from "./ThemeProvider";
+import type {
+  Theme,
+  ThemeColorTokens,
+  ThemeShapeTokens,
+} from "./ThemeProvider";
 import { BRAND_PALETTES } from "./brandPalettes";
 import { hexToLch, tone } from "./tonal";
 
@@ -32,6 +36,18 @@ export interface ThemePalette {
    * Defaults to `"material"`.
    */
   iconSet?: "material" | "eva";
+  /**
+   * Corner radii this palette sets differently, merged per token over
+   * `theme.json`'s `shape`. Leave it out and the palette uses the default
+   * radii.
+   */
+  shape?: Partial<ThemeShapeTokens>;
+  /**
+   * The brand gradient, from one colour to the other: a `Button` with `brand`
+   * and a `Drawer` with `selectedStyle="brand"` draw it. Leave it out and they
+   * fall back to the plain colours.
+   */
+  gradient?: [string, string];
 }
 
 /**

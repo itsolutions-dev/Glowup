@@ -31,6 +31,7 @@ import {
 } from "./Form";
 import { a11yState } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
+import { gradientStyle } from "../providers/gradient";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
 export type ButtonColor = ColorRole;
@@ -55,6 +56,7 @@ export const getButtonColors = (
   theme: Theme,
   variant: ButtonVariant,
   color: ButtonColor,
+  brand = false,
 ): ButtonColors => {
   const { colors } = theme;
   const role = colorRoleTokens(theme, color);
@@ -70,6 +72,15 @@ export const getButtonColors = (
       : [role.main, role.onMain, role.container, role.onContainer];
 
   const surface = theme.colors.surface;
+  // The brand button is the palette's gradient, whose start colour is the fill
+  // wherever no gradient can be drawn.
+  if (brand && variant === "filled" && theme.gradient) {
+    return {
+      bg: theme.gradient[0],
+      on: colors.onPrimary,
+      underlay: theme.gradient[0],
+    };
+  }
   switch (variant) {
     case "tonal":
       return { bg: container, on: onContainer, underlay: container };
@@ -99,6 +110,12 @@ export interface ButtonProps {
    * the seed.
    */
   color?: ButtonColor;
+  /**
+   * Fills a `"filled"` button with the palette's gradient, `onPrimary` text:
+   * the one call to action of a screen, so use it once per screen. Without a
+   * `gradient` in the palette, or in another variant, it has no effect.
+   */
+  brand?: boolean;
   style?: object;
   iconStyle?: object;
   disabled?: boolean;
@@ -155,6 +172,7 @@ const Button = ({
   size,
   variant = "filled",
   color = "primary",
+  brand = false,
   disabled = false,
   style = {},
   iconStyle = {},
@@ -193,9 +211,13 @@ const Button = ({
     border,
     underlay: stateBase,
   } = useMemo(
-    () => getButtonColors(theme, variant, color),
-    [theme, variant, color],
+    () => getButtonColors(theme, variant, color, brand),
+    [theme, variant, color, brand],
   );
+  const gradient =
+    brand && variant === "filled" && theme.gradient
+      ? gradientStyle(...theme.gradient)
+      : undefined;
   const stateLayer = useStateLayer(stateBase, on);
 
   const isInteractive = !isDisabled && !isLoading && !busy;
@@ -259,6 +281,7 @@ const Button = ({
           styles.buttonContainer,
           {
             backgroundColor: currentBg,
+            ...gradient,
             borderWidth: inset,
             borderColor: border || "transparent",
             paddingVertical: (dense ? 10 : theme.spacing.m) - inset,

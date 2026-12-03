@@ -6,6 +6,7 @@ import {
   Drawer,
   DrawerItem,
   ThemeProvider,
+  gradientStyle as exportedGradientStyle,
   palettes,
   useTheme,
   type Theme,
@@ -32,6 +33,10 @@ const flat = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
 describe("palette shape and gradient", () => {
+  it("exports gradientStyle from the package index", () => {
+    expect(exportedGradientStyle).toBe(gradientStyle);
+  });
+
   it("databeasy palette rounds cards to 18 and keeps fields at 12", async () => {
     const { theme } = await harness(palettes.databeasy);
     expect(theme.shape.large).toBe(18);

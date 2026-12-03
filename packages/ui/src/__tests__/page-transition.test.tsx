@@ -77,11 +77,28 @@ describe("PageTransition", () => {
   it("carries no opacity or transform at rest, only while it animates", async () => {
     const style = (view: { getByTestId: (id: string) => any }) =>
       StyleSheet.flatten(view.getByTestId("page").props.style);
+    // The animation is held: its completion callback is captured and only
+    // called when the test says so, so no wall-clock time can finish it early.
+    let finish: ((result: { finished: boolean }) => void) | undefined;
+    jest.spyOn(Animated, "timing").mockImplementation(
+      () =>
+        ({
+          start: (callback?: (result: { finished: boolean }) => void) => {
+            finish = callback;
+          },
+          stop: () => {},
+          reset: () => {},
+        }) as unknown as Animated.CompositeAnimation,
+    );
     const view = await render(page("/a"));
     expect(style(view)).toEqual({ flex: 1 });
     await view.rerender(page("/b"));
+    expect(finish).toBeDefined();
     expect(style(view).transform).toBeDefined();
     expect(style(view).opacity).toBeDefined();
+    await act(async () => {
+      finish?.({ finished: true });
+    });
     await waitFor(() => expect(style(view)).toEqual({ flex: 1 }));
   });
 

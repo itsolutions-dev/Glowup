@@ -191,6 +191,7 @@ const CATALOGUE = [
   "Spacer",
   "Visible",
   "ScrollArea",
+  "PageTransition",
 ];
 
 // Catalogued, but not a component the extractor can document: `Toast` is the

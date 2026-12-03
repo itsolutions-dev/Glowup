@@ -185,6 +185,8 @@ export const DESCRIPTIONS: Record<string, string> = {
     "Shows or hides part of a screen by a condition or the window's size class, with a fallback.",
   ScrollArea:
     "A scrollable area with themed scrollbars on web and native, a draggable thumb and automatic hiding.",
+  PageTransition:
+    "Fades and lifts a page in when its key changes, on the motion tokens, and not at all under reduced motion.",
 };
 
 /** The sentence for a component, or a plain fallback for one not listed yet. */

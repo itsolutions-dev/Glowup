@@ -395,6 +395,7 @@ export const LEFT_OUT: Record<string, string> = {
   Grid: "The responsive grid; GridLayout does this job in the editor.",
   GridLayout: "Every grid in the editor is a GridLayout already.",
   AspectRatio: "Keeps a ratio, and a grid item has both sides fixed.",
+  PageTransition: "Wraps a whole page as the app navigates: not a part of one.",
   Visible: "Shows content by window size; a layout stacks on phones by itself.",
   WeekStrip: "Days and a selected date held in code; later.",
   PrevNext: "Its label and its steps are held in code; later.",

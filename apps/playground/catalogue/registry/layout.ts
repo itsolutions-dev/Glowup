@@ -6,6 +6,7 @@ import {
   Center,
   Grid,
   GridLayout,
+  PageTransition,
   ScrollArea,
   Spacer,
   Stack,
@@ -419,6 +420,17 @@ export const layout: Record<string, ComponentMetadata> = {
       height: { type: "number", default: undefined, label: "Height" },
       maxHeight: { type: "number", default: undefined, label: "Max height" },
       width: { type: "number", default: undefined, label: "Width" },
+    },
+  },
+  PageTransition: {
+    name: "PageTransition",
+    Component: PageTransition,
+    props: {
+      transitionKey: {
+        type: "text",
+        default: "/customers",
+        label: "Transition key",
+      },
     },
   },
 };

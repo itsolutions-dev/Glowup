@@ -53,6 +53,7 @@ import { variants as ListSubheader } from "./ListSubheader";
 import { variants as NavBar } from "./NavBar";
 import { variants as NavigationRail } from "./NavigationRail";
 import { variants as NumberField } from "./NumberField";
+import { variants as PageTransition } from "./PageTransition";
 import { variants as Pagination } from "./Pagination";
 import { variants as Paper } from "./Paper";
 import { variants as PasswordField } from "./PasswordField";
@@ -145,6 +146,7 @@ export const GENERATED_VARIANTS: Record<string, Variant[]> = {
   NavBar,
   NavigationRail,
   NumberField,
+  PageTransition,
   Pagination,
   Paper,
   PasswordField,

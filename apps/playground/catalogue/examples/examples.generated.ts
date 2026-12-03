@@ -67,6 +67,7 @@ import Menu from "./Menu";
 import NavBar from "./NavBar";
 import NavigationRail from "./NavigationRail";
 import NumberField from "./NumberField";
+import PageTransition from "./PageTransition";
 import Pagination from "./Pagination";
 import Paper from "./Paper";
 import PasswordField from "./PasswordField";
@@ -560,6 +561,13 @@ export const EXAMPLES: Record<
     file: "NumberField.tsx",
     source:
       'import { useState } from "react";\nimport {\n  Button,\n  Divider,\n  HStack,\n  NumberField,\n  Typography,\n  VStack,\n  type NumberFieldProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<NumberFieldProps> = {\n  label: "Quantity",\n  min: 1,\n  max: 10,\n};\n\nconst UNIT_PRICE = 112;\n\nexport default function NumberFieldExample() {\n  const [quantity, setQuantity] = useState(2);\n\n  return (\n    <VStack spacing="m">\n      <Typography variant="titleMedium">Your cart</Typography>\n      <HStack spacing="m" align="center" justify="space-between" wrap>\n        <VStack spacing="xs">\n          <Typography variant="bodyLarge">Trail backpack</Typography>\n          <Typography variant="bodySmall" color="onSurfaceVariant">\n            {`€${UNIT_PRICE}.00 each`}\n          </Typography>\n        </VStack>\n        <NumberField {...props} value={quantity} onChange={setQuantity} />\n      </HStack>\n      <Divider />\n      <HStack justify="space-between">\n        <Typography variant="titleSmall">Total</Typography>\n        <Typography variant="titleSmall">\n          {`€${(quantity * UNIT_PRICE).toFixed(2)}`}\n        </Typography>\n      </HStack>\n      <Button>Checkout</Button>\n    </VStack>\n  );\n}\n',
+  },
+  PageTransition: {
+    id: "PageTransition",
+    Component: PageTransition,
+    file: "PageTransition.tsx",
+    source:
+      'import { useState } from "react";\nimport {\n  Button,\n  Card,\n  HStack,\n  PageTransition,\n  Stat,\n  Typography,\n  VStack,\n  type PageTransitionProps,\n} from "@its/glowup-ui";\n\nconst props: Partial<PageTransitionProps> = {\n  transitionKey: "/customers",\n};\n\nconst PAGES = [\n  { id: "customers", title: "Customers", label: "Active", value: "1,284" },\n  { id: "practices", title: "Practices", label: "Open", value: "312" },\n  { id: "campaigns", title: "Campaigns", label: "Running", value: "7" },\n];\n\nexport default function PageTransitionExample() {\n  const [pageId, setPageId] = useState(PAGES[0].id);\n  const page = PAGES.find((p) => p.id === pageId) ?? PAGES[0];\n\n  return (\n    <VStack spacing="m">\n      <HStack spacing="s" wrap>\n        {PAGES.map((p) => (\n          <Button\n            key={p.id}\n            variant={p.id === pageId ? "filled" : "outlined"}\n            onClick={() => setPageId(p.id)}\n          >\n            {p.title}\n          </Button>\n        ))}\n      </HStack>\n      <Card variant="outlined">\n        <PageTransition transitionKey={`${props.transitionKey}/${page.id}`}>\n          <VStack spacing="s">\n            <Typography variant="titleMedium">{page.title}</Typography>\n            <Stat label={page.label} value={page.value} />\n          </VStack>\n        </PageTransition>\n      </Card>\n    </VStack>\n  );\n}\n',
   },
   Pagination: {
     id: "Pagination",

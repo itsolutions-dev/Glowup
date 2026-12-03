@@ -148,6 +148,7 @@ export const CATEGORIES: Category[] = [
       "Spacer",
       "Visible",
       "ScrollArea",
+      "PageTransition",
     ],
   },
 ];

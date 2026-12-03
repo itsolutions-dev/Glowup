@@ -2,7 +2,7 @@
   "libraryName": "@its/glowup-ui",
   "libraryVersion": "0.15.0",
   "generatedFrom": "packages/ui/src/index.ts",
-  "componentCount": 127,
+  "componentCount": 128,
   "components": {
     "ViewportProvider": {
       "name": "ViewportProvider",
@@ -2406,8 +2406,7 @@
           "name": "duration",
           "type": "number",
           "required": false,
-          "default": "200",
-          "description": "Transition length in ms. Defaults to 200.",
+          "description": "Transition length in ms. Defaults to the theme's `short4` motion token.",
           "deprecated": false
         },
         {
@@ -3259,6 +3258,7 @@
           "type": "\"none\" | \"slide\" | \"fade\"",
           "required": false,
           "default": "\"fade\"",
+          "description": "How the dialog comes and goes, on the theme's motion tokens: `\"fade\"`\nfades in and grows from 95%, `\"slide\"` slides up from the bottom edge,\n`\"none\"` is instant. A `fullScreen` dialog always slides unless `\"none\"`.\nDefaults to `\"fade\"`.",
           "values": [
             "none",
             "slide",
@@ -6011,6 +6011,33 @@
         }
       ]
     },
+    "PageTransition": {
+      "name": "PageTransition",
+      "source": "packages/ui/src/components/PageTransition.tsx",
+      "propsTypeName": "PageTransitionProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "transitionKey",
+          "type": "string",
+          "required": true,
+          "description": "Identifies the page shown: when it changes, the content fades and rises in. Usually the pathname.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
     "PrevNext": {
       "name": "PrevNext",
       "source": "packages/ui/src/components/PrevNext.tsx",
@@ -6655,6 +6682,18 @@
           "required": false,
           "default": "{ vertical: \"bottom\", horizontal: \"left\" }",
           "description": "Where the popover sits against its anchor: `vertical` is `\"bottom\"`\n(below it), `\"top\"` (above it) or `\"center\"` (centred on it);\n`horizontal` lines up the `\"left\"` edges, the `\"right\"` edges or the\n`\"center\"`s. Whatever it asks, the popover flips or slides to stay on\nscreen. Defaults to `{ vertical: \"bottom\", horizontal: \"left\" }`.",
+          "deprecated": false
+        },
+        {
+          "name": "animationType",
+          "type": "\"none\" | \"fade\"",
+          "required": false,
+          "default": "\"fade\"",
+          "description": "How it comes and goes, on the theme's motion tokens: `\"fade\"` fades in and\ngrows from 95%, `\"none\"` is instant. Defaults to `\"fade\"`.",
+          "values": [
+            "none",
+            "fade"
+          ],
           "deprecated": false
         },
         {

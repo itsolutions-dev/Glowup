@@ -2587,6 +2587,25 @@ columns), `gridLayoutHeight(layout, rowHeight, gap)` (the bottom of the lowest i
 
 Plus every `Box` prop except `height`.
 
+### PageTransition
+
+Wraps a page so that moving between screens is a soft arrival rather than a cut: when `transitionKey` changes
+the content goes from transparent and 8 px low to opaque and in place, in `medium1` with
+`emphasizedDecelerate`. The first render is not animated, and under reduced motion the change is instant.
+The content is not remounted, the key only starts the animation. It fills its parent (`flex: 1`).
+
+| Prop          | Type        | Default | Description                                                        |
+| ------------- | ----------- | ------- | ------------------------------------------------------------------ |
+| transitionKey | `string`    |         | Identifies the page shown; when it changes the content animates in |
+| children      | `ReactNode` |         | The page                                                           |
+| testID        | `string`    |         |                                                                    |
+
+```tsx
+<PageTransition transitionKey={pathname}>
+  <Outlet />
+</PageTransition>
+```
+
 ### AbsoluteCenter
 
 Centres its child in the parent's box, out of the normal flow: it fills the parent with absolute
@@ -2771,7 +2790,7 @@ insertion index for lists that wrap (one row or column per zone; a grid places b
 ## 9. Component Index
 
 **Foundations**: Typography, Divider, Paper, Card, Card.Title/Content/Cover/Actions, Icon, TouchableRipple
-**Layout**: Box, Center, Stack/HStack/VStack, Spacer, Grid, GridLayout, AspectRatio, AbsoluteCenter, Break, ScrollArea, Visible/useBreakpointValue
+**Layout**: Box, Center, Stack/HStack/VStack, Spacer, Grid, GridLayout, AspectRatio, AbsoluteCenter, Break, PageTransition, ScrollArea, Visible/useBreakpointValue
 **Actions**: Button, ProgressButton, IconButton, Link, Clipboard/useClipboard, Download/useDownload, FAB, SpeedDial, ToggleButton, ToggleButtonGroup, ButtonGroup, SplitButton, Chip, ChipGroup
 **Inputs**: Input, InputArea, PasswordField, Editable, Select, Autocomplete, PinInput, Upload, Form (FormField, useForm, useFormField, useWatch, useFormState), FormControl, HelperText, Checkbox, CheckboxGroup, RadioButton/RadioGroup, Switch, Slider, NumberField, SearchBar, DateTimePicker/DatePicker/TimePicker, Rating
 **Data display**: Avatar, Badge, StatusBadge, Blink, DataGrid, Table, ListItem, ListSection/ListSubheader, Tree, Tooltip, Accordion, Carousel, Stat, CaptionValue, Image, IFrame, CodeBlock/HighlightedCode, QrCode

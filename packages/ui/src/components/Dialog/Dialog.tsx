@@ -343,6 +343,7 @@ function Dialog({
         <KeyboardFrame>
           <Animated.View
             testID={testID}
+            pointerEvents={transition.closing ? "none" : "auto"}
             accessibilityViewIsModal
             {...roleProps}
             style={[
@@ -438,7 +439,11 @@ function Dialog({
       onShow={initialFocus === "actions" ? focusActions : undefined}
     >
       <KeyboardFrame>
-        <Animated.View testID={testID} style={[styles.overlay, rootMotion]}>
+        <Animated.View
+          testID={testID}
+          pointerEvents={transition.closing ? "none" : "auto"}
+          style={[styles.overlay, rootMotion]}
+        >
           {/*
           The scrim is a sibling *behind* the dialog, not its parent: as a
           parent it would need a no-op press handler on the dialog to stop the

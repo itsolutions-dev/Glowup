@@ -132,7 +132,13 @@ const Popover = ({
         animationType="none"
         onRequestClose={onDismiss}
       >
-        <Pressable style={styles.overlay} onPress={onDismiss}>
+        <Pressable
+          style={styles.overlay}
+          onPress={onDismiss}
+          // On its way out it must not take a second press, or one meant for
+          // the page under it.
+          pointerEvents={transition.closing ? "none" : "auto"}
+        >
           <Animated.View
             onLayout={(e) => {
               const { width, height } = e.nativeEvent.layout;

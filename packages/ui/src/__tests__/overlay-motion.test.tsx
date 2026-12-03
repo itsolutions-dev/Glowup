@@ -38,6 +38,17 @@ const settleReduceMotion = async (reduced: boolean) => {
   await unmount();
 };
 
+/** Whether a press on the node would be swallowed by a `pointerEvents="none"` ancestor. */
+const blocked = (node: {
+  props: Record<string, any>;
+  parent?: any;
+}): boolean => {
+  for (let n: any = node; n; n = n.parent) {
+    if (n.props?.pointerEvents === "none") return true;
+  }
+  return false;
+};
+
 const items: MenuItem[] = [{ id: "edit", label: "Edit" }];
 const anchor = <Text>Anchor</Text>;
 
@@ -90,6 +101,32 @@ describe("overlay motion", () => {
       });
       expect(queryByText("x")).toBeNull();
     });
+
+    it.each([false, true])(
+      "takes no presses while it leaves (fullScreen %s)",
+      async (fullScreen) => {
+        jest.useFakeTimers();
+        const ui = (visible: boolean) => (
+          <ThemeProvider>
+            <Dialog
+              visible={visible}
+              fullScreen={fullScreen}
+              onClose={noop}
+              title="T"
+            >
+              x
+            </Dialog>
+          </ThemeProvider>
+        );
+        const { rerender, getByText } = await render(ui(true));
+        await act(async () => {
+          jest.advanceTimersByTime(400);
+        });
+        expect(blocked(getByText("x"))).toBe(false);
+        await rerender(ui(false));
+        expect(blocked(getByText("x"))).toBe(true);
+      },
+    );
 
     it("closed before the enter ends unmounts after the exit", async () => {
       jest.useFakeTimers();
@@ -186,6 +223,29 @@ describe("overlay motion", () => {
         jest.advanceTimersByTime(200);
       });
       expect(queryByText("Edit")).toBeNull();
+    });
+  });
+
+  describe("Menu leaving", () => {
+    it("takes no presses while it leaves", async () => {
+      jest.useFakeTimers();
+      const ui = (visible: boolean) => (
+        <ThemeProvider>
+          <Menu
+            visible={visible}
+            anchor={anchor}
+            items={items}
+            onClose={noop}
+          />
+        </ThemeProvider>
+      );
+      const { rerender, getByText } = await render(ui(true));
+      await act(async () => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(blocked(getByText("Edit"))).toBe(false);
+      await rerender(ui(false));
+      expect(blocked(getByText("Edit"))).toBe(true);
     });
   });
 

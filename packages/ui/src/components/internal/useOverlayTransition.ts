@@ -10,7 +10,8 @@ const SCALE_FROM = 0.95;
  * `medium2` and `emphasizedDecelerate`, out with `short3` and
  * `emphasizedAccelerate`, instant under reduced motion. `mounted` is what the
  * `Modal` should be given as `visible`: it stays true until the exit has
- * finished. `opacity`, `scale` and `translateY` follow the same progress, so the
+ * finished. `closing` is true during that exit: the overlay is on its way out
+ * and must not take presses, focus or clicks meant for the page under it. `opacity`, `scale` and `translateY` follow the same progress, so the
  * overlay picks the ones it wants. Not `animated`, `mounted` is `visible` and
  * the progress jumps.
  */
@@ -68,6 +69,7 @@ export const useOverlayTransition = (visible: boolean, animated = true) => {
 
   return {
     mounted: animated ? mounted : visible,
+    closing: animated && mounted && !visible,
     opacity: progress,
     scale,
     translateY,

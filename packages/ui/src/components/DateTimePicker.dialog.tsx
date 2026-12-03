@@ -1,6 +1,16 @@
 import React, { useMemo } from "react";
-import { View, Pressable, Modal, ScrollView, StyleSheet } from "react-native";
+import {
+  Animated,
+  View,
+  Pressable,
+  Modal,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
 import { Theme, useTheme } from "../providers/ThemeProvider";
+import { useOverlayTransition } from "./internal/useOverlayTransition";
+
+const ignore = () => {};
 
 export interface PickerDialogProps {
   visible: boolean;
@@ -15,7 +25,8 @@ export interface PickerDialogProps {
  * mobile pickers open. Glowup's `Dialog` is a card with its own title bar and
  * action row, and the M3 picker brings its own headline and footer, so this is
  * built on RN's `Modal`. The scrim, the back
- * gesture and the OS back button dismiss it.
+ * gesture and the OS back button dismiss it. It fades and scales in and out
+ * on the motion tokens, instantly under reduced motion.
  */
 const PickerDialog = ({
   visible,
@@ -25,28 +36,35 @@ const PickerDialog = ({
 }: PickerDialogProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const transition = useOverlayTransition(visible);
 
   return (
     <Modal
-      visible={visible}
+      visible={transition.mounted}
       transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      animationType="none"
+      // A leaving dialog has already been closed: it must not report it twice.
+      onRequestClose={transition.closing ? ignore : onClose}
     >
       {/* The scrim and the card are siblings, not a button inside a button:
           on the web that is invalid markup. The wrapper takes no touches of its
           own, so a press beside the card reaches the scrim behind it. */}
-      <View pointerEvents="box-none" style={styles.center}>
+      <Animated.View
+        // On its way out it must not take a press meant for the page under it.
+        pointerEvents={transition.closing ? "none" : "box-none"}
+        style={[styles.center, { opacity: transition.opacity }]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
           onPress={onClose}
           style={styles.scrim}
         />
-        <View
+        <Animated.View
           style={[
             styles.dialog,
             { backgroundColor: theme.colors.surfaceContainer },
+            { transform: [{ scale: transition.scale }] },
           ]}
         >
           <ScrollView
@@ -55,8 +73,8 @@ const PickerDialog = ({
           >
             <View style={styles.body}>{children}</View>
           </ScrollView>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 };

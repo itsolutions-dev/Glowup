@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { render, fireEvent } from "@testing-library/react-native";
+import { render, fireEvent, waitFor } from "@testing-library/react-native";
 import {
   DatePicker,
   DateRange,
@@ -76,7 +76,7 @@ describe("showOkButton on TimePicker", () => {
     await tapDial(screen, NINE); // the minute
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(new Date(2024, 2, 10, 15, 45));
-    expect(screen.queryByLabelText("Hours")).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText("Hours")).toBeNull());
   });
 
   it("default: stays open after the minute and waits for OK", async () => {
@@ -90,7 +90,7 @@ describe("showOkButton on TimePicker", () => {
 
     await fireEvent.press(screen.getByText("OK"));
     expect(spy).toHaveBeenCalledWith(new Date(2024, 2, 10, 15, 45));
-    expect(screen.queryByLabelText("Hours")).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText("Hours")).toBeNull());
   });
 
   it("does nothing on a static picker, which reports every change", async () => {
@@ -128,7 +128,7 @@ describe("showOkButton on DateTimePicker", () => {
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(new Date(2024, 2, 15, 15, 45));
-    expect(screen.queryByLabelText("Hours")).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText("Hours")).toBeNull());
   });
 
   it("default: the clock step still needs OK", async () => {
@@ -189,7 +189,9 @@ describe("showOkButton on DatePicker", () => {
     await fireEvent.press(screen.getByLabelText(dayLabel(today)));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ startDate: today, endDate: today });
-    expect(screen.queryByLabelText("Previous month")).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Previous month")).toBeNull(),
+    );
   });
 
   it("default: a range waits for OK", async () => {

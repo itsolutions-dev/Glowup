@@ -26,6 +26,8 @@ import IconButton from "../IconButton";
 import Title from "../Typography";
 import type { MaterialCommunityIconsGlyphs } from "../types";
 
+const ignore = () => {};
+
 /** Maximum dialog widths: the dialog is 85% of the window, up to this many px. */
 const MAX_WIDTHS = { xs: 360, sm: 480, md: 560, lg: 800 } as const;
 
@@ -287,7 +289,12 @@ function Dialog({
   // `onRequestClose` is Android back and, on the web, Escape: react-native-web's
   // Modal calls it for the topmost modal only. A key listener of our own would
   // call `onClose` twice and close every dialog of a stack at once.
-  const onEscape = disableEscapeKeyDown ? undefined : onClose;
+  // A leaving dialog has already been closed: it must not report it twice.
+  const onEscape = disableEscapeKeyDown
+    ? undefined
+    : transition.closing
+      ? ignore
+      : onClose;
 
   const closable = !!onClose && closeIcon !== false;
   const closeControl = (style?: StyleProp<ViewStyle>) =>

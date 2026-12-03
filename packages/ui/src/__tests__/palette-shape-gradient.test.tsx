@@ -2,7 +2,6 @@ import React from "react";
 import { Platform, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { parseToRgb } from "polished";
-import Pressability from "react-native/Libraries/Pressability/Pressability";
 import {
   Button,
   Drawer,
@@ -16,6 +15,12 @@ import {
 } from "..";
 import themeConfig from "../providers/theme.json";
 import { gradientStyle } from "../providers/gradient";
+
+// React Native's press tracking, which measures its host before it reports a
+// press; jest's host has no `measure`.
+const { default: Pressability } = jest.requireActual(
+  "react-native/Libraries/Pressability/Pressability",
+);
 
 const harness = async (
   palette: ThemePalette,
@@ -213,10 +218,8 @@ describe("brand button feedback", () => {
     async () => {
       const { getByTestId, queryByTestId } = await brandButton("dark");
       const button = getByTestId("button");
-      // Pressability measures the host before it reports a press; jest's host
-      // has no `measure`.
       const spy = jest
-        .spyOn(Pressability.prototype as never, "_measureResponderRegion")
+        .spyOn(Pressability.prototype, "_measureResponderRegion")
         .mockImplementation(() => {});
       await fireEvent(button, "responderGrant", {
         currentTarget: {},

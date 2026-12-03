@@ -47,6 +47,8 @@ export interface PopoverProps {
   animationType?: "none" | "fade";
 }
 
+const ignore = () => {};
+
 const Popover = ({
   anchor,
   children,
@@ -130,7 +132,9 @@ const Popover = ({
         visible={transition.mounted}
         transparent
         animationType="none"
-        onRequestClose={onDismiss}
+        // A leaving popover has already been dismissed: Android back must
+        // not report it twice.
+        onRequestClose={transition.closing ? ignore : onDismiss}
       >
         <Pressable
           style={styles.overlay}

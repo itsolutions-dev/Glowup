@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { StyleSheet } from "react-native";
-import { render, fireEvent, within } from "@testing-library/react-native";
+import {
+  render,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import {
   DatePicker,
   DateRange,
@@ -215,7 +220,9 @@ describe("the popup surface", () => {
     await fireEvent.press(screen.getByLabelText(dayLabel(MARCH_15)));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(MARCH_15);
-    expect(screen.queryByLabelText("Previous month")).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Previous month")).toBeNull(),
+    );
   });
 
   it("datetime switches to the time step on a date tap, then confirms with OK", async () => {
@@ -240,7 +247,7 @@ describe("the popup surface", () => {
     await fireEvent.press(screen.getByText("OK"));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(new Date(2024, 2, 15, 2, 30));
-    expect(screen.queryByText("OK")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("OK")).toBeNull());
   });
 
   it("datetime goes back to the calendar by tapping the date readout", async () => {
@@ -327,7 +334,9 @@ describe("the popup surface", () => {
       <Live mode="datetime" initial={OPENED} spy={spy} defaultOpen />,
     );
     await fireEvent.press(screen.getByLabelText("Close picker"));
-    expect(screen.queryByLabelText("Previous month")).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Previous month")).toBeNull(),
+    );
     expect(spy).not.toHaveBeenCalled();
   });
 

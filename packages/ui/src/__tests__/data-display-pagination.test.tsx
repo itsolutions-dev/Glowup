@@ -1,6 +1,6 @@
 import React from "react";
 import { Platform, StyleSheet } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { Pagination, ThemeProvider, useTheme, type Theme } from "..";
 
 const draw = (ui: React.ReactElement) =>
@@ -276,7 +276,7 @@ describe("Pagination pageSelect", () => {
     await fireEvent.press(getByRole("menuitem", { name: "Page 12" }));
     expect(onChange).toHaveBeenCalledWith(12);
     // Picking closes it.
-    expect(() => getByLabelText("Search page")).toThrow();
+    await waitFor(() => expect(() => getByLabelText("Search page")).toThrow());
   });
 
   it("ignores what is not a digit, says when nothing matches, and picks the first match on submit", async () => {
@@ -315,7 +315,7 @@ describe("Pagination pageSelect", () => {
     ).toMatchObject({ selected: true });
     await fireEvent.press(getByRole("menuitem", { name: "Page 3" }));
     expect(onChange).not.toHaveBeenCalled();
-    expect(queryByLabelText("Search page")).toBeNull();
+    await waitFor(() => expect(queryByLabelText("Search page")).toBeNull());
   });
 
   it("does not open when disabled", async () => {

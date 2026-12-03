@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
+  Animated,
   View,
   Text,
   TextInput,
@@ -15,6 +16,9 @@ import { useTheme, Theme } from "../providers/ThemeProvider";
 import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import { useOverlayTransition } from "./internal/useOverlayTransition";
+
+const ignore = () => {};
 
 export type PaginationSize = "sm" | "md" | "lg";
 export type PaginationVariant = "rounded" | "circular";
@@ -312,6 +316,7 @@ const PageSelect = ({
   const window = useWindowDimensions();
   const trigger = useRef<View>(null);
   const [open, setOpen] = useState(false);
+  const transition = useOverlayTransition(open);
   const [query, setQuery] = useState("");
   const [anchor, setAnchor] = useState({ x: 0, y: 0, height });
 
@@ -381,25 +386,31 @@ const PageSelect = ({
       </Pressable>
 
       <Modal
-        visible={open}
+        visible={transition.mounted}
         transparent
-        animationType="fade"
-        onRequestClose={close}
+        animationType="none"
+        // A leaving menu has already been closed: it must not report it twice.
+        onRequestClose={transition.closing ? ignore : close}
       >
-        <View style={styles.modal}>
+        <Animated.View
+          // On its way out it must not take a press meant for the page under it.
+          pointerEvents={transition.closing ? "none" : "auto"}
+          style={[styles.modal, { opacity: transition.opacity }]}
+        >
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
             accessible={false}
             focusable={false}
           />
-          <View
+          <Animated.View
             style={[
               styles.card,
               placement,
               {
                 backgroundColor: theme.colors.surfaceContainerLow,
                 borderColor: theme.colors.outlineVariant,
+                transform: [{ scale: transition.scale }],
               },
             ]}
           >
@@ -481,8 +492,8 @@ const PageSelect = ({
                 </Text>
               )}
             </ScrollView>
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
       </Modal>
     </>
   );

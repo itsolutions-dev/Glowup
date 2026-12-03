@@ -30,10 +30,6 @@ const page = (transitionKey: string) => (
   </ThemeProvider>
 );
 
-/** The `Animated.timing` configs started so far. */
-const configs = (timing: jest.SpyInstance) =>
-  timing.mock.calls.map(([, config]) => config);
-
 describe("PageTransition", () => {
   beforeEach(async () => {
     await settleReduceMotion(false);

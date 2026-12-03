@@ -15,7 +15,7 @@ import { useInsets } from "./useInsets";
 import { useTheme, Theme } from "../../providers/ThemeProvider";
 import { ToastLayer } from "./ToastLayer";
 import KeyboardFrame from "./KeyboardFrame";
-import { useReduceMotion } from "./useReduceMotion";
+import { useMotion } from "../../providers/motion";
 import { useWindowWidth } from "./useWindowWidth";
 
 /** The window edge an overlay panel is attached to. */
@@ -43,7 +43,6 @@ export interface SideOverlayProps {
   children: React.ReactNode;
 }
 
-const DURATION = 250;
 const noop = () => {};
 // A drag has to travel this far (px) before it claims the gesture: a tap or a
 // scroll that wobbles must still reach the panel's content.
@@ -89,7 +88,7 @@ const SideOverlay = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const windowWidth = useWindowWidth();
   const window = useWindowDimensions();
-  const reduceMotion = useReduceMotion();
+  const motion = useMotion();
   const insets = useInsets();
   const horizontal = position === "left" || position === "right";
   // Zero is what a prerendered page reports before it hydrates.
@@ -111,7 +110,15 @@ const SideOverlay = ({
   // scrubs this same value, so the scrim follows the panel.
   const [progress] = useState(() => new Animated.Value(visible ? 1 : 0));
   const dismiss = onClose ?? noop;
-  const duration = reduceMotion ? 0 : DURATION;
+  // In with `medium1`, out with `short4`; a drag's spring-back takes the enter's.
+  const enter = {
+    duration: motion.duration("medium1"),
+    easing: motion.easing("emphasizedDecelerate"),
+  };
+  const exit = {
+    duration: motion.duration("short4"),
+    easing: motion.easing("emphasizedAccelerate"),
+  };
 
   useEffect(() => {
     // Mounted closed there is nothing to animate: a drawer that is always
@@ -119,25 +126,25 @@ const SideOverlay = ({
     if (!visible && !mounted) return;
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration,
+      ...(visible ? enter : exit),
       useNativeDriver: Platform.OS !== "web",
     }).start(({ finished }) => {
       if (finished && !visible) setMounted(false);
     });
     // `mounted` is read, not a trigger: the run starts when `visible` changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, progress, reduceMotion]);
+  }, [visible, progress, motion.reduced]);
 
   // What the drag handlers read: they outlive the render that made them.
-  const live = useRef({ extent, dismiss, duration });
+  const live = useRef({ extent, dismiss, enter });
   useEffect(() => {
-    live.current = { extent, dismiss, duration };
+    live.current = { extent, dismiss, enter };
   });
 
   const springBack = () =>
     Animated.timing(progress, {
       toValue: 1,
-      duration: live.current.duration,
+      ...live.current.enter,
       useNativeDriver: Platform.OS !== "web",
     }).start();
 

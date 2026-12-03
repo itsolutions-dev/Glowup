@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useId, useMemo, useRef } from "react";
 import {
+  Animated,
   Modal as NativeModal,
   Platform,
   Pressable,
@@ -16,6 +17,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getGlowStyles } from "../../providers/ThemeProvider";
 import { ToastLayer } from "../internal/ToastLayer";
 import KeyboardFrame from "../internal/KeyboardFrame";
+import { useOverlayTransition } from "../internal/useOverlayTransition";
 
 import Button from "../Button";
 import Form from "../Form";
@@ -58,6 +60,12 @@ export interface DialogProps {
   overline?: string;
   /** Hero glyph above the title (M3 dialog icon). Centres the header. */
   icon?: IconSource;
+  /**
+   * How the dialog comes and goes, on the theme's motion tokens: `"fade"`
+   * fades in and grows from 95%, `"slide"` slides up from the bottom edge,
+   * `"none"` is instant. A `fullScreen` dialog always slides unless `"none"`.
+   * Defaults to `"fade"`.
+   */
   animationType?: "none" | "slide" | "fade";
   transparent?: boolean;
   /** Whether the dialog is on screen. */
@@ -246,6 +254,16 @@ function Dialog({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const titleId = useId();
   const actionsRef = useRef<View>(null);
+  const transition = useOverlayTransition(visible, animationType !== "none");
+  // A full-screen dialog has no card to grow, so it slides instead.
+  const motion =
+    fullScreen && animationType === "fade" ? "slide" : animationType;
+  const rootMotion =
+    motion === "fade"
+      ? { opacity: transition.opacity }
+      : motion === "slide"
+        ? { transform: [{ translateY: transition.translateY }] }
+        : null;
 
   // The modal calls this once it is on screen, before its focus trap looks for
   // something to focus: focus already inside the dialog is left where it is.
@@ -317,18 +335,20 @@ function Dialog({
 
     return (
       <NativeModal
-        animationType={animationType === "fade" ? "slide" : animationType}
-        visible={visible}
+        animationType="none"
+        transparent
+        visible={transition.mounted}
         onRequestClose={onEscape}
       >
         <KeyboardFrame>
-          <View
+          <Animated.View
             testID={testID}
             accessibilityViewIsModal
             {...roleProps}
             style={[
               styles.fullScreen,
               { paddingTop: insets.top, paddingBottom: insets.bottom },
+              rootMotion,
               slotStyles?.container,
             ]}
           >
@@ -344,7 +364,7 @@ function Dialog({
               screen
             )}
             <ToastLayer active={visible} />
-          </View>
+          </Animated.View>
         </KeyboardFrame>
       </NativeModal>
     );
@@ -411,14 +431,14 @@ function Dialog({
 
   return (
     <NativeModal
-      animationType={animationType}
+      animationType="none"
       transparent={transparent}
-      visible={visible}
+      visible={transition.mounted}
       onRequestClose={onEscape}
       onShow={initialFocus === "actions" ? focusActions : undefined}
     >
       <KeyboardFrame>
-        <View testID={testID} style={styles.overlay}>
+        <Animated.View testID={testID} style={[styles.overlay, rootMotion]}>
           {/*
           The scrim is a sibling *behind* the dialog, not its parent: as a
           parent it would need a no-op press handler on the dialog to stop the
@@ -453,7 +473,7 @@ function Dialog({
             />
           )}
 
-          <View
+          <Animated.View
             accessibilityViewIsModal
             {...roleProps}
             style={[
@@ -461,6 +481,7 @@ function Dialog({
               { maxWidth: MAX_WIDTHS[width] },
               height != null && { height },
               getGlowStyles(theme, true),
+              motion === "fade" && { transform: [{ scale: transition.scale }] },
               slotStyles?.container,
             ]}
           >
@@ -523,9 +544,9 @@ function Dialog({
             ) : (
               main
             )}
-          </View>
+          </Animated.View>
           <ToastLayer active={visible} />
-        </View>
+        </Animated.View>
       </KeyboardFrame>
     </NativeModal>
   );

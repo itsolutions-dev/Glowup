@@ -2,20 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Animated,
-  Easing,
   LayoutChangeEvent,
   Platform,
   StyleSheet,
   StyleProp,
   ViewStyle,
 } from "react-native";
-import { useReduceMotion } from "./internal/useReduceMotion";
+import { useMotion } from "../providers/motion";
 
 export interface CollapseProps {
   children: React.ReactNode;
   /** Whether the content is expanded. */
   open: boolean;
-  /** Transition length in ms. Defaults to 200. */
+  /** Transition length in ms. Defaults to the theme's `short4` motion token. */
   duration?: number;
   /** Height kept visible while collapsed — a peek/teaser. Defaults to 0. */
   collapsedHeight?: number;
@@ -35,14 +34,17 @@ export interface CollapseProps {
 const Collapse = ({
   children,
   open,
-  duration = 200,
+  duration,
   collapsedHeight = 0,
   animateOpacity = true,
   keepMounted = false,
   style,
   testID,
 }: CollapseProps) => {
-  const reduceMotion = useReduceMotion();
+  const motion = useMotion();
+  const length = duration ?? motion.duration("short4");
+  // An explicit `duration` is still skipped under reduced motion.
+  const effective = motion.reduced ? 0 : length;
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // Held in state rather than a ref: the value is read during render to build
   // the interpolation, which refs are not meant for.
@@ -65,14 +67,16 @@ const Collapse = ({
     }
     Animated.timing(progress, {
       toValue: open ? 1 : 0,
-      duration: reduceMotion ? 0 : duration,
-      easing: Easing.out(Easing.cubic),
+      duration: effective,
+      easing: motion.easing("standard"),
       // Height is not a transform, so it cannot run on the UI thread.
       useNativeDriver: false,
     }).start(({ finished }) => {
       if (finished && !open) setMounted(false);
     });
-  }, [open, duration, reduceMotion, progress]);
+    // `motion` is read for its curve, which never changes with the theme's tokens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, effective, progress]);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const measured = event.nativeEvent.layout.height;

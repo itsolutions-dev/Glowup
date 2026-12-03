@@ -1678,7 +1678,7 @@ or a `View` works. On web hover and focus reach it whatever the anchor is.
 
 ### Accordion
 
-Expandable section with animated height.
+Expandable section with animated height, on the `medium2` Motion token (§1.8).
 
 | Prop               | Type                        | Default    | Req | Description                                                                                                                                |
 | ------------------ | --------------------------- | ---------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1886,7 +1886,8 @@ uses).
 
 ### Snackbar
 
-A transient message, animated in and out; bottom centre by default.
+A transient message, animated in and out; bottom centre by default. It comes in with `medium1` and
+leaves with `short4` (Motion tokens, §1.8), and appears and disappears at once under reduced motion.
 
 | Prop      | Type                                                                                              | Default         | Req | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------- | --------------- | --- | ------------------------------------------------------------------------------------------------------------ |
@@ -1941,7 +1942,8 @@ must not steal focus from the field being typed into.
 
 ### Dialog
 
-Centred dialog surface. The close control is an icon in the header (`closeIcon`), which `onClose`
+Centred dialog surface. It fades in and grows from 95% with `medium2` and leaves with `short3`
+(Motion tokens, §1.8); `animationType="none"` is instant and a full-screen dialog slides. The close control is an icon in the header (`closeIcon`), which `onClose`
 turns on; a dialog with `actions` has its own way out and can hide it.
 
 | Prop                 | Type                                  | Default  | Req | Description                                                                                                                                         |
@@ -2054,16 +2056,18 @@ Migrating from `ConfirmDialog` (removed): `title`, `message`, `destructive`, `ic
 
 ### Popover
 
-Anchored floating panel; auto-positions within the viewport.
+Anchored floating panel; auto-positions within the viewport. It enters and leaves like a `Dialog`:
+`medium2` in, `short3` out (Motion tokens, §1.8), instant with `animationType="none"`.
 
-| Prop             | Type             | Default                                      | Req | Description                                                                                                                                                                                            |
-| ---------------- | ---------------- | -------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| anchor           | ReactElement     | —                                            | ✓   | Trigger element                                                                                                                                                                                        |
-| children         | ReactNode        | —                                            | ✓   | Panel content                                                                                                                                                                                          |
-| visible          | boolean          | —                                            | ✓   |                                                                                                                                                                                                        |
-| onDismiss        | () => void       | —                                            | ✓   | A press outside the popover, Android back                                                                                                                                                              |
-| matchAnchorWidth | boolean          | `false`                                      |     | Constrain to anchor width                                                                                                                                                                              |
-| anchorPosition   | `AnchorPosition` | `{ vertical: "bottom", horizontal: "left" }` |     | Where it sits against its anchor: `vertical` `"bottom"`, `"top"` or `"center"`; `horizontal` lines up the `"left"` edges, the `"right"` edges or the `"center"`s. It flips or slides to stay on screen |
+| Prop             | Type             | Default                                      | Req    | Description                                                                                                                                                                                            |
+| ---------------- | ---------------- | -------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| anchor           | ReactElement     | —                                            | ✓      | Trigger element                                                                                                                                                                                        |
+| children         | ReactNode        | —                                            | ✓      | Panel content                                                                                                                                                                                          |
+| visible          | boolean          | —                                            | ✓      |                                                                                                                                                                                                        |
+| onDismiss        | () => void       | —                                            | ✓      | A press outside the popover, Android back                                                                                                                                                              |
+| matchAnchorWidth | boolean          | `false`                                      |        | Constrain to anchor width                                                                                                                                                                              |
+| anchorPosition   | `AnchorPosition` | `{ vertical: "bottom", horizontal: "left" }` |        | Where it sits against its anchor: `vertical` `"bottom"`, `"top"` or `"center"`; `horizontal` lines up the `"left"` edges, the `"right"` edges or the `"center"`s. It flips or slides to stay on screen |
+| animationType    | `"none"          | "fade"`                                      | `fade` |                                                                                                                                                                                                        | `"fade"` fades in and grows from 95%; `"none"` is instant |
 
 ### HoverCard
 
@@ -2111,7 +2115,7 @@ web.
 
 ### BottomSheet
 
-Draggable bottom sheet with scrim.
+Draggable bottom sheet with scrim. It slides in with `medium1` and out with `short4` (Motion tokens, §1.8).
 
 | Prop              | Type       | Default | Req | Description                                                                               |
 | ----------------- | ---------- | ------- | --- | ----------------------------------------------------------------------------------------- |
@@ -2127,7 +2131,7 @@ Draggable bottom sheet with scrim.
 
 ### Menu
 
-Anchored action menu.
+Anchored action menu, animated as a `Popover` (Motion tokens, §1.8).
 
 | Prop           | Type                     | Default                                      | Req | Description                                                                                                                          |
 | -------------- | ------------------------ | -------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -2207,16 +2211,17 @@ Placeholder for empty content.
 ### Collapse
 
 Animates its children between `collapsedHeight` and their _measured_ natural height, so it
-survives text reflow without a hardcoded height.
+survives text reflow without a hardcoded height. The duration is the `short4` Motion token (§1.8) unless
+`duration` overrides it; reduced motion skips it either way.
 
-| Prop            | Type        | Default | Req | Description                           |
-| --------------- | ----------- | ------- | --- | ------------------------------------- |
-| children        | ReactNode   | —       | ✓   |                                       |
-| open            | boolean     | —       | ✓   |                                       |
-| duration        | number (ms) | `200`   |     |                                       |
-| collapsedHeight | number      | `0`     |     | A peek/teaser height                  |
-| animateOpacity  | boolean     | `true`  |     |                                       |
-| keepMounted     | boolean     | `false` |     | Keep children mounted while collapsed |
+| Prop            | Type        | Default  | Req | Description                           |
+| --------------- | ----------- | -------- | --- | ------------------------------------- |
+| children        | ReactNode   | —        | ✓   |                                       |
+| open            | boolean     | —        | ✓   |                                       |
+| duration        | number (ms) | `short4` |     | Overrides the Motion token            |
+| collapsedHeight | number      | `0`      |     | A peek/teaser height                  |
+| animateOpacity  | boolean     | `true`   |     |                                       |
+| keepMounted     | boolean     | `false`  |     | Keep children mounted while collapsed |
 
 ### ToastProvider / useToast
 

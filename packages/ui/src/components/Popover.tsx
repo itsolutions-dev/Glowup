@@ -6,6 +6,7 @@ import React, {
   useCallback,
 } from "react";
 import {
+  Animated,
   View,
   Modal,
   Pressable,
@@ -17,6 +18,7 @@ import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { placeAnchored, type AnchorPosition } from "./internal/anchorPlacement";
 import { useEscapeKey } from "./internal/useEscapeKey";
+import { useOverlayTransition } from "./internal/useOverlayTransition";
 
 export type { AnchorPosition } from "./internal/anchorPlacement";
 
@@ -38,6 +40,11 @@ export interface PopoverProps {
    * screen. Defaults to `{ vertical: "bottom", horizontal: "left" }`.
    */
   anchorPosition?: AnchorPosition;
+  /**
+   * How it comes and goes, on the theme's motion tokens: `"fade"` fades in and
+   * grows from 95%, `"none"` is instant. Defaults to `"fade"`.
+   */
+  animationType?: "none" | "fade";
 }
 
 const Popover = ({
@@ -47,6 +54,7 @@ const Popover = ({
   onDismiss,
   matchAnchorWidth,
   anchorPosition = { vertical: "bottom", horizontal: "left" },
+  animationType = "fade",
 }: PopoverProps) => {
   const { vertical, horizontal } = anchorPosition;
   const [anchorCoords, setAnchorCoords] = useState({
@@ -60,6 +68,7 @@ const Popover = ({
   const window = useWindowDimensions();
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const transition = useOverlayTransition(visible, animationType === "fade");
 
   // Escape on the keydown, its keyup swallowed: react-native-web makes a Modal
   // the one listening for Escape only once its show animation has ended, so a
@@ -118,13 +127,13 @@ const Popover = ({
       </View>
 
       <Modal
-        visible={visible}
+        visible={transition.mounted}
         transparent
-        animationType="fade"
+        animationType="none"
         onRequestClose={onDismiss}
       >
         <Pressable style={styles.overlay} onPress={onDismiss}>
-          <View
+          <Animated.View
             onLayout={(e) => {
               const { width, height } = e.nativeEvent.layout;
               // Web reports offsetWidth, rounded to an integer: a width rounded
@@ -137,12 +146,14 @@ const Popover = ({
                 backgroundColor: theme.colors.surfaceContainerLow,
                 ...placement,
                 ...sizing,
-                opacity: contentSize.width > 0 ? 1 : 0,
+                // Hidden until measured, then it fades in with the transition.
+                opacity: contentSize.width > 0 ? transition.opacity : 0,
+                transform: [{ scale: transition.scale }],
               },
             ]}
           >
             {children}
-          </View>
+          </Animated.View>
         </Pressable>
       </Modal>
     </View>

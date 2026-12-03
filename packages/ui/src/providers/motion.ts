@@ -16,14 +16,19 @@ import {
 export const useMotion = () => {
   const { theme } = useTheme();
   const reduced = useReduceMotion();
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    // Built once per theme: a name is the same function every time.
+    const curves = Object.fromEntries(
+      (Object.keys(theme.motion.easing) as MotionEasing[]).map((name) => [
+        name,
+        Easing.bezier(...theme.motion.easing[name]),
+      ]),
+    ) as Record<MotionEasing, EasingFunction>;
+    return {
       duration: (name: MotionDuration) =>
         reduced ? 0 : theme.motion.duration[name],
-      easing: (name: MotionEasing): EasingFunction =>
-        Easing.bezier(...theme.motion.easing[name]),
+      easing: (name: MotionEasing): EasingFunction => curves[name],
       reduced,
-    }),
-    [theme.motion, reduced],
-  );
+    };
+  }, [theme.motion, reduced]);
 };

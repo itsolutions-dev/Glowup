@@ -20,7 +20,7 @@ import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { ToastLayer } from "./internal/ToastLayer";
 import KeyboardFrame from "./internal/KeyboardFrame";
-import { useReduceMotion } from "./internal/useReduceMotion";
+import { useMotion } from "../providers/motion";
 import Typography from "./Typography";
 import IconButton from "./IconButton";
 import Divider from "./Divider";
@@ -69,8 +69,7 @@ const BottomSheet = ({
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const window = useWindowDimensions();
-  const reduceMotion = useReduceMotion();
-  const duration = reduceMotion ? 0 : 250;
+  const motion = useMotion();
 
   const [shouldRender, setShouldRender] = useState(visible);
   // useState lazy init: stable Animated.Value, works on react-native-web
@@ -91,46 +90,34 @@ const BottomSheet = ({
   }
 
   useEffect(() => {
+    // In with `medium1`, out with `short4`, both values on one clock; reduced
+    // motion puts them in place at once, as the side panels.
+    const config = {
+      duration: motion.duration(visible ? "medium1" : "short4"),
+      easing: motion.easing(
+        visible ? "emphasizedDecelerate" : "emphasizedAccelerate",
+      ),
+      useNativeDriver: true,
+    };
     if (visible) {
       translateY.setValue(windowHeight.current);
       Animated.parallel([
-        // Reduced motion: in place at once, as the side panels.
-        reduceMotion
-          ? Animated.timing(translateY, {
-              toValue: 0,
-              duration: 0,
-              useNativeDriver: true,
-            })
-          : Animated.spring(translateY, {
-              toValue: 0,
-              useNativeDriver: true,
-              tension: 60,
-              friction: 12,
-            }),
-        Animated.timing(scrimOpacity, {
-          toValue: 1,
-          duration,
-          useNativeDriver: true,
-        }),
+        Animated.timing(translateY, { ...config, toValue: 0 }),
+        Animated.timing(scrimOpacity, { ...config, toValue: 1 }),
       ]).start();
     } else {
       Animated.parallel([
         Animated.timing(translateY, {
+          ...config,
           toValue: windowHeight.current,
-          duration,
-          useNativeDriver: true,
         }),
-        Animated.timing(scrimOpacity, {
-          toValue: 0,
-          duration,
-          useNativeDriver: true,
-        }),
+        Animated.timing(scrimOpacity, { ...config, toValue: 0 }),
       ]).start(({ finished }) => {
         // Reopened while closing: the show animation interrupted this one.
         if (finished) setShouldRender(false);
       });
     }
-    // `reduceMotion` is read, not a trigger: the run starts when `visible` changes.
+    // `motion` is read, not a trigger: the run starts when `visible` changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, translateY, scrimOpacity]);
 

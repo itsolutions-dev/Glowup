@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getStateColor } from "../providers/ThemeProvider";
+import { useMotion } from "../providers/motion";
 import Button from "./Button";
 import Icons from "./Glyph";
 import { colorRoleTokens } from "./internal/colorRole";
@@ -159,6 +160,7 @@ const Snackbar = ({
   ];
   // It slides in from the edge it sits at.
   const hiddenOffset = vertical === "top" ? -HIDDEN_OFFSET : HIDDEN_OFFSET;
+  const motion = useMotion();
   const [fadeAnim] = useState(() => new Animated.Value(0));
   const [translateYAnim] = useState(() => new Animated.Value(hiddenOffset));
   const persistent = !!onClose;
@@ -174,36 +176,33 @@ const Snackbar = ({
     setShouldRender(true);
   }
 
+  // The run reads the tokens when `visible` changes; a change of the
+  // reduced-motion setting alone must not replay it.
+  const latestMotion = useRef(motion);
   useEffect(() => {
+    latestMotion.current = motion;
+  });
+
+  useEffect(() => {
+    const { duration: token, easing } = latestMotion.current;
+    // Both values share one clock: in with `medium1`, out with `short4`.
+    const run = (toValue: number, hidden: number) => {
+      const config = {
+        duration: token(visible ? "medium1" : "short4"),
+        easing: easing(
+          visible ? "emphasizedDecelerate" : "emphasizedAccelerate",
+        ),
+        useNativeDriver: true,
+      };
+      return Animated.parallel([
+        Animated.timing(fadeAnim, { ...config, toValue }),
+        Animated.timing(translateYAnim, { ...config, toValue: hidden }),
+      ]);
+    };
     if (visible) {
-      // Show animation
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 40,
-          friction: 8,
-        }),
-      ]).start();
+      run(1, 0).start();
     } else {
-      // Hide animation
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateYAnim, {
-          toValue: hiddenOffset,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-      ]).start(({ finished }) => {
+      run(0, hiddenOffset).start(({ finished }) => {
         // Reopened while closing: the show animation interrupted this one.
         if (finished) setShouldRender(false);
       });

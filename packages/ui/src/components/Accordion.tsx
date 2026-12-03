@@ -4,7 +4,6 @@ import {
   Text,
   Pressable,
   Animated,
-  Easing,
   StyleSheet,
   StyleProp,
   ViewStyle,
@@ -13,7 +12,7 @@ import {
 import Icons from "./Glyph";
 import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
-import { useReduceMotion } from "./internal/useReduceMotion";
+import { useMotion } from "../providers/motion";
 import Collapse from "./Collapse";
 import { a11yState } from "./internal/a11yState";
 
@@ -58,7 +57,7 @@ const Accordion = ({
   const [prevExpanded, setPrevExpanded] = useState(expandedProp);
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const reduceMotion = useReduceMotion();
+  const motion = useMotion();
   const [turn] = useState(() => new Animated.Value(expandedProp ? 1 : 0));
   const turned = useRef(expandedProp);
 
@@ -75,11 +74,11 @@ const Accordion = ({
     turned.current = expanded;
     Animated.timing(turn, {
       toValue: expanded ? 1 : 0,
-      duration: reduceMotion ? 0 : 300,
-      easing: Easing.out(Easing.cubic),
+      duration: motion.duration("medium2"),
+      easing: motion.easing("standard"),
       useNativeDriver: true,
     }).start();
-  }, [expanded, reduceMotion, turn]);
+  }, [expanded, motion, turn]);
 
   const rotate = turn.interpolate({
     inputRange: [0, 1],
@@ -141,7 +140,7 @@ const Accordion = ({
 
       {/* Collapse animates this panel alone; LayoutAnimation, used before,
           animated the next layout pass of the whole app. */}
-      <Collapse open={expanded} duration={300}>
+      <Collapse open={expanded} duration={motion.duration("medium2")}>
         <View style={styles.content}>
           {typeof children === "string" ? (
             <Text

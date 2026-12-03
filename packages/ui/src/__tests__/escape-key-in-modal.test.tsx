@@ -3,7 +3,7 @@
  */
 import React from "react";
 import { Platform } from "react-native";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { Autocomplete, Select, ThemeProvider } from "..";
 import { useEscapeKey } from "../components/internal/useEscapeKey";
 
@@ -78,7 +78,8 @@ describe("Select inside a Modal", () => {
     );
     expect(view.getByText("Retired")).toBeTruthy();
     await act(async () => press("Escape"));
-    expect(view.queryByText("Retired")).toBeNull();
+    // The list leaves with its exit animation.
+    await waitFor(() => expect(view.queryByText("Retired")).toBeNull());
     expect(modalKeyUp).not.toHaveBeenCalled();
   });
 });

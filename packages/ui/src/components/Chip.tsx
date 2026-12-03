@@ -148,12 +148,13 @@ const Chip = ({
       : undefined),
   };
 
+  // Icon tokens, not corner radii: a palette's `shape` must not resize them.
   const iconSize =
     size === "small"
-      ? theme.shape.medium
+      ? theme.iconSize.small - theme.spacing.xs
       : size === "large"
-        ? theme.shape.large + theme.spacing.xs
-        : theme.shape.large;
+        ? theme.iconSize.medium
+        : theme.iconSize.small;
   const height = HEIGHTS[size];
   const borderRadius =
     borderShape === "circular"

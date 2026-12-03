@@ -357,6 +357,48 @@ export default function Theming() {
       </Section>
 
       <Section
+        title="Motion"
+        description="Durations in milliseconds and easing curves. Read them with useMotion(), which returns 0 for a reader who asked for reduced motion."
+      >
+        <View style={styles.tokenRow}>
+          {Object.entries(theme.motion.duration).map(([name, value]) => (
+            <View key={name} style={styles.tokenChip}>
+              <Typography
+                variant="labelMedium"
+                style={{ color: theme.colors.onSurface }}
+              >
+                {name}
+              </Typography>
+              <Typography
+                variant="labelSmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                {String(value)}ms
+              </Typography>
+            </View>
+          ))}
+        </View>
+        <View style={styles.tokenRow}>
+          {Object.entries(theme.motion.easing).map(([name, curve]) => (
+            <View key={name} style={styles.tokenChip}>
+              <Typography
+                variant="labelMedium"
+                style={{ color: theme.colors.onSurface }}
+              >
+                {name}
+              </Typography>
+              <Typography
+                variant="labelSmall"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                {curve.join(", ")}
+              </Typography>
+            </View>
+          ))}
+        </View>
+      </Section>
+
+      <Section
         title="Reading tokens in your own code"
         description="The pattern every component in the library follows."
       >

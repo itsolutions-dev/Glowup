@@ -113,6 +113,30 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
 `MaterialCommunityIconsGlyphs` — icon names are kebab-case strings (e.g. `"plus"`, `"bell-outline"`).
 Outline variants append `-outline`. Any prop typed "icon" below takes one of these.
 
+### 1.8 Motion
+
+`theme.motion` holds the Material 3 timing: `duration` in milliseconds and `easing` as cubic-bezier control
+points `[x1, y1, x2, y2]`. Read them through `useMotion()` → `{ duration(name), easing(name), reduced }`:
+`duration` is `0` while the OS asks for reduced motion, `easing` returns an `Easing.bezier` function for
+`Animated.timing`. Never write a duration or a curve as a literal.
+
+| Duration | ms  | Duration | ms  |
+| -------- | --- | -------- | --- |
+| short1   | 50  | medium3  | 350 |
+| short2   | 100 | medium4  | 400 |
+| short3   | 150 | long1    | 450 |
+| short4   | 200 | long2    | 500 |
+| medium1  | 250 |          |     |
+| medium2  | 300 |          |     |
+
+| Easing               | Curve             | Use                                      |
+| -------------------- | ----------------- | ---------------------------------------- |
+| standard             | 0.2, 0, 0, 1      | small state changes (a toggle, a colour) |
+| standardDecelerate   | 0, 0, 0, 1        | a small element entering                 |
+| standardAccelerate   | 0.3, 0, 1, 1      | a small element leaving                  |
+| emphasizedDecelerate | 0.05, 0.7, 0.1, 1 | entrances: a page, a sheet, a dialog     |
+| emphasizedAccelerate | 0.3, 0, 0.8, 0.15 | exits                                    |
+
 ---
 
 ## 2. Foundations

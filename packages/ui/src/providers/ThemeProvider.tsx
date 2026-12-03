@@ -106,6 +106,37 @@ export interface ThemeShapeTokens {
   extraLarge: number;
 }
 
+/** Animation durations, from the shortest to the longest. */
+export type MotionDuration =
+  | "short1"
+  | "short2"
+  | "short3"
+  | "short4"
+  | "medium1"
+  | "medium2"
+  | "medium3"
+  | "medium4"
+  | "long1"
+  | "long2";
+
+/** Material 3 easing curves a transition can follow. */
+export type MotionEasing =
+  | "standard"
+  | "standardDecelerate"
+  | "standardAccelerate"
+  | "emphasizedDecelerate"
+  | "emphasizedAccelerate";
+
+/**
+ * Animation timing: durations in milliseconds and cubic-bezier control points
+ * `[x1, y1, x2, y2]`. Read it through `useMotion()`, which honours the OS
+ * setting for reduced motion.
+ */
+export interface ThemeMotionTokens {
+  duration: Record<MotionDuration, number>;
+  easing: Record<MotionEasing, [number, number, number, number]>;
+}
+
 /**
  * Colours for data, apart from the UI roles: fixed like the status roles (a
  * brand palette does not change them), each set validated for colour-blind
@@ -147,6 +178,7 @@ export interface Theme {
   typography: { [key in TypographyVariant]: TextStyle };
   spacing: ThemeSpacingTokens;
   shape: ThemeShapeTokens;
+  motion: ThemeMotionTokens;
   /** The chart palette of the current scheme. */
   charts: ThemeChartTokens;
   isDark: boolean;
@@ -167,6 +199,10 @@ type _ThemeTokensInSync = AllTrue<
     Exact<ThemeColorTokens, typeof themeConfig.colors.dark>,
     Exact<ThemeSpacingTokens, typeof themeConfig.spacing>,
     Exact<ThemeShapeTokens, typeof themeConfig.shape>,
+    // The JSON types a curve as `number[]`, so the tuple itself cannot be
+    // compared: the names are.
+    Exact<MotionDuration, keyof typeof themeConfig.motion.duration>,
+    Exact<MotionEasing, keyof typeof themeConfig.motion.easing>,
     Exact<ThemeChartTokens, typeof themeConfig.charts.light>,
     Exact<ThemeChartTokens, typeof themeConfig.charts.dark>,
     Exact<TypographyVariant, keyof typeof themeConfig.typography>,
@@ -202,6 +238,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
     spacing: themeConfig.spacing,
     shape: themeConfig.shape,
+    motion: themeConfig.motion as ThemeMotionTokens,
     charts: themeConfig.charts.light,
     isDark: false,
   },
@@ -335,6 +372,7 @@ export const ThemeProvider = ({
       typography: mergeTypography(palette.typography),
       spacing: themeConfig.spacing,
       shape: themeConfig.shape,
+      motion: themeConfig.motion as ThemeMotionTokens,
       charts:
         mode === "dark" ? themeConfig.charts.dark : themeConfig.charts.light,
       isDark: mode === "dark",

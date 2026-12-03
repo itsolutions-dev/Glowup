@@ -4,6 +4,7 @@
 // --- Theme system ---
 export * from "./providers/ThemeProvider";
 export * from "./providers/gradient";
+export * from "./providers/motion";
 export {
   useInteractionFeedback,
   type InteractionFeedbackHandler,

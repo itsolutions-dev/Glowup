@@ -2631,7 +2631,9 @@ The head of a page. A row with an optional back arrow (`IconButton arrow-left`) 
 (`headlineSmall` in `primary`, `testID="page-title"`) under its `overline` (`labelMedium` in `onSurfaceVariant`)
 with `status` beside it, and the `actions` at the end; `toolbar` is a row below, `s` from the title. It is
 padded `l` across and `m` down. `hero` puts all of it in a `Paper` of elevation 2: the head of a record's detail
-page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`, and its actions.
+page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`, and its actions. On a narrow
+width the actions wrap onto a line of their own below the title, still at the end, and the title stays on one
+line, cut with an ellipsis when it does not fit.
 
 | Prop      | Type         | Default  | Description                                                 |
 | --------- | ------------ | -------- | ----------------------------------------------------------- |

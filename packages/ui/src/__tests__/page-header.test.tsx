@@ -118,6 +118,59 @@ describe("PageHeader", () => {
     expect(actions.a).toBeLessThan(actions.b);
   });
 
+  it("marks the title as the page's header", async () => {
+    const { getByTestId } = await draw(<PageHeader title="Clienti" />);
+    expect(getByTestId("page-title").props.accessibilityRole).toBe("header");
+  });
+
+  it("lets the actions wrap below the title on a narrow width", async () => {
+    const { getByTestId, getByText } = await draw(
+      <PageHeader
+        title="Pratica"
+        onBack={() => {}}
+        actions={
+          <>
+            <Text>Chiama</Text>
+            <Text>Modifica</Text>
+            <Text>Elimina</Text>
+          </>
+        }
+      />,
+    );
+    const title = getByTestId("page-title");
+    const row = commonParent(title, getByText("Chiama"));
+    expect(style(row.parent)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+    });
+    // The title's side keeps its natural width until it no longer fits, then
+    // gives way on its own line instead of being crushed by the actions.
+    const lead = row.parent.children[row.a];
+    expect(style(lead)).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: "auto",
+      minWidth: 0,
+    });
+    // The actions wrap among themselves and stay at the end of their line.
+    const actions = commonParent(getByText("Chiama"), getByText("Elimina"));
+    expect(style(actions.parent)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "flex-end",
+      flexGrow: 1,
+    });
+  });
+
+  it("keeps a long title on one line, ellipsized, giving way to its row", async () => {
+    const { getByTestId } = await draw(
+      <PageHeader title="mario.rossi.fornitore.principale@example.com" />,
+    );
+    const title = getByTestId("page-title");
+    expect(title.props.numberOfLines).toBe(1);
+    expect(style(title)).toMatchObject({ flexShrink: 1, minWidth: 0 });
+  });
+
   it("draws the toolbar on a row below the title", async () => {
     const { getByTestId, getByText } = await draw(
       <PageHeader title="Clienti" toolbar={<Text>Filtri</Text>} />,

@@ -58,3 +58,26 @@ export const Hero = () => (
     />
   </div>
 );
+
+export const Narrow = () => (
+  <div style={{ width: 320 }}>
+    <PageHeader
+      overline="Customer"
+      title="mario.rossi@example.com"
+      onBack={() => {}}
+      actions={
+        <>
+          <Button variant="outlined" iconName="phone-outline">
+            Call
+          </Button>
+          <Button variant="outlined" iconName="email-outline">
+            Write
+          </Button>
+          <Button variant="tonal" iconName="pencil-outline">
+            Edit
+          </Button>
+        </>
+      }
+    />
+  </div>
+);

@@ -51,35 +51,45 @@ const PageHeader = ({
 
   const content = (
     <>
-      <HStack spacing="m" align="center">
-        {onBack && (
-          <IconButton
-            icon="arrow-left"
-            accessibilityLabel={backLabel}
-            onClick={onBack}
-          />
-        )}
-        {avatar}
-        <VStack spacing="xs" style={styles.heading}>
-          {overline ? (
-            <Typography variant="labelMedium" color="onSurfaceVariant">
-              {overline}
-            </Typography>
-          ) : null}
-          <HStack spacing="s" align="center" wrap>
-            <Typography
-              variant="headlineSmall"
-              color="primary"
-              accessibilityRole="header"
-              testID="page-title"
-            >
-              {title}
-            </Typography>
-            {status}
-          </HStack>
-        </VStack>
+      <HStack spacing="m" align="center" wrap>
+        <HStack spacing="m" align="center" style={styles.lead}>
+          {onBack && (
+            <IconButton
+              icon="arrow-left"
+              accessibilityLabel={backLabel}
+              onClick={onBack}
+            />
+          )}
+          {avatar}
+          <VStack spacing="xs" style={styles.heading}>
+            {overline ? (
+              <Typography variant="labelMedium" color="onSurfaceVariant">
+                {overline}
+              </Typography>
+            ) : null}
+            <HStack spacing="s" align="center" wrap>
+              <Typography
+                variant="headlineSmall"
+                color="primary"
+                accessibilityRole="header"
+                testID="page-title"
+                nowrap
+                style={styles.title}
+              >
+                {title}
+              </Typography>
+              {status}
+            </HStack>
+          </VStack>
+        </HStack>
         {actions != null && (
-          <HStack spacing="s" align="center">
+          <HStack
+            spacing="s"
+            align="center"
+            justify="flex-end"
+            wrap
+            style={styles.actions}
+          >
             {actions}
           </HStack>
         )}
@@ -109,8 +119,14 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.l,
       paddingVertical: theme.spacing.m,
     },
-    // Takes the free width, and lets a long title wrap instead of pushing the actions out.
-    heading: { flex: 1, minWidth: 0 },
+    // At its natural width it shares the row with the actions; when both no
+    // longer fit the actions wrap below, and alone on its line it gives way.
+    lead: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0 },
+    heading: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    // One line, ellipsized like AppBar's title, rather than overflowing with a long word.
+    title: { flexShrink: 1, minWidth: 0 },
+    // At the end of the title row, or of their own line once wrapped.
+    actions: { flexGrow: 1 },
   });
 
 export default PageHeader;

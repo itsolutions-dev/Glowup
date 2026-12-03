@@ -64,6 +64,29 @@ export const Hero = () => (
   </View>
 );
 
+export const Narrow = () => (
+  <View style={{ width: "100%", maxWidth: 320 }}>
+    <PageHeader
+      overline="Customer"
+      title="mario.rossi@example.com"
+      onBack={() => {}}
+      actions={
+        <>
+          <Button variant="outlined" iconName="phone-outline">
+            Call
+          </Button>
+          <Button variant="outlined" iconName="email-outline">
+            Write
+          </Button>
+          <Button variant="tonal" iconName="pencil-outline">
+            Edit
+          </Button>
+        </>
+      }
+    />
+  </View>
+);
+
 export const variants: Variant[] = [
   {
     name: "Plain",
@@ -84,5 +107,10 @@ export const variants: Variant[] = [
     name: "Hero",
     title: "Hero",
     render: Hero,
+  },
+  {
+    name: "Narrow",
+    title: "Narrow",
+    render: Narrow,
   },
 ];

@@ -106,6 +106,9 @@ export interface ThemeShapeTokens {
   extraLarge: number;
 }
 
+/** The named icon sizes: `Icon` takes one of these or a number of pixels. */
+export type IconSize = "small" | "medium" | "large" | "xlarge";
+
 /** Animation durations, from the shortest to the longest. */
 export type MotionDuration =
   | "short1"
@@ -178,6 +181,8 @@ export interface Theme {
   typography: { [key in TypographyVariant]: TextStyle };
   spacing: ThemeSpacingTokens;
   shape: ThemeShapeTokens;
+  /** Icon sizes in density-independent pixels, by name. */
+  iconSize: Record<IconSize, number>;
   motion: ThemeMotionTokens;
   /**
    * The brand gradient, from one colour to the other, or `null` when the
@@ -205,6 +210,7 @@ type _ThemeTokensInSync = AllTrue<
     Exact<ThemeColorTokens, typeof themeConfig.colors.dark>,
     Exact<ThemeSpacingTokens, typeof themeConfig.spacing>,
     Exact<ThemeShapeTokens, typeof themeConfig.shape>,
+    Exact<IconSize, keyof typeof themeConfig.iconSize>,
     // The JSON types a curve as `number[]`, so the tuple itself cannot be
     // compared: the names are.
     Exact<MotionDuration, keyof typeof themeConfig.motion.duration>,
@@ -244,6 +250,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
     spacing: themeConfig.spacing,
     shape: themeConfig.shape,
+    iconSize: themeConfig.iconSize,
     motion: themeConfig.motion as ThemeMotionTokens,
     gradient: null,
     charts: themeConfig.charts.light,
@@ -381,6 +388,7 @@ export const ThemeProvider = ({
       shape: palette.shape
         ? { ...themeConfig.shape, ...palette.shape }
         : themeConfig.shape,
+      iconSize: themeConfig.iconSize,
       motion: themeConfig.motion as ThemeMotionTokens,
       gradient: palette.gradient ?? null,
       charts:

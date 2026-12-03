@@ -180,6 +180,8 @@ export { default as HoverCard } from "./components/HoverCard";
 export type { HoverCardProps } from "./components/HoverCard";
 export { default as Icon } from "./components/Icon";
 export * from "./components/Icon";
+export { colorRoleTokens } from "./components/internal/colorRole";
+export type { ColorRoleTokens } from "./components/internal/colorRole";
 export { default as IconButton } from "./components/IconButton";
 export * from "./components/IconButton";
 export { default as IFrame } from "./components/IFrame";

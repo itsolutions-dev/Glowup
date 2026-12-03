@@ -7,7 +7,7 @@ import {
   ImageStyle,
 } from "react-native";
 import Icons from "./Glyph";
-import { useTheme } from "../providers/ThemeProvider";
+import { useTheme, type IconSize } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs } from "./types";
 
 /** Props handed to a render-function icon source. */
@@ -32,7 +32,8 @@ export type IconSource =
 
 export interface IconProps {
   source: IconSource;
-  size?: number;
+  /** Pixels, or a named size from `theme.iconSize`. Defaults to 24 (`"large"`). */
+  size?: number | IconSize;
   color?: string;
   /** Mirror the glyph when the layout direction is RTL (arrows, chevrons). */
   flipForRTL?: boolean;
@@ -58,7 +59,7 @@ const isImageSource = (source: unknown): source is ImageSourcePropType =>
  */
 const Icon = ({
   source,
-  size = 24,
+  size: sizeProp = 24,
   color,
   flipForRTL = false,
   style,
@@ -66,6 +67,8 @@ const Icon = ({
 }: IconProps) => {
   const { theme } = useTheme();
   const tint = color ?? theme.colors.onSurface;
+  const size =
+    typeof sizeProp === "number" ? sizeProp : theme.iconSize[sizeProp];
 
   const transform = useMemo(
     () => (flipForRTL && I18nManager.isRTL ? [{ scaleX: -1 }] : undefined),

@@ -4601,9 +4601,10 @@
         },
         {
           "name": "size",
-          "type": "number",
+          "type": "number | IconSize",
           "required": false,
           "default": "24",
+          "description": "Pixels, or a named size from `theme.iconSize`. Defaults to 24 (`\"large\"`).",
           "deprecated": false
         },
         {

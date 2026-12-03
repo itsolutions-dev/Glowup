@@ -41,6 +41,8 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
 | surfaceDim                                       | `#DED8E1`                                     | `#0F0D13`                                     |
 | shadow                                           | `#000000`                                     | `#000000`                                     |
 
+`colorRoleTokens(theme, role)` → `{ main, onMain, container, onContainer }` for a `ColorRole` (`primary`, `secondary`, `tertiary`, `error`, `success`, `warning`, `info`, `neutral`): the four tokens a control with that `color` paints with, for an app that draws its own accent the same way.
+
 ### 1.3 Typography scale (M3)
 
 `fontFamily: System` for all. `variant` prop selects one, by its M3 role name or by its alias.
@@ -142,6 +144,17 @@ points `[x1, y1, x2, y2]`. Read them through `useMotion()` → `{ duration(name)
 | emphasizedDecelerate | 0.05, 0.7, 0.1, 1 | entrances: a page, a sheet, a dialog     |
 | emphasizedAccelerate | 0.3, 0, 0.8, 0.15 | exits                                    |
 
+### 1.9 Icon sizes
+
+`theme.iconSize` names the sizes an icon is drawn at; `Icon` takes a name or a number of pixels.
+
+| Size   | dp  | Use                                  |
+| ------ | --- | ------------------------------------ |
+| small  | 16  | inline with text, a dense row        |
+| medium | 20  | a field adornment, a compact control |
+| large  | 24  | the default                          |
+| xlarge | 40  | an empty state, a hero               |
+
 ---
 
 ## 2. Foundations
@@ -209,7 +222,7 @@ MaterialCommunityIcons glyph — a bundled bitmap, an SVG, a custom glyph set.
 | Prop       | Type                    | Default     | Description                                     |
 | ---------- | ----------------------- | ----------- | ----------------------------------------------- |
 | source     | `IconSource` (required) | —           | Glyph name, image source, render fn, or element |
-| size       | number                  | `24`        |                                                 |
+| size       | `number \| IconSize`    | `24`        | Pixels, or a name from `theme.iconSize`         |
 | color      | string                  | `onSurface` | Tints a glyph; omit for a colour bitmap         |
 | flipForRTL | boolean                 | `false`     | Mirrors directional glyphs under RTL            |
 | style      | ImageStyle              |             |                                                 |

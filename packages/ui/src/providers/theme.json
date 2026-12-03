@@ -229,6 +229,12 @@
     "large": 16,
     "extraLarge": 28
   },
+  "iconSize": {
+    "small": 16,
+    "medium": 20,
+    "large": 24,
+    "xlarge": 40
+  },
   "motion": {
     "duration": {
       "short1": 50,

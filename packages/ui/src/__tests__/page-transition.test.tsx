@@ -1,6 +1,6 @@
 import React from "react";
 import { AccessibilityInfo, Animated, StyleSheet, Text } from "react-native";
-import { act, render } from "@testing-library/react-native";
+import { act, render, waitFor } from "@testing-library/react-native";
 import { PageTransition, ThemeProvider, useMotion } from "..";
 
 // The reduce-motion read is one promise for the whole app: settle it before the
@@ -69,10 +69,24 @@ describe("PageTransition", () => {
   it("does not animate with reduce motion", async () => {
     await settleReduceMotion(true);
     const timing = jest.spyOn(Animated, "timing");
-    const { rerender } = await render(page("/a"));
+    const { rerender, getByTestId } = await render(page("/a"));
     await rerender(page("/b"));
-    expect(timing).toHaveBeenCalled();
-    expect(configs(timing).every((c) => c.duration === 0)).toBe(true);
+    // Nothing runs at all: the change is instant and the wrapper stays bare.
+    expect(timing).not.toHaveBeenCalled();
+    expect(
+      StyleSheet.flatten(getByTestId("page").props.style).transform,
+    ).toBeUndefined();
+  });
+
+  it("carries no opacity or transform at rest, only while it animates", async () => {
+    const style = (view: { getByTestId: (id: string) => any }) =>
+      StyleSheet.flatten(view.getByTestId("page").props.style);
+    const view = await render(page("/a"));
+    expect(style(view)).toEqual({ flex: 1 });
+    await view.rerender(page("/b"));
+    expect(style(view).transform).toBeDefined();
+    expect(style(view).opacity).toBeDefined();
+    await waitFor(() => expect(style(view)).toEqual({ flex: 1 }));
   });
 
   it("renders its children and fills its parent", async () => {

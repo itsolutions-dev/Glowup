@@ -23,7 +23,10 @@ export interface PageTransitionProps {
  * when `transitionKey` changes, the content goes from transparent and 8 px low
  * to opaque and in place, in `medium1` with `emphasizedDecelerate`. The first
  * render is not animated, and under reduced motion the change is instant. The
- * content is not remounted: the key only triggers the animation.
+ * content is not remounted: the key only triggers the animation. Opacity and
+ * transform are applied only while it runs: at rest the wrapper carries
+ * neither, so it is not a containing block for `position: fixed` descendants
+ * on the web.
  */
 const PageTransition = ({
   transitionKey,
@@ -32,6 +35,7 @@ const PageTransition = ({
 }: PageTransitionProps) => {
   const motion = useMotion();
   const [progress] = useState(() => new Animated.Value(1));
+  const [animating, setAnimating] = useState(false);
 
   // The animation reads the tokens when the key changes; a change of the
   // reduced-motion setting alone must not replay it.
@@ -46,14 +50,20 @@ const PageTransition = ({
   useLayoutEffect(() => {
     if (shown.current === transitionKey) return;
     shown.current = transitionKey;
-    const { duration, easing } = latest.current;
+    const { duration, easing, reduced } = latest.current;
+    // Under reduced motion the change is instant: nothing to run.
+    if (reduced) return;
     progress.setValue(0);
+    setAnimating(true);
     Animated.timing(progress, {
       toValue: 1,
       duration: duration("medium1"),
       easing: easing("emphasizedDecelerate"),
       useNativeDriver: Platform.OS !== "web",
-    }).start();
+    }).start(({ finished }) => {
+      // A newer change took over: it settles the wrapper itself.
+      if (finished) setAnimating(false);
+    });
   }, [transitionKey, progress]);
 
   const translateY = useMemo(
@@ -65,7 +75,10 @@ const PageTransition = ({
   return (
     <Animated.View
       testID={testID}
-      style={[styles.fill, { opacity: progress, transform: [{ translateY }] }]}
+      style={[
+        styles.fill,
+        animating && { opacity: progress, transform: [{ translateY }] },
+      ]}
     >
       {children}
     </Animated.View>

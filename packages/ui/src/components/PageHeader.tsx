@@ -7,8 +7,8 @@ import Typography from "./Typography";
 import { HStack, VStack } from "./Layout/Stack";
 
 export interface PageHeaderProps {
-  /** The page's name, drawn `headlineSmall` in `primary`. */
-  title: string;
+  /** The page's name, drawn `headlineSmall` in `primary`. Left out, no heading is drawn. */
+  title?: string;
   /** A short caption above the title (`labelMedium`), such as the kind of record. */
   overline?: string;
   /** Drawn beside the title, usually a `StatusBadge`. */
@@ -69,19 +69,23 @@ const PageHeader = ({
                 {overline}
               </Typography>
             ) : null}
-            <HStack spacing="s" align="center" wrap>
-              <Typography
-                variant="headlineSmall"
-                color="primary"
-                accessibilityRole="header"
-                testID="page-title"
-                nowrap
-                style={styles.title}
-              >
-                {title}
-              </Typography>
-              {status}
-            </HStack>
+            {title || status ? (
+              <HStack spacing="s" align="center" wrap>
+                {title ? (
+                  <Typography
+                    variant="headlineSmall"
+                    color="primary"
+                    accessibilityRole="header"
+                    testID="page-title"
+                    nowrap
+                    style={styles.title}
+                  >
+                    {title}
+                  </Typography>
+                ) : null}
+                {status}
+              </HStack>
+            ) : null}
           </VStack>
         </HStack>
         {actions != null && (

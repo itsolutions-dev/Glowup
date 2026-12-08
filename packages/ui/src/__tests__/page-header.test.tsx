@@ -45,6 +45,16 @@ const commonParent = (a: any, b: any) => {
 };
 
 describe("PageHeader", () => {
+  it("draws no heading without a title", async () => {
+    const { queryByTestId, queryByRole, getByText } = await draw(
+      <PageHeader overline="Cliente" actions={<Text>Azione</Text>} />,
+    );
+    expect(queryByTestId("page-title")).toBeNull();
+    expect(queryByRole("header")).toBeNull();
+    expect(getByText("Cliente")).toBeTruthy();
+    expect(getByText("Azione")).toBeTruthy();
+  });
+
   it("draws the title as headlineSmall in primary", async () => {
     const { getByTestId } = await draw(<PageHeader title="Clienti" />);
     const title = getByTestId("page-title");

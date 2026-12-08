@@ -2642,18 +2642,18 @@ page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`
 width the actions wrap onto a line of their own below the title, still at the end, and the title stays on one
 line, cut with an ellipsis when it does not fit.
 
-| Prop      | Type                | Default  | Description                                                 |
-| --------- | ------------------- | -------- | ----------------------------------------------------------- |
-| title     | `string` (required) |          | The page's name                                             |
-| overline  | `string`            |          | A short caption above the title, such as the kind of record |
-| status    | `ReactNode`         |          | Beside the title, usually a `StatusBadge`                   |
-| avatar    | `ReactNode`         |          | Before the title block, usually an `Avatar`                 |
-| onBack    | `() => void`        |          | Draws the back arrow before the title                       |
-| backLabel | `string`            | `"Back"` | Accessible name of the back arrow                           |
-| actions   | `ReactNode`         |          | At the end of the title row                                 |
-| toolbar   | `ReactNode`         |          | A row below the title: filters, a search, tabs              |
-| hero      | `boolean`           | `false`  | Draws everything inside an elevation-2 `Paper`              |
-| testID    | `string`            |          | On the root: the band, or the `Paper` as hero               |
+| Prop      | Type         | Default  | Description                                                 |
+| --------- | ------------ | -------- | ----------------------------------------------------------- |
+| title     | `string`     |          | The page's name; left out, no heading is drawn              |
+| overline  | `string`     |          | A short caption above the title, such as the kind of record |
+| status    | `ReactNode`  |          | Beside the title, usually a `StatusBadge`                   |
+| avatar    | `ReactNode`  |          | Before the title block, usually an `Avatar`                 |
+| onBack    | `() => void` |          | Draws the back arrow before the title                       |
+| backLabel | `string`     | `"Back"` | Accessible name of the back arrow                           |
+| actions   | `ReactNode`  |          | At the end of the title row                                 |
+| toolbar   | `ReactNode`  |          | A row below the title: filters, a search, tabs              |
+| hero      | `boolean`    | `false`  | Draws everything inside an elevation-2 `Paper`              |
+| testID    | `string`     |          | On the root: the band, or the `Paper` as hero               |
 
 ```tsx
 <Page scroll>

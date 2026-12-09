@@ -26,9 +26,12 @@ export const useInSnackbarStack = () => useContext(InSnackbarStack);
  */
 export const SnackbarStack = ({
   position,
+  insetStart = 0,
   children,
 }: {
   position: SnackbarPosition;
+  /** Pixels kept free at the left of the window (a sidebar): the stack lays out over the rest. */
+  insetStart?: number;
   children: React.ReactNode;
 }) => {
   const { theme } = useTheme();
@@ -47,7 +50,7 @@ export const SnackbarStack = ({
           {
             position: "absolute",
             zIndex: 1000,
-            left: SIDE_GAP + insets.left,
+            left: SIDE_GAP + insets.left + insetStart,
             right: SIDE_GAP + insets.right,
             alignItems: ALIGN[horizontal],
             gap: theme.spacing.s,

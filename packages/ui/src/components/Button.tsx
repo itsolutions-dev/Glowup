@@ -323,8 +323,12 @@ const Button = ({
             ...gradient,
             borderWidth: inset,
             borderColor: border || "transparent",
-            paddingVertical: (dense ? 10 : theme.spacing.m) - inset,
-            paddingHorizontal: theme.spacing.m - inset,
+            paddingVertical:
+              (dense
+                ? theme.components.button.densePaddingVertical
+                : theme.components.button.paddingVertical) - inset,
+            paddingHorizontal:
+              theme.components.button.paddingHorizontal - inset,
             ...ring,
             opacity: isDisabled ? 0.38 : 1,
           },
@@ -370,7 +374,7 @@ const makeStyles = (theme: Theme) =>
       marginBottom: theme.spacing.xs,
       marginLeft: theme.spacing.xs,
       marginRight: theme.spacing.xs,
-      borderRadius: theme.shape.medium,
+      borderRadius: theme.components.button.radius,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.colors.primary,
@@ -380,7 +384,7 @@ const makeStyles = (theme: Theme) =>
     },
     buttonText: {
       color: theme.colors.onPrimary,
-      ...theme.typography.labelMedium,
+      ...theme.typography[theme.components.button.typography],
       marginLeft: theme.spacing.xs,
       marginRight: theme.spacing.xs,
     },

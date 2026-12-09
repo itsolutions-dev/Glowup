@@ -29,7 +29,13 @@ import type { MaterialCommunityIconsGlyphs } from "../types";
 const ignore = () => {};
 
 /** Maximum dialog widths: the dialog is 85% of the window, up to this many px. */
-const MAX_WIDTHS = { xs: 360, sm: 480, md: 560, lg: 800 } as const;
+const MAX_WIDTHS = {
+  xs: 360,
+  sm: 480,
+  md: 560,
+  lg: 800,
+  xl: 1100,
+} as const;
 
 /** The size of the close control, which the title makes room for. */
 const CLOSE_SIZE = 40;
@@ -98,7 +104,8 @@ export interface DialogProps {
   disableBackdropClick?: boolean;
   /**
    * How wide the dialog may grow on a wide window: `"xs"` 360, `"sm"` 480,
-   * `"md"` 560, `"lg"` 800. Defaults to `"md"`. Ignored by `fullScreen`.
+   * `"md"` 560, `"lg"` 800, `"xl"` 1100. Defaults to `"md"`. Ignored by
+   * `fullScreen`.
    */
   width?: DialogWidth;
   /**
@@ -597,7 +604,7 @@ const makeStyles = (theme: Theme) =>
       // Keeps a tall dialog on screen; the body scrolls when `scrollable`.
       maxHeight: "90%",
       backgroundColor: theme.colors.surfaceContainer,
-      borderRadius: theme.shape.extraLarge,
+      borderRadius: theme.components.dialog.radius,
       padding: theme.spacing.m,
       alignItems: "center",
       shadowColor: theme.colors.shadow,

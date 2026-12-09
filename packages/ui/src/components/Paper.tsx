@@ -25,17 +25,10 @@ const Paper = ({
 
   const elev = elevation < 0 ? 0 : elevation > 5 ? 5 : elevation;
 
-  const backgroundColor = useMemo(() => {
-    const levels: Record<number, string> = {
-      0: theme.colors.surface,
-      1: theme.colors.surfaceContainerLow,
-      2: theme.colors.surfaceContainer,
-      3: theme.colors.surfaceContainerHigh,
-      4: theme.colors.surfaceContainerHighest,
-      5: theme.colors.surfaceDim,
-    };
-    return levels[elev] || levels[0];
-  }, [elev, theme.colors]);
+  // Each level's role is a token (`theme.components.paper.surface`): a palette
+  // can draw its low levels on `surface` and let the shadow lift them.
+  const backgroundColor =
+    theme.colors[theme.components.paper.surface[elev]] ?? theme.colors.surface;
 
   return (
     <View
@@ -54,6 +47,17 @@ const Paper = ({
   );
 };
 
+/**
+ * A level's web shadow, from `theme.components.paper.shadow`: nothing when the
+ * token is `"none"`, so a palette without shadows draws as it always did.
+ */
+const webShadow = (theme: Theme, level: number): ViewStyle => {
+  const shadow = theme.components.paper.shadow[level];
+  return shadow && shadow !== "none"
+    ? ({ boxShadow: shadow } as ViewStyle)
+    : {};
+};
+
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     paper: {
@@ -65,7 +69,7 @@ const makeStyles = (theme: Theme) =>
       borderWidth: 1,
       borderColor: theme.colors.outlineVariant,
     },
-    // Traditional shadow fallback for iOS/Android
+    // A shadow per level: native on iOS and Android, the theme's token on the web.
     elevation1: {
       ...Platform.select({
         ios: {
@@ -75,6 +79,7 @@ const makeStyles = (theme: Theme) =>
           shadowRadius: 1,
         },
         android: { elevation: 1 },
+        web: webShadow(theme, 1),
       }),
     },
     elevation2: {
@@ -87,6 +92,7 @@ const makeStyles = (theme: Theme) =>
           shadowRadius: 3,
         },
         android: { elevation: 2 },
+        web: webShadow(theme, 2),
       }),
     },
     elevation3: {
@@ -98,6 +104,7 @@ const makeStyles = (theme: Theme) =>
           shadowRadius: 6,
         },
         android: { elevation: 6 },
+        web: webShadow(theme, 3),
       }),
     },
     elevation4: {
@@ -110,6 +117,7 @@ const makeStyles = (theme: Theme) =>
           shadowRadius: 8,
         },
         android: { elevation: 8 },
+        web: webShadow(theme, 4),
       }),
     },
     elevation5: {
@@ -122,6 +130,7 @@ const makeStyles = (theme: Theme) =>
           shadowRadius: 10,
         },
         android: { elevation: 12 },
+        web: webShadow(theme, 5),
       }),
     },
   });

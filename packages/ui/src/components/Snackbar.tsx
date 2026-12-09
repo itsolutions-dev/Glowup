@@ -336,9 +336,9 @@ const makeStyles = (theme: Theme, colors: SnackbarColors) =>
       alignItems: "center",
       justifyContent: "space-between",
       backgroundColor: colors.background,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderRadius: theme.shape.medium,
+      paddingVertical: theme.components.snackbar.paddingVertical,
+      paddingHorizontal: theme.components.snackbar.paddingHorizontal,
+      borderRadius: theme.components.snackbar.radius,
       minHeight: 48,
       width: "100%",
       maxWidth: 600, // For tablet/web
@@ -348,7 +348,7 @@ const makeStyles = (theme: Theme, colors: SnackbarColors) =>
       ...Platform.select({
         web: {
           userSelect: "none",
-          boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+          boxShadow: theme.components.snackbar.shadow,
         },
         ios: {
           shadowColor: theme.colors.shadow,

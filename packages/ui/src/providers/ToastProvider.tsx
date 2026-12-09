@@ -101,14 +101,16 @@ const ToastViewport = ({
   hide,
   duration,
   closeLabel,
+  insetStart,
 }: {
   stacks: [SnackbarPosition, QueuedToast[]][];
   hide: (key: string) => void;
   duration?: number;
   closeLabel?: string;
+  insetStart: number;
 }) =>
   stacks.map(([at, toasts]) => (
-    <SnackbarStack key={at} position={at}>
+    <SnackbarStack key={at} position={at} insetStart={insetStart}>
       {/* The newest is nearest the edge: first from a top edge, last from a bottom one. */}
       {(at.startsWith("top") ? [...toasts].reverse() : toasts).map((toast) => (
         <Snackbar
@@ -154,6 +156,12 @@ export interface ToastProviderProps {
   duration?: number;
   /** Accessible name of a toast's close button. Defaults to `"Close"`. */
   closeLabel?: string;
+  /**
+   * Pixels at the left of the window the toasts keep clear of, such as a
+   * sidebar's width: they lay out, and centre, over the area to its right.
+   * Defaults to `0`, the whole window.
+   */
+  insetStart?: number;
 }
 
 /**
@@ -166,6 +174,7 @@ export const ToastProvider = ({
   maxVisible = 1,
   duration,
   closeLabel,
+  insetStart = 0,
 }: ToastProviderProps) => {
   const [queue, setQueue] = useState<QueuedToast[]>([]);
   // The queue also lives in a ref, so the API below can stay one object for
@@ -229,6 +238,7 @@ export const ToastProvider = ({
       hide={api.hide}
       duration={duration}
       closeLabel={closeLabel}
+      insetStart={insetStart}
     />
   );
 

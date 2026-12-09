@@ -3443,7 +3443,7 @@
           "type": "DialogWidth",
           "required": false,
           "default": "\"md\"",
-          "description": "How wide the dialog may grow on a wide window: `\"xs\"` 360, `\"sm\"` 480,\n`\"md\"` 560, `\"lg\"` 800. Defaults to `\"md\"`. Ignored by `fullScreen`.",
+          "description": "How wide the dialog may grow on a wide window: `\"xs\"` 360, `\"sm\"` 480,\n`\"md\"` 560, `\"lg\"` 800, `\"xl\"` 1100. Defaults to `\"md\"`. Ignored by\n`fullScreen`.",
           "deprecated": false
         }
       ]
@@ -6109,13 +6109,6 @@
       "extends": [],
       "props": [
         {
-          "name": "title",
-          "type": "string",
-          "required": true,
-          "description": "The page's name, drawn `headlineSmall` in `primary`.",
-          "deprecated": false
-        },
-        {
           "name": "actions",
           "type": "ReactNode",
           "required": false,
@@ -6170,6 +6163,13 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "The page's name, drawn `headlineSmall` in `primary`. Left out, no heading is drawn.",
           "deprecated": false
         },
         {
@@ -10638,6 +10638,14 @@
           "type": "number",
           "required": false,
           "description": "Auto-hide delay in ms of a toast that sets none. Defaults to 4000.",
+          "deprecated": false
+        },
+        {
+          "name": "insetStart",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Pixels at the left of the window the toasts keep clear of, such as a\nsidebar's width: they lay out, and centre, over the area to its right.\nDefaults to `0`, the whole window.",
           "deprecated": false
         },
         {

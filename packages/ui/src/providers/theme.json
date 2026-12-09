@@ -229,6 +229,44 @@
     "large": 16,
     "extraLarge": 28
   },
+  "components": {
+    "paper": {
+      "surface": [
+        "surface",
+        "surfaceContainerLow",
+        "surfaceContainer",
+        "surfaceContainerHigh",
+        "surfaceContainerHighest",
+        "surfaceDim"
+      ],
+      "shadow": {
+        "light": ["none", "none", "none", "none", "none", "none"],
+        "dark": ["none", "none", "none", "none", "none", "none"]
+      }
+    },
+    "button": {
+      "typography": "labelMedium",
+      "paddingVertical": 16,
+      "densePaddingVertical": 10,
+      "paddingHorizontal": 16,
+      "radius": "medium"
+    },
+    "chip": {
+      "radius": "medium"
+    },
+    "dialog": {
+      "radius": "extraLarge"
+    },
+    "snackbar": {
+      "radius": "medium",
+      "paddingVertical": 12,
+      "paddingHorizontal": 16,
+      "shadow": {
+        "light": "0 4px 12px rgba(0,0,0,0.2)",
+        "dark": "0 4px 12px rgba(0,0,0,0.2)"
+      }
+    }
+  },
   "iconSize": {
     "small": 16,
     "medium": 20,

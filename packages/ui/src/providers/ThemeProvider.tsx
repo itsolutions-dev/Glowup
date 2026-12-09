@@ -106,6 +106,77 @@ export interface ThemeShapeTokens {
   extraLarge: number;
 }
 
+/** A corner radius as a component token gives it: a `shape` token's name, or pixels. */
+export type ShapeValue = keyof ThemeShapeTokens | number;
+
+/**
+ * The look of the components that a palette can set apart from the colours,
+ * resolved for the current scheme: radii in pixels, one web shadow per token.
+ * Read it as `theme.components`; `theme.json` holds the defaults and a palette
+ * overrides them through `ThemePalette.components`.
+ */
+export interface ThemeComponentTokens {
+  paper: {
+    /** The colour role of each elevation level's surface, 0 to 5. */
+    surface: (keyof ThemeColorTokens)[];
+    /**
+     * The web `box-shadow` of each elevation level, 0 to 5; `"none"` draws
+     * none. iOS and Android keep their own shadow per level.
+     */
+    shadow: string[];
+  };
+  button: {
+    /** The type role of the label. */
+    typography: TypographyVariant;
+    /** Vertical padding at the normal density (an outlined button takes its 1px border from it). */
+    paddingVertical: number;
+    /** Vertical padding at the dense density. */
+    densePaddingVertical: number;
+    paddingHorizontal: number;
+    radius: number;
+  };
+  chip: {
+    /** The radius of a `"rounded"` chip. */
+    radius: number;
+  };
+  dialog: {
+    radius: number;
+  };
+  snackbar: {
+    radius: number;
+    paddingVertical: number;
+    paddingHorizontal: number;
+    /** The web `box-shadow`; iOS and Android keep their own. */
+    shadow: string;
+  };
+}
+
+/**
+ * The component tokens as `theme.json` and a palette declare them: a radius
+ * may name a `shape` token (so it follows a palette's `shape`), and a shadow
+ * is given for each scheme.
+ */
+export interface ThemeComponentSpec {
+  paper: {
+    surface: ThemeComponentTokens["paper"]["surface"];
+    shadow: { light: string[]; dark: string[] };
+  };
+  button: Omit<ThemeComponentTokens["button"], "radius"> & {
+    radius: ShapeValue;
+  };
+  chip: { radius: ShapeValue };
+  dialog: { radius: ShapeValue };
+  snackbar: Omit<ThemeComponentTokens["snackbar"], "radius" | "shadow"> & {
+    radius: ShapeValue;
+    shadow: { light: string; dark: string };
+  };
+}
+
+/** What a palette sets differently, merged per token over `theme.json`'s `components`. */
+export type ThemeComponentOverrides = {
+  [K in keyof ThemeComponentSpec]?: Partial<ThemeComponentSpec[K]>;
+};
+
 /**
  * A brand gradient for one scheme: the two colours it runs between and the
  * colour of the content drawn on it.
@@ -187,6 +258,11 @@ export interface Theme {
   typography: { [key in TypographyVariant]: TextStyle };
   spacing: ThemeSpacingTokens;
   shape: ThemeShapeTokens;
+  /**
+   * Per-component look (card surfaces and shadows, button, chip, dialog and
+   * snackbar shape) for the current scheme and palette.
+   */
+  components: ThemeComponentTokens;
   /** Icon sizes in density-independent pixels, by name. */
   iconSize: Record<IconSize, number>;
   motion: ThemeMotionTokens;
@@ -218,6 +294,28 @@ type _ThemeTokensInSync = AllTrue<
     Exact<ThemeColorTokens, typeof themeConfig.colors.dark>,
     Exact<ThemeSpacingTokens, typeof themeConfig.spacing>,
     Exact<ThemeShapeTokens, typeof themeConfig.shape>,
+    // The JSON types a radius or a role name as `string`: the names are compared.
+    Exact<keyof ThemeComponentSpec, keyof typeof themeConfig.components>,
+    Exact<
+      keyof ThemeComponentSpec["paper"],
+      keyof typeof themeConfig.components.paper
+    >,
+    Exact<
+      keyof ThemeComponentSpec["button"],
+      keyof typeof themeConfig.components.button
+    >,
+    Exact<
+      keyof ThemeComponentSpec["chip"],
+      keyof typeof themeConfig.components.chip
+    >,
+    Exact<
+      keyof ThemeComponentSpec["dialog"],
+      keyof typeof themeConfig.components.dialog
+    >,
+    Exact<
+      keyof ThemeComponentSpec["snackbar"],
+      keyof typeof themeConfig.components.snackbar
+    >,
     Exact<IconSize, keyof typeof themeConfig.iconSize>,
     // The JSON types a curve as `number[]`, so the tuple itself cannot be
     // compared: the names are.
@@ -249,6 +347,43 @@ interface ThemeContextType {
   setPalette: (palette: ThemePalette) => void;
 }
 
+const baseComponents = themeConfig.components as ThemeComponentSpec;
+
+/**
+ * `theme.json`'s component tokens with a palette's overrides merged per token,
+ * resolved for one scheme: shape names become pixels, shadows the scheme's.
+ */
+const resolveComponents = (
+  overrides: ThemeComponentOverrides | undefined,
+  shape: ThemeShapeTokens,
+  dark: boolean,
+): ThemeComponentTokens => {
+  const spec: ThemeComponentSpec = {
+    paper: { ...baseComponents.paper, ...overrides?.paper },
+    button: { ...baseComponents.button, ...overrides?.button },
+    chip: { ...baseComponents.chip, ...overrides?.chip },
+    dialog: { ...baseComponents.dialog, ...overrides?.dialog },
+    snackbar: { ...baseComponents.snackbar, ...overrides?.snackbar },
+  };
+  const radius = (value: ShapeValue) =>
+    typeof value === "number" ? value : shape[value];
+  const scheme = dark ? "dark" : "light";
+  return {
+    paper: {
+      surface: spec.paper.surface,
+      shadow: spec.paper.shadow[scheme],
+    },
+    button: { ...spec.button, radius: radius(spec.button.radius) },
+    chip: { radius: radius(spec.chip.radius) },
+    dialog: { radius: radius(spec.dialog.radius) },
+    snackbar: {
+      ...spec.snackbar,
+      radius: radius(spec.snackbar.radius),
+      shadow: spec.snackbar.shadow[scheme],
+    },
+  };
+};
+
 // Outside a provider: the theme a provider gives with no OS preference, so a
 // component looks the same with or without one (it used to be dark).
 const ThemeContext = createContext<ThemeContextType>({
@@ -258,6 +393,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
     spacing: themeConfig.spacing,
     shape: themeConfig.shape,
+    components: resolveComponents(undefined, themeConfig.shape, false),
     iconSize: themeConfig.iconSize,
     motion: themeConfig.motion as ThemeMotionTokens,
     gradient: null,
@@ -388,23 +524,24 @@ export const ThemeProvider = ({
   // Stable across unrelated re-renders of whatever mounts the provider: some
   // seventy components memoise their styles on `theme`, so a fresh object on
   // every render would rebuild every StyleSheet in the tree each time.
-  const theme = useMemo<Theme>(
-    () => ({
+  const theme = useMemo<Theme>(() => {
+    const shape = palette.shape
+      ? { ...themeConfig.shape, ...palette.shape }
+      : themeConfig.shape;
+    return {
       colors: mode === "dark" ? palette.dark : palette.light,
       typography: mergeTypography(palette.typography),
       spacing: themeConfig.spacing,
-      shape: palette.shape
-        ? { ...themeConfig.shape, ...palette.shape }
-        : themeConfig.shape,
+      shape,
+      components: resolveComponents(palette.components, shape, mode === "dark"),
       iconSize: themeConfig.iconSize,
       motion: themeConfig.motion as ThemeMotionTokens,
       gradient: palette.gradient?.[mode === "dark" ? "dark" : "light"] ?? null,
       charts:
         mode === "dark" ? themeConfig.charts.dark : themeConfig.charts.light,
       isDark: mode === "dark",
-    }),
-    [palette, mode],
-  );
+    };
+  }, [palette, mode]);
 
   useEffect(() => {
     if (!themeScrollbars) return undefined;

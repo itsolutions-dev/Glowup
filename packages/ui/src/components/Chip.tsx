@@ -161,7 +161,7 @@ const Chip = ({
       ? height / 2
       : borderShape === "squared"
         ? 0
-        : theme.shape.medium;
+        : theme.components.chip.radius;
 
   return (
     // Plain container: keeps the close icon a SIBLING of the body press target

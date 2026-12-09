@@ -71,6 +71,17 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
 
 - **Spacing**: `xs:4  s:8  m:16  l:24  xl:32`
 - **Shape (corner radius)**: `small:8  medium:12  large:16  extraLarge:28`
+- **Component tokens** (`theme.components`, defaults in `theme.json`, a palette overrides them per token
+  through `components`; a radius may name a `shape` token and follows it, or be pixels; a shadow is a web
+  `box-shadow` given per scheme, iOS and Android keep their own):
+  - `paper.surface` — the colour role of each elevation level 0–5 (`surface`, `surfaceContainerLow`,
+    `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceDim`);
+    `paper.shadow` — the web shadow of each level (`"none"` at every level by default).
+  - `button` — `typography` (`labelMedium`), `paddingVertical` 16, `densePaddingVertical` 10,
+    `paddingHorizontal` 16, `radius` (`medium`).
+  - `chip.radius` (`medium`), `dialog.radius` (`extraLarge`).
+  - `snackbar` — `radius` (`medium`), `paddingVertical` 12, `paddingHorizontal` 16, `shadow`
+    (`0 4px 12px rgba(0,0,0,0.2)`).
 
 ### 1.5 Theme utilities
 
@@ -103,12 +114,16 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
   done): Android measures a label once, with the stand-in font if the real one has not
   arrived, and keeps that width, so medium-weight labels come out cut ("Sav", "Dai…").
 - A palette may also set `shape` (a `Partial` of the corner radii, merged per token over `theme.json`:
-  `databeasy` has `{ large: 18 }`, the radius of `Paper` and cards, and keeps `medium` 12 for fields and
-  buttons) and `gradient` (`{ light, dark }`, each `{ from, to, on }`: the two colours and the colour of what is drawn on
+  `databeasy` has `{ large: 18 }`, the radius of `Paper` and cards, and keeps `medium` 12 for fields) and `gradient` (`{ light, dark }`, each `{ from, to, on }`: the two colours and the colour of what is drawn on
   it; exposed as `theme.gradient` for the current scheme, `null` when absent). The gradient is
   a palette property, not a `theme.json` token: draw it with `gradientStyle(theme.gradient.from, theme.gradient.to)`
   and paint on it with `theme.gradient.on`, or let `Button brand` and `Drawer selectedStyle="brand"` do it.
   `databeasy` is `#1D5A9D` to `#61B340` with white content in light, `#5893D4` to `#61B340` with `#0A2540` in dark.
+- A palette may also set `components` (`ThemeComponentOverrides`, merged per token over the defaults of §1.4,
+  read as `theme.components`). `databeasy` draws elevations 0–2 on `surface` (white cards on the `#F0F2F5` page)
+  with web shadows from `0 1px 3px rgba(0,0,0,0.12)` at level 1 up the Material scale, darker in dark;
+  buttons on `labelLarge` (14/500) with padding 6/16 (dense 4/16) and radius 25; chips at 25; dialogs at
+  `large` (18); a snackbar at radius 4, padding 6/16, with the Material elevation-6 shadow.
 - `createPalette(seed, { id?, name?, chroma? })` — the same derivation for a brand colour.
   Error stays the fixed Material red whatever the seed.
 - `<ThemeProvider initialPalette={palettes.teal}>` picks one on mount;
@@ -203,6 +218,10 @@ Elevated / tonal surface container.
 | outline   | boolean    | `false` |     | 1px outlineVariant border     |
 | glow      | boolean    | `false` |     | Use glow instead of shadow    |
 | style     | ViewStyle  |         |     |                               |
+
+Each level's surface is the colour role in `theme.components.paper.surface`, and on the web its shadow is
+`theme.components.paper.shadow` (none by default, so the tone alone carries the level); iOS and Android
+draw a native shadow per level.
 
 ### Card
 
@@ -318,6 +337,9 @@ variant, the button is drawn as usual.
 `color` takes a colour role (`ColorRole`, also the `color` of `IconButton`, `Chip` and `Badge`):
 `primary`, `secondary`, `tertiary`, `error` (the destructive treatment), `success`, `warning`,
 `info` or `neutral`. The last four come from fixed hues kept off the seed.
+
+The label's type role, the padding (normal and dense) and the radius are `theme.components.button`
+(§1.4); an outlined button takes its 1px border from the padding.
 
 Hover, press and focus feedback never changes a control's layout box (border, padding, size):
 the border is the same idle and hovered, and the ring is a shadow (`getFocusRing`).
@@ -616,7 +638,7 @@ A primary action (`children`, `iconName`, `onPress`) joined to a trailing button
 | variant  | `"filled" \| "tonal" \| "outlined"`    | `filled`  |     |                                                             |
 | color    | `ColorRole`                            |           |     | Same roles as `Button`; omit for the neutral secondary look |
 | size     | `"small" \| "medium" \| "large"`       | `medium`  |     | 24 / 32 / 40px                                              |
-| border   | `"rounded" \| "squared" \| "circular"` | `rounded` |     | Corner shape                                                |
+| border   | `"rounded" \| "squared" \| "circular"` | `rounded` |     | Corner shape; `rounded` is `theme.components.chip.radius`   |
 | disabled | boolean                                | `false`   |     |                                                             |
 | style    | object                                 |           |     |                                                             |
 
@@ -1916,6 +1938,7 @@ uses).
 
 A transient message, animated in and out; bottom centre by default. It comes in with `medium1` and
 leaves with `short4` (Motion tokens, §1.8), and appears and disappears at once under reduced motion.
+Its radius, padding and web shadow are `theme.components.snackbar` (§1.4); the colours stay the roles below.
 
 | Prop      | Type                                                                                              | Default         | Req | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------- | --------------- | --- | ------------------------------------------------------------------------------------------------------------ |
@@ -1974,31 +1997,31 @@ Centred dialog surface. It fades in and grows from 95% with `medium2` and leaves
 (Motion tokens, §1.8); `animationType="none"` is instant and a full-screen dialog slides. The close control is an icon in the header (`closeIcon`), which `onClose`
 turns on; a dialog with `actions` has its own way out and can hide it.
 
-| Prop                 | Type                                  | Default  | Req | Description                                                                                                                                         |
-| -------------------- | ------------------------------------- | -------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| visible              | boolean                               | —        | ✓   | Whether the dialog is on screen                                                                                                                     |
-| children             | ReactNode \| string                   | —        | ✓   | Body (string → styled text)                                                                                                                         |
-| title                | string                                |          |     |                                                                                                                                                     |
-| icon                 | `IconSource`                          |          |     | Hero glyph above the title; centres the header                                                                                                      |
-| onClose              | () => void                            |          |     | Asks the dialog to close: the close icon, a click on the backdrop, Escape (web) and Android back. Without it `visible` stays up to the app          |
-| closeIcon            | glyph name \| ReactElement \| `false` | `close`  |     | The close icon in the header, shown while `onClose` is set; `false` hides it. Hidden, a dialog without `actions` falls back to a `closeText` button |
-| closeText            | string                                | `Close`  |     | Accessible name of the close icon, and the label of the fallback close button                                                                       |
-| disableEscapeKeyDown | boolean                               | `false`  |     | Keeps Escape (web) and Android back from calling `onClose`; for a decision the user must not skip                                                   |
-| disableBackdropClick | boolean                               | `false`  |     | Keeps a click on the backdrop from calling `onClose`                                                                                                |
-| width                | `"xs" \| "sm" \| "md" \| "lg"`        | `md`     |     | How wide the dialog may grow on a wide window: 360 / 480 / 560 / 800 px (it is 85% of the window up to that). Ignored by `fullScreen`               |
-| height               | number \| `"60%"`                     |          |     | A fixed height for the card, in px or as a percentage of the window; the body scrolls. Never past 90% of the window. Ignored by `fullScreen`        |
-| scrollable           | boolean                               | `false`  |     | Scrolls the body when the content is taller than the dialog                                                                                         |
-| form                 | boolean                               | `false`  |     | Wraps the body and `actions` in a `Form`, so a `Button type="submit"` in `actions` (or Enter in a field, on web) calls `onSubmit`                   |
-| onSubmit             | () => void                            |          |     | Called when the `form` is submitted; only used with `form`                                                                                          |
-| actions              | ReactNode                             |          |     | Trailing action row; replaces the fallback close button. In a full-screen dialog it moves into the header                                           |
-| fullScreen           | boolean                               | `false`  |     | M3 full-screen dialog: close, title and `actions` in a header row, scrolling body                                                                   |
-| role                 | `"dialog" \| "alertdialog"`           |          |     | ARIA role of the card: `alertdialog` is for a dialog that interrupts for an answer (see `AlertDialog`)                                              |
-| describedBy          | string                                |          |     | The `nativeID` of the element that describes the dialog, set as `aria-describedby`; only used with `role`                                           |
-| initialFocus         | `"auto" \| "actions"`                 | `auto`   |     | Web: where focus goes once open: the modal's focus trap's pick, or the first control of `actions`                                                   |
-| animationType        | `"none" \| "slide" \| "fade"`         | `fade`   |     |                                                                                                                                                     |
-| transparent          | boolean                               | `true`   |     |                                                                                                                                                     |
-| slotStyles           | `DialogSlotStyles`                    |          |     | Style overrides, merged after the dialog's own: `backdrop`, `container`, `header`, `title`, `content`, `actions`                                    |
-| testID               | string                                | `dialog` |     | Root; the scrim gets `${testID}-scrim`, the close icon `${testID}-close`, the form `${testID}-form`                                                 |
+| Prop                 | Type                                   | Default  | Req | Description                                                                                                                                         |
+| -------------------- | -------------------------------------- | -------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| visible              | boolean                                | —        | ✓   | Whether the dialog is on screen                                                                                                                     |
+| children             | ReactNode \| string                    | —        | ✓   | Body (string → styled text)                                                                                                                         |
+| title                | string                                 |          |     |                                                                                                                                                     |
+| icon                 | `IconSource`                           |          |     | Hero glyph above the title; centres the header                                                                                                      |
+| onClose              | () => void                             |          |     | Asks the dialog to close: the close icon, a click on the backdrop, Escape (web) and Android back. Without it `visible` stays up to the app          |
+| closeIcon            | glyph name \| ReactElement \| `false`  | `close`  |     | The close icon in the header, shown while `onClose` is set; `false` hides it. Hidden, a dialog without `actions` falls back to a `closeText` button |
+| closeText            | string                                 | `Close`  |     | Accessible name of the close icon, and the label of the fallback close button                                                                       |
+| disableEscapeKeyDown | boolean                                | `false`  |     | Keeps Escape (web) and Android back from calling `onClose`; for a decision the user must not skip                                                   |
+| disableBackdropClick | boolean                                | `false`  |     | Keeps a click on the backdrop from calling `onClose`                                                                                                |
+| width                | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `md`     |     | How wide the dialog may grow on a wide window: 360 / 480 / 560 / 800 / 1100 px (it is 85% of the window up to that). Ignored by `fullScreen`        |
+| height               | number \| `"60%"`                      |          |     | A fixed height for the card, in px or as a percentage of the window; the body scrolls. Never past 90% of the window. Ignored by `fullScreen`        |
+| scrollable           | boolean                                | `false`  |     | Scrolls the body when the content is taller than the dialog                                                                                         |
+| form                 | boolean                                | `false`  |     | Wraps the body and `actions` in a `Form`, so a `Button type="submit"` in `actions` (or Enter in a field, on web) calls `onSubmit`                   |
+| onSubmit             | () => void                             |          |     | Called when the `form` is submitted; only used with `form`                                                                                          |
+| actions              | ReactNode                              |          |     | Trailing action row; replaces the fallback close button. In a full-screen dialog it moves into the header                                           |
+| fullScreen           | boolean                                | `false`  |     | M3 full-screen dialog: close, title and `actions` in a header row, scrolling body                                                                   |
+| role                 | `"dialog" \| "alertdialog"`            |          |     | ARIA role of the card: `alertdialog` is for a dialog that interrupts for an answer (see `AlertDialog`)                                              |
+| describedBy          | string                                 |          |     | The `nativeID` of the element that describes the dialog, set as `aria-describedby`; only used with `role`                                           |
+| initialFocus         | `"auto" \| "actions"`                  | `auto`   |     | Web: where focus goes once open: the modal's focus trap's pick, or the first control of `actions`                                                   |
+| animationType        | `"none" \| "slide" \| "fade"`          | `fade`   |     |                                                                                                                                                     |
+| transparent          | boolean                                | `true`   |     |                                                                                                                                                     |
+| slotStyles           | `DialogSlotStyles`                     |          |     | Style overrides, merged after the dialog's own: `backdrop`, `container`, `header`, `title`, `content`, `actions`                                    |
+| testID               | string                                 | `dialog` |     | Root; the scrim gets `${testID}-scrim`, the close icon `${testID}-close`, the form `${testID}-form`                                                 |
 
 **Role and focus.** Left out, `role` leaves the card with none of its own, and react-native-web's modal
 supplies `dialog`. With `role`, the card is labelled by its `title` (`aria-labelledby`) and described by
@@ -2258,7 +2281,8 @@ Mount `ToastProvider` once above the app; the queue is FIFO and renders one `Sna
 `ToastProvider` takes `position` (default `"bottom-center"`), where toasts appear unless one asks
 for another, and `maxVisible` (default `1`): up to that many toasts show together, stacked with a
 gap (top positions downward, bottom ones upward, the newest nearest the edge), each on its own
-timer, and the rest wait and appear in order as slots free. `useToast()` returns the same object for
+timer, and the rest wait and appear in order as slots free. `insetStart` (default `0`) keeps that many
+pixels at the left of the window clear, a sidebar's width: the toasts lay out and centre over the rest. `useToast()` returns the same object for
 the provider's whole life, so an effect depending on it runs once; `toast.queue` is read when
 accessed and does not re-render. A toast shown with the `id` of one already queued replaces it in its place, and restarts its timer if it is on screen. `toast.success`, `.error`, `.warning` and `.info` are `show` with the `severity` set.
 

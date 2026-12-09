@@ -2,6 +2,7 @@ import themeConfig from "./theme.json";
 import type {
   Theme,
   ThemeColorTokens,
+  ThemeComponentOverrides,
   ThemeGradient,
   ThemeShapeTokens,
 } from "./ThemeProvider";
@@ -49,6 +50,13 @@ export interface ThemePalette {
    * it. Leave it out and they fall back to the plain colours.
    */
   gradient?: { light: ThemeGradient; dark: ThemeGradient };
+  /**
+   * Component looks this palette sets differently (card surfaces and web
+   * shadows, button, chip, dialog and snackbar shape), merged per token over
+   * `theme.json`'s `components` and read as `theme.components`. Leave it out
+   * and the components look as they do by default.
+   */
+  components?: ThemeComponentOverrides;
 }
 
 /**

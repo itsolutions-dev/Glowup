@@ -2,6 +2,7 @@ import themeConfig from "./theme.json";
 import type {
   Theme,
   ThemeColorTokens,
+  ThemeComponentOverrides,
   ThemeGradient,
   ThemeShapeTokens,
   ThemeStatusTokens,
@@ -27,6 +28,7 @@ interface BrandPalette {
   iconSet: "material" | "eva";
   shape?: Partial<ThemeShapeTokens>;
   gradient?: { light: ThemeGradient; dark: ThemeGradient };
+  components?: ThemeComponentOverrides;
 }
 
 type Weight = "400" | "500" | "600" | "700";
@@ -142,13 +144,66 @@ export const BRAND_PALETTES: readonly BrandPalette[] = [
     seed: "#1D5B9D",
     typography: CRM_TYPE,
     iconSet: "material",
-    // Cards (Paper uses `large`) at 18; fields and buttons keep `medium`, 12.
+    // Cards (Paper uses `large`) at 18; fields keep `medium`, 12.
     shape: { large: 18 },
     // White on the green end in light; the dark pair lifts the blue so the
     // dark content reads on it.
     gradient: {
       light: { from: "#1D5A9D", to: "#61B340", on: "#FFFFFF" },
       dark: { from: "#5893D4", to: "#61B340", on: "#0A2540" },
+    },
+    // The mockup's components: white cards with a soft shadow (elevation 1 and
+    // 2 on `surface`, which the page's #F0F2F5 sets off), pill buttons and
+    // chips, dialogs at the cards' 18 and a square, MUI-like snackbar.
+    components: {
+      paper: {
+        surface: [
+          "surface",
+          "surface",
+          "surface",
+          "surfaceContainerHigh",
+          "surfaceContainerHighest",
+          "surfaceDim",
+        ],
+        shadow: {
+          light: [
+            "none",
+            "0 1px 3px rgba(0,0,0,0.12)",
+            "0 3px 1px -2px rgba(0,0,0,0.2), 0 2px 2px 0 rgba(0,0,0,0.14), 0 1px 5px 0 rgba(0,0,0,0.12)",
+            "0 3px 3px -2px rgba(0,0,0,0.2), 0 3px 4px 0 rgba(0,0,0,0.14), 0 1px 8px 0 rgba(0,0,0,0.12)",
+            "0 2px 4px -1px rgba(0,0,0,0.2), 0 4px 5px 0 rgba(0,0,0,0.14), 0 1px 10px 0 rgba(0,0,0,0.12)",
+            "0 3px 5px -1px rgba(0,0,0,0.2), 0 6px 10px 0 rgba(0,0,0,0.14), 0 1px 18px 0 rgba(0,0,0,0.12)",
+          ],
+          // A shadow barely shows on #111111: the same offsets, darker.
+          dark: [
+            "none",
+            "0 1px 3px rgba(0,0,0,0.5)",
+            "0 3px 1px -2px rgba(0,0,0,0.4), 0 2px 2px 0 rgba(0,0,0,0.3), 0 1px 5px 0 rgba(0,0,0,0.26)",
+            "0 3px 3px -2px rgba(0,0,0,0.4), 0 3px 4px 0 rgba(0,0,0,0.3), 0 1px 8px 0 rgba(0,0,0,0.26)",
+            "0 2px 4px -1px rgba(0,0,0,0.4), 0 4px 5px 0 rgba(0,0,0,0.3), 0 1px 10px 0 rgba(0,0,0,0.26)",
+            "0 3px 5px -1px rgba(0,0,0,0.4), 0 6px 10px 0 rgba(0,0,0,0.3), 0 1px 18px 0 rgba(0,0,0,0.26)",
+          ],
+        },
+      },
+      button: {
+        typography: "labelLarge",
+        paddingVertical: 6,
+        densePaddingVertical: 4,
+        paddingHorizontal: 16,
+        radius: 25,
+      },
+      chip: { radius: 25 },
+      dialog: { radius: "large" },
+      snackbar: {
+        radius: 4,
+        paddingVertical: 6,
+        paddingHorizontal: 16,
+        shadow: {
+          light:
+            "0 3px 5px -1px rgba(0,0,0,0.2), 0 6px 10px 0 rgba(0,0,0,0.14), 0 1px 18px 0 rgba(0,0,0,0.12)",
+          dark: "0 3px 5px -1px rgba(0,0,0,0.4), 0 6px 10px 0 rgba(0,0,0,0.3), 0 1px 18px 0 rgba(0,0,0,0.26)",
+        },
+      },
     },
     light: {
       primary: "#1D5B9D",

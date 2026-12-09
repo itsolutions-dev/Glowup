@@ -149,6 +149,21 @@ export interface ThemeComponentTokens {
     /** The web `box-shadow`; iOS and Android keep their own. */
     shadow: string;
   };
+  table: {
+    /** The colour role of the header row's background (`TableHead`). */
+    headerSurface: keyof ThemeColorTokens;
+    /**
+     * The type role of a header cell's text. `null` keeps the header's own
+     * look: the palette's `labelLarge` font at weight 700, the platform's size.
+     */
+    headerTypography: TypographyVariant | null;
+    /**
+     * The font size of a compact cell (`TableCell textSize="compact"`, which a
+     * `fit` `DataGrid` draws): `bodyMedium` at this size, its line height
+     * scaled to match.
+     */
+    compactCellFontSize: number;
+  };
 }
 
 /**
@@ -170,6 +185,7 @@ export interface ThemeComponentSpec {
     radius: ShapeValue;
     shadow: { light: string; dark: string };
   };
+  table: ThemeComponentTokens["table"];
 }
 
 /** What a palette sets differently, merged per token over `theme.json`'s `components`. */
@@ -316,6 +332,10 @@ type _ThemeTokensInSync = AllTrue<
       keyof ThemeComponentSpec["snackbar"],
       keyof typeof themeConfig.components.snackbar
     >,
+    Exact<
+      keyof ThemeComponentSpec["table"],
+      keyof typeof themeConfig.components.table
+    >,
     Exact<IconSize, keyof typeof themeConfig.iconSize>,
     // The JSON types a curve as `number[]`, so the tuple itself cannot be
     // compared: the names are.
@@ -364,6 +384,7 @@ const resolveComponents = (
     chip: { ...baseComponents.chip, ...overrides?.chip },
     dialog: { ...baseComponents.dialog, ...overrides?.dialog },
     snackbar: { ...baseComponents.snackbar, ...overrides?.snackbar },
+    table: { ...baseComponents.table, ...overrides?.table },
   };
   const radius = (value: ShapeValue) =>
     typeof value === "number" ? value : shape[value];
@@ -381,6 +402,7 @@ const resolveComponents = (
       radius: radius(spec.snackbar.radius),
       shadow: spec.snackbar.shadow[scheme],
     },
+    table: spec.table,
   };
 };
 

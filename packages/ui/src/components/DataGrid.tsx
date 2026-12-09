@@ -42,8 +42,8 @@ export interface ColumnDefinition {
   width?: CellWidth;
   /**
    * The narrowest the column gets, in px: for a column without `width`
-   * (default 150) or with a percentage one (default none). The grid scrolls
-   * sideways once its columns no longer fit.
+   * (default 150, or 96 in a `fit` grid) or with a percentage one (default
+   * none). The grid scrolls sideways once its columns no longer fit.
    */
   minWidth?: number;
   sortable?: boolean;
@@ -170,6 +170,14 @@ export interface DataGridProps {
    * row as usual. Keep the function stable (`useCallback`).
    */
   renderRow?: (row: any, index: number) => ReactNode;
+  /**
+   * Fits the grid to its box: a column without `width` is at least 96 px
+   * (unless its `minWidth` says), text cells are drawn compact
+   * (`components.table.compactCellFontSize`) and cut with an ellipsis, and the
+   * grid scrolls sideways only once the columns' minimums exceed the box.
+   * Defaults to `false`: 150 px columns at `bodyMedium`.
+   */
+  fit?: boolean;
   testID?: string;
 }
 
@@ -209,6 +217,7 @@ const DataGrid = ({
   rowActions,
   revealRowActions = "always",
   renderRow: renderWholeRow,
+  fit = false,
   testID,
 }: DataGridProps) => {
   const density = useDensity(densityProp);
@@ -242,7 +251,8 @@ const DataGrid = ({
     return most && most * ACTION_SIZE + 16;
   }, [allRows, rowActions]);
   // The grid is never narrower than its columns: past that it scrolls sideways.
-  const minWidth = gridMinWidth(orderedColumns, actionsWidth);
+  const flexMin = fit ? FIT_MIN : FLEX_MIN;
+  const minWidth = gridMinWidth(orderedColumns, actionsWidth, flexMin);
 
   const paged = !sections && typeof rowsPerPage === "number" && rowsPerPage > 0;
   const perPage = paged ? Math.floor(rowsPerPage) || 1 : 0;
@@ -337,7 +347,7 @@ const DataGrid = ({
         {orderedColumns.map((column, index) => (
           <TableHeaderCell
             key={column.id}
-            {...columnSize(column)}
+            {...columnSize(column, flexMin)}
             align={column.align ?? column.alignment}
             sortable={column.sortable}
             sortDirection={sortColumn === column.id ? sortDirection : null}
@@ -394,6 +404,8 @@ const DataGrid = ({
         actionsWidth={actionsWidth}
         revealOnHover={revealRowActions === "hover" && Platform.OS === "web"}
         renderWholeRow={renderWholeRow}
+        fit={fit}
+        flexMin={flexMin}
       />
     );
 
@@ -440,6 +452,8 @@ const DataGrid = ({
         bounces={false}
         contentContainerStyle={styles.fill}
         onLayout={(event) => setViewport(event.nativeEvent.layout.width)}
+        // A fitted grid that holds its columns has nothing to scroll sideways.
+        scrollEnabled={fit && viewport > 0 ? minWidth > viewport : undefined}
       >
         <View
           style={[
@@ -510,12 +524,14 @@ const DataGrid = ({
 
 // What a column without a width gets at least: the width every column had before they shared the free width.
 const FLEX_MIN = 150;
+// The same in a `fit` grid, which gives its columns the box before scrolling.
+const FIT_MIN = 96;
 // An action button's box (IconButton "medium").
 const ACTION_SIZE = 40;
 
-const columnSize = (column: ColumnDefinition) =>
+const columnSize = (column: ColumnDefinition, flexMin = FLEX_MIN) =>
   column.width === undefined
-    ? { width: column.minWidth ?? FLEX_MIN, flex: true }
+    ? { width: column.minWidth ?? flexMin, flex: true }
     : { width: column.width, minWidth: column.minWidth };
 
 const percent = (width: CellWidth | undefined) =>
@@ -526,16 +542,18 @@ const percent = (width: CellWidth | undefined) =>
  * percentage column grows with the grid, so the rest must fit in what it
  * leaves: W - Σ p·W >= the others. A percentage column held at its
  * `minWidth` counts as fixed, which may hold another, hence the loop.
+ * `flexMin` is what a column without a width counts as (150, 96 when `fit`).
  */
 export const gridMinWidth = (
   columns: ColumnDefinition[],
   extra = 0,
+  flexMin = FLEX_MIN,
 ): number => {
   const fixed = columns.reduce(
     (sum, column) =>
       typeof column.width === "string"
         ? sum
-        : sum + (column.width ?? column.minWidth ?? FLEX_MIN),
+        : sum + (column.width ?? column.minWidth ?? flexMin),
     extra,
   );
   let shares = columns.filter((column) => percent(column.width) > 0);
@@ -638,6 +656,8 @@ interface DataGridRowProps {
   actionsWidth: number;
   revealOnHover: boolean;
   renderWholeRow?: DataGridProps["renderRow"];
+  fit: boolean;
+  flexMin: number;
 }
 
 /**
@@ -662,6 +682,8 @@ const DataGridRow = React.memo(function DataGridRow({
   actionsWidth,
   revealOnHover,
   renderWholeRow,
+  fit,
+  flexMin,
 }: DataGridRowProps) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -684,8 +706,10 @@ const DataGridRow = React.memo(function DataGridRow({
       {columns.map((column, colIndex) => (
         <TableCell
           key={`${item.id ?? index}-${column.id}`}
-          {...columnSize(column)}
+          {...columnSize(column, flexMin)}
           align={column.align ?? column.alignment}
+          textSize={fit ? "compact" : "regular"}
+          textStyle={fit ? styles.clip : undefined}
           style={[
             colIndex === columns.length - 1 && !actionsWidth
               ? { borderRightWidth: 0 }
@@ -695,6 +719,8 @@ const DataGridRow = React.memo(function DataGridRow({
             // background (selected, hovered, `rowStyle`) would otherwise be
             // painted over by it.
             striped && { backgroundColor: stripeColor },
+            // A cell holds its content: text ends in an ellipsis, a node is clipped.
+            fit && styles.clipCell,
           ]}
         >
           {column.renderCell ? (
@@ -702,6 +728,7 @@ const DataGridRow = React.memo(function DataGridRow({
               column={column}
               item={item}
               value={item[column.id]}
+              compact={fit}
               // A sort moves rows to new indexes; a renderCell that declares one
               // or two parameters cannot read the index, and keeps what it drew.
               // Any other (three, or none as with rest parameters) gets it.
@@ -760,14 +787,20 @@ const CellContent = React.memo(function CellContent({
   item,
   value,
   index,
+  compact,
 }: {
   column: ColumnDefinition;
   item: any;
   value: unknown;
   index: number | undefined;
+  compact: boolean;
 }) {
   return (
-    <CellText align={column.align ?? column.alignment}>
+    <CellText
+      align={column.align ?? column.alignment}
+      textSize={compact ? "compact" : "regular"}
+      textStyle={compact ? styles.clip : undefined}
+    >
       {column.renderCell?.(value, item, index as number)}
     </CellText>
   );
@@ -801,6 +834,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   lastCell: { borderRightWidth: 0 },
+  // A fitted cell's text: never wider than the cell, so the ellipsis shows.
+  clip: { maxWidth: "100%" },
+  clipCell: { overflow: "hidden" },
   actions: { flexDirection: "row", justifyContent: "flex-end" },
   sectionRow: {
     borderBottomWidth: 1,

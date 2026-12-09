@@ -204,6 +204,13 @@ export const BRAND_PALETTES: readonly BrandPalette[] = [
           dark: "0 3px 5px -1px rgba(0,0,0,0.4), 0 6px 10px 0 rgba(0,0,0,0.3), 0 1px 18px 0 rgba(0,0,0,0.26)",
         },
       },
+      // The list's grey header row (#E4E8EE light) in 12/500, and the 13 px
+      // cells of a grid that fits its card.
+      table: {
+        headerSurface: "surfaceVariant",
+        headerTypography: "labelMedium",
+        compactCellFontSize: 13,
+      },
     },
     light: {
       primary: "#1D5B9D",

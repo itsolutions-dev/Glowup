@@ -265,6 +265,11 @@
         "light": "0 4px 12px rgba(0,0,0,0.2)",
         "dark": "0 4px 12px rgba(0,0,0,0.2)"
       }
+    },
+    "table": {
+      "headerSurface": "surfaceContainerLow",
+      "headerTypography": null,
+      "compactCellFontSize": 14
     }
   },
   "iconSize": {

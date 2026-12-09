@@ -82,6 +82,12 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
   - `chip.radius` (`medium`), `dialog.radius` (`extraLarge`).
   - `snackbar` — `radius` (`medium`), `paddingVertical` 12, `paddingHorizontal` 16, `shadow`
     (`0 4px 12px rgba(0,0,0,0.2)`).
+  - `table` — `headerSurface` (`surfaceContainerLow`), the role of the header row's background;
+    `headerTypography` (`null`: the palette's `labelLarge` font at weight 700, the platform's size), the type role
+    of a header cell's text; `compactCellFontSize` 14, the size of a compact cell (`TableCell textSize="compact"`,
+    used by a `fit` `DataGrid`), `bodyMedium` with its line height scaled.
+  - `Paper`'s tokens also draw `Drawer`, `HoverCard` and `DragDrop`'s raised item (`elevationStyle`): the surface
+    role of their level (a level whose role is `surfaceDim` is drawn `surfaceContainerHighest`) and its web shadow.
 
 ### 1.5 Theme utilities
 
@@ -123,7 +129,9 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
   read as `theme.components`). `databeasy` draws elevations 0–2 on `surface` (white cards on the `#F0F2F5` page)
   with web shadows from `0 1px 3px rgba(0,0,0,0.12)` at level 1 up the Material scale, darker in dark;
   buttons on `labelLarge` (14/500) with padding 6/16 (dense 4/16) and radius 25; chips at 25; dialogs at
-  `large` (18); a snackbar at radius 4, padding 6/16, with the Material elevation-6 shadow.
+  `large` (18); a snackbar at radius 4, padding 6/16, with the Material elevation-6 shadow; the table header on
+  `surfaceVariant` in `labelMedium` (12/500), compact cells at 13. Its elevation-1 `Drawer` (a sidebar) is white
+  with the level-1 shadow.
 - `createPalette(seed, { id?, name?, chroma? })` — the same derivation for a brand colour.
   Error stays the fixed Material red whatever the seed.
 - `<ThemeProvider initialPalette={palettes.teal}>` picks one on mount;
@@ -1511,28 +1519,29 @@ Virtualized, sortable grid: sortable columns, reorder, density, loading, empty s
 
 **DataGrid or Table?** `Table` is for simple data tables, drawn all at once. `DataGrid` is for large sortable grids: a virtualised list with sorting, column reorder, `renderCell` and infinite scroll. They are separate components and share `tableTitle`, `width`, `height`, `rowsPerPage`, `hover`, `selected`, `onClick` and `emptyMessage`; a column may be spelled `alignment` / `fallback` in both.
 
-| Prop                           | Type                          | Default  | Req | Description                                                                                                              |
-| ------------------------------ | ----------------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------ |
-| data                           | any[]                         | —        | ✓   | Row objects                                                                                                              |
-| columns                        | `ColumnDefinition[]`          | —        | ✓   | `{ id, label, width?, sortable?, align? \| alignment?, fallback?, renderCell? }`                                         |
-| tableTitle                     | string                        |          |     | Heading above the header row                                                                                             |
-| width                          | DimensionValue                |          |     | Fills the container by default                                                                                           |
-| height                         | DimensionValue                |          |     | The header stays in place and the rows scroll under it                                                                   |
-| rowsPerPage                    | number                        |          |     | Pages the rows under a `Pagination`; back to page 1 when it or the row count changes. Do not combine with `onEndReached` |
-| hover                          | boolean                       | `false`  |     | Highlights the row under the pointer, on web                                                                             |
-| selected                       | number \| number[]            |          |     | Row indexes in `data` (not in the page shown); they follow the order of `data`                                           |
-| onClick                        | (row, index) => void          |          |     | Makes the rows pressable, with the button role: keep controls of their own out of the cells                              |
-| loading                        | boolean                       | `false`  |     |                                                                                                                          |
-| density                        | `"normal" \| "dense"`         | `normal` |     |                                                                                                                          |
-| sortColumn                     | string                        |          |     |                                                                                                                          |
-| sortDirection                  | `"asc" \| "desc"`             |          |     |                                                                                                                          |
-| onSort                         | (columnId, direction) => void |          |     |                                                                                                                          |
-| onColumnReorder                | (newColumns) => void          |          |     | The order is kept by column id: an inline `columns` array does not undo it                                               |
-| onEndReached                   | () => void                    |          |     | Infinite scroll                                                                                                          |
-| onEndReachedThreshold          | number                        |          |     |                                                                                                                          |
-| emptyMessage                   | ReactNode                     |          |     | Shown when empty & not loading                                                                                           |
-| emptyState                     | ReactNode                     |          |     | Drawn instead of `emptyMessage` when empty & not loading: an illustration, a call to action                              |
-| style / rowStyle / headerStyle | ViewStyle                     |          |     |                                                                                                                          |
+| Prop                           | Type                          | Default  | Req | Description                                                                                                                                    |
+| ------------------------------ | ----------------------------- | -------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| data                           | any[]                         | —        | ✓   | Row objects                                                                                                                                    |
+| columns                        | `ColumnDefinition[]`          | —        | ✓   | `{ id, label, width?, sortable?, align? \| alignment?, fallback?, renderCell? }`                                                               |
+| tableTitle                     | string                        |          |     | Heading above the header row                                                                                                                   |
+| width                          | DimensionValue                |          |     | Fills the container by default                                                                                                                 |
+| height                         | DimensionValue                |          |     | The header stays in place and the rows scroll under it                                                                                         |
+| rowsPerPage                    | number                        |          |     | Pages the rows under a `Pagination`; back to page 1 when it or the row count changes. Do not combine with `onEndReached`                       |
+| hover                          | boolean                       | `false`  |     | Highlights the row under the pointer, on web                                                                                                   |
+| selected                       | number \| number[]            |          |     | Row indexes in `data` (not in the page shown); they follow the order of `data`                                                                 |
+| onClick                        | (row, index) => void          |          |     | Makes the rows pressable, with the button role: keep controls of their own out of the cells                                                    |
+| loading                        | boolean                       | `false`  |     |                                                                                                                                                |
+| density                        | `"normal" \| "dense"`         | `normal` |     |                                                                                                                                                |
+| sortColumn                     | string                        |          |     |                                                                                                                                                |
+| sortDirection                  | `"asc" \| "desc"`             |          |     |                                                                                                                                                |
+| onSort                         | (columnId, direction) => void |          |     |                                                                                                                                                |
+| onColumnReorder                | (newColumns) => void          |          |     | The order is kept by column id: an inline `columns` array does not undo it                                                                     |
+| onEndReached                   | () => void                    |          |     | Infinite scroll                                                                                                                                |
+| onEndReachedThreshold          | number                        |          |     |                                                                                                                                                |
+| emptyMessage                   | ReactNode                     |          |     | Shown when empty & not loading                                                                                                                 |
+| emptyState                     | ReactNode                     |          |     | Drawn instead of `emptyMessage` when empty & not loading: an illustration, a call to action                                                    |
+| fit                            | boolean                       | `false`  |     | Fits the box: a column without `width` is at least 96 px (else 150), text cells compact and ellipsized, sideways scroll only past the minimums |
+| style / rowStyle / headerStyle | ViewStyle                     |          |     |                                                                                                                                                |
 
 ### Table / TableHead / TableRow / TableHeaderCell / TableCell
 
@@ -1582,7 +1591,9 @@ shares the free width of the table with the others, never narrower than 120 px.
 
 The primitives: `TableRow` takes `onClick`, `hover`, `selected` and `testID`; `TableHeaderCell` takes
 `sortable` / `sortDirection` / `onClick`; both kinds of cell take `align`, `width` (default 150) and
-`flex` (share the row's free width, `width` then being the narrowest the cell gets). Props: see the
+`flex` (share the row's free width, `width` then being the narrowest the cell gets); `TableCell` takes
+`textSize` (`"regular"`, `bodyMedium`, or `"compact"`, at `components.table.compactCellFontSize`). The header
+row's background and its text's type role are `components.table` tokens (§1.4). Props: see the
 API reference on its page of the docs site (generated from the source).
 
 ### ListItem
@@ -2378,7 +2389,7 @@ its edge, the scrim, Android back and Escape close it. A right-hand side sheet i
 | position        | `"left" \| "right" \| "top" \| "bottom"` | `left`                    |     | The window edge. `left` and `right` are columns of `width`; `top` and `bottom` span the full width, as tall as their content up to `height`. Physical edges, not mirrored in right-to-left layouts |
 | visible         | boolean                                  | `false`                   |     | Swipeable only: whether the drawer is open                                                                                                                                                         |
 | onClose         | () => void                               |                           |     | The close button; for a swipeable drawer also the scrim, a closing drag, Android back and Escape (web)                                                                                             |
-| elevation       | number 0–5                               | `0` static, `1` swipeable |     | The tone of the surface and, on iOS and Android, its shadow                                                                                                                                        |
+| elevation       | number 0–5                               | `0` static, `1` swipeable |     | The tone of the surface (`Paper`'s `components.paper` tokens) and its shadow: native on iOS and Android, the token's on the web                                                                    |
 | title           | string                                   |                           |     | Headline; with a close button, a back button or `actions` it is the title of a header row                                                                                                          |
 | children        | ReactNode                                | —                         | ✓   | `DrawerSection`s and/or `DrawerItem`s, or any content (a form, filters, details)                                                                                                                   |
 | header / footer | ReactNode                                |                           |     | Pinned above / below the scrolling items                                                                                                                                                           |
@@ -2661,28 +2672,31 @@ The head of a page. A row with an optional back arrow (`IconButton arrow-left`) 
 (`headlineSmall` in `primary`, `testID="page-title"`) under its `overline` (`labelMedium` in `onSurfaceVariant`)
 with `status` beside it, and the `actions` at the end; `toolbar` is a row below, `s` from the title. It has no outer
 padding of its own, only `m` below it before the content: put it in a `Page`, whose padding is the inset of the
-header and of what follows, so both start at the same edge. `hero` puts all of it in a `Paper` of elevation 2: the head of a record's detail
+header and of what follows, so both start at the same edge. `variant="hero"` puts all of it in a `Paper` of elevation 2: the head of a record's detail
 page, with its `Avatar`, its kind as the overline, its name with a `StatusBadge`, and its actions. On a narrow
 width the actions wrap onto a line of their own below the title, still at the end, and the title stays on one
-line, cut with an ellipsis when it does not fit.
+line, cut with an ellipsis when it does not fit. `variant="card"` is a list page's header: an elevation-1 `Paper`
+(the palette's card shadow) padded 12/16, the title in the headline's face at 20/28 in `onSurface`, the row centred
+with the actions at its end. Neither card takes a gap below it.
 
-| Prop      | Type         | Default  | Description                                                 |
-| --------- | ------------ | -------- | ----------------------------------------------------------- |
-| title     | `string`     |          | The page's name; left out, no heading is drawn              |
-| overline  | `string`     |          | A short caption above the title, such as the kind of record |
-| status    | `ReactNode`  |          | Beside the title, usually a `StatusBadge`                   |
-| avatar    | `ReactNode`  |          | Before the title block, usually an `Avatar`                 |
-| onBack    | `() => void` |          | Draws the back arrow before the title                       |
-| backLabel | `string`     | `"Back"` | Accessible name of the back arrow                           |
-| actions   | `ReactNode`  |          | At the end of the title row                                 |
-| toolbar   | `ReactNode`  |          | A row below the title: filters, a search, tabs              |
-| hero      | `boolean`    | `false`  | Draws everything inside an elevation-2 `Paper`              |
-| testID    | `string`     |          | On the root: the band, or the `Paper` as hero               |
+| Prop      | Type                          | Default   | Description                                                             |
+| --------- | ----------------------------- | --------- | ----------------------------------------------------------------------- |
+| title     | `string`                      |           | The page's name; left out, no heading is drawn                          |
+| overline  | `string`                      |           | A short caption above the title, such as the kind of record             |
+| status    | `ReactNode`                   |           | Beside the title, usually a `StatusBadge`                               |
+| avatar    | `ReactNode`                   |           | Before the title block, usually an `Avatar`                             |
+| onBack    | `() => void`                  |           | Draws the back arrow before the title                                   |
+| backLabel | `string`                      | `"Back"`  | Accessible name of the back arrow                                       |
+| actions   | `ReactNode`                   |           | At the end of the title row                                             |
+| toolbar   | `ReactNode`                   |           | A row below the title: filters, a search, tabs                          |
+| variant   | `"plain" \| "hero" \| "card"` | `"plain"` | No surface; an elevation-2 `Paper`; an elevation-1 `Paper` padded 12/16 |
+| hero      | `boolean`                     | `false`   | Deprecated: `variant="hero"`. Ignored when `variant` is given           |
+| testID    | `string`                      |           | On the root: the band, or the `Paper` as hero or card                   |
 
 ```tsx
 <Page scroll>
   <PageHeader
-    hero
+    variant="hero"
     overline="Customer"
     title="Mario Rossi"
     avatar={<Avatar name="Mario Rossi" />}
@@ -2694,7 +2708,7 @@ line, cut with an ellipsis when it does not fit.
 </Page>
 ```
 
-Without `hero` the header sits flush with the content under it, both inset by the `Page`:
+As `"plain"` the header sits flush with the content under it, both inset by the `Page`:
 
 ```tsx
 <Page>

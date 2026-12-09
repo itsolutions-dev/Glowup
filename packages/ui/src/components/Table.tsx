@@ -332,7 +332,8 @@ export const TableHead = ({ children, style }: TableHeadProps) => {
       style={[
         styles.thead,
         {
-          backgroundColor: theme.colors.surfaceContainerLow,
+          // A token: a palette can tint the header row apart from the rows.
+          backgroundColor: theme.colors[theme.components.table.headerSurface],
           borderBottomColor: theme.colors.outlineVariant,
         },
         style,
@@ -437,6 +438,9 @@ const FLEX: Record<TableAlign, "flex-start" | "center" | "flex-end"> = {
   right: "flex-end",
 };
 
+/** The size of a cell's text: `bodyMedium`, or the palette's compact size. */
+export type CellTextSize = "regular" | "compact";
+
 /** A cell's width: pixels, or a share of the row as a percentage (`"30%"`). */
 export type CellWidth = number | `${number}%`;
 
@@ -490,6 +494,7 @@ export const TableHeaderCell = ({
   onMoveRight,
 }: TableHeaderCellProps) => {
   const { theme } = useTheme();
+  const { headerTypography } = theme.components.table;
   const interactive = !!onClick && !!sortable;
   const contentStyle = {
     justifyContent: FLEX[align],
@@ -506,11 +511,12 @@ export const TableHeaderCell = ({
           numberOfLines={1}
           style={[
             styles.thText,
-            // The palette's font; the weight stays the header's own.
-            {
-              color: theme.colors.onSurface,
-              fontFamily: theme.typography.labelLarge.fontFamily,
-            },
+            { color: theme.colors.onSurface },
+            // The palette's type role for headers, or by default its font at
+            // the header's own weight.
+            headerTypography
+              ? theme.typography[headerTypography]
+              : { fontFamily: theme.typography.labelLarge.fontFamily },
           ]}
         >
           {children}
@@ -627,6 +633,11 @@ export interface TableCellProps {
   flex?: boolean;
   /** The narrowest a `flex` cell, or one with a percentage `width`, gets, in px. */
   minWidth?: number;
+  /**
+   * The size of the text: `"regular"` (`bodyMedium`) or `"compact"`, at the
+   * palette's `components.table.compactCellFontSize`. Defaults to `"regular"`.
+   */
+  textSize?: CellTextSize;
 }
 export const TableCell = ({
   children,
@@ -636,6 +647,7 @@ export const TableCell = ({
   width,
   flex,
   minWidth,
+  textSize = "regular",
 }: TableCellProps) => {
   const { theme } = useTheme();
   return (
@@ -651,7 +663,7 @@ export const TableCell = ({
         style,
       ]}
     >
-      <CellText align={align} textStyle={textStyle}>
+      <CellText align={align} textStyle={textStyle} textSize={textSize}>
         {children}
       </CellText>
     </View>
@@ -666,17 +678,27 @@ export const CellText = ({
   children,
   align = "left",
   textStyle,
+  textSize = "regular",
 }: {
   children?: React.ReactNode;
   align?: TableCellProps["align"];
   textStyle?: TableCellProps["textStyle"];
+  textSize?: CellTextSize;
 }) => {
   const { theme } = useTheme();
+  const body = theme.typography.bodyMedium;
+  const size = theme.components.table.compactCellFontSize;
   return typeof children === "string" || typeof children === "number" ? (
     <Text
       style={[
         { color: theme.colors.onSurface },
-        theme.typography.bodyMedium,
+        body,
+        textSize === "compact" && {
+          fontSize: size,
+          lineHeight: Math.round(
+            (size * Number(body.lineHeight)) / Number(body.fontSize),
+          ),
+        },
         { textAlign: align },
         textStyle,
       ]}

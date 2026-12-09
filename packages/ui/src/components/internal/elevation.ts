@@ -17,28 +17,28 @@ const SHADOWS = [
 ] as const;
 
 /**
- * The look of an M3 elevation level, 0 to 5 (anything else is clamped): the
- * surface tone of that level, plus a shadow on iOS and Android from level 1.
- * On the web the tone alone carries the level, as it does in `Paper`.
+ * The look of an M3 elevation level, 0 to 5 (anything else is clamped), from
+ * the same tokens as `Paper` (`theme.components.paper`): the surface role of
+ * that level, plus a shadow on iOS and Android from level 1 and, on the web,
+ * the level's `box-shadow` token (none by default, so the tone alone carries
+ * the level).
  */
 export const elevationStyle = (theme: Theme, level: number): ViewStyle => {
   const elevation = Math.max(0, Math.min(MAX_ELEVATION, Math.round(level)));
   const c = theme.colors;
-  const backgroundColor = [
-    c.surface,
-    c.surfaceContainerLow,
-    c.surfaceContainer,
-    c.surfaceContainerHigh,
-    c.surfaceContainerHighest,
-    // The top of the container scale: the shadow tells 5 from 4. (surfaceDim
-    // is darker than the page in dark mode, so 5 looked lower than 0.)
-    c.surfaceContainerHighest,
-  ][elevation];
+  const role = theme.components.paper.surface[elevation];
+  const backgroundColor =
+    // The top of the container scale where Paper says surfaceDim: the shadow
+    // tells 5 from 4. (surfaceDim is darker than the page in dark mode, so a
+    // panel at 5 looked lower than one at 0.)
+    role === "surfaceDim" ? c.surfaceContainerHighest : (c[role] ?? c.surface);
   const shadow = SHADOWS[elevation];
   if (!shadow) return { backgroundColor };
+  const web = theme.components.paper.shadow[elevation];
   return {
     backgroundColor,
     ...Platform.select<ViewStyle>({
+      web: web && web !== "none" ? ({ boxShadow: web } as ViewStyle) : {},
       ios: {
         shadowColor: c.shadow,
         shadowOffset: { width: 0, height: shadow.y },

@@ -6,8 +6,17 @@ import Paper from "./Paper";
 import Typography from "./Typography";
 import { HStack, VStack } from "./Layout/Stack";
 
+/**
+ * How a `PageHeader` is drawn: `"plain"` on the page, `"hero"` as a detail
+ * page's elevation-2 card, `"card"` as a compact elevation-1 card.
+ */
+export type PageHeaderVariant = "plain" | "hero" | "card";
+
 export interface PageHeaderProps {
-  /** The page's name, drawn `headlineSmall` in `primary`. Left out, no heading is drawn. */
+  /**
+   * The page's name, drawn `headlineSmall` in `primary`; in a `"card"`, the
+   * same face at 20/28 in `onSurface`. Left out, no heading is drawn.
+   */
   title?: string;
   /** A short caption above the title (`labelMedium`), such as the kind of record. */
   overline?: string;
@@ -23,7 +32,13 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** A row below the title, such as filters or tabs. */
   toolbar?: ReactNode;
-  /** Draws the header as a detail page's hero: everything inside an elevation-2 `Paper`. */
+  /**
+   * `"plain"` (default): no surface of its own. `"hero"`: a detail page's
+   * hero, everything inside an elevation-2 `Paper`. `"card"`: a list page's
+   * header, an elevation-1 `Paper` padded 12/16 with a 20 px title.
+   */
+  variant?: PageHeaderVariant;
+  /** @deprecated Use `variant="hero"`. Ignored when `variant` is given. */
   hero?: boolean;
   testID?: string;
 }
@@ -31,10 +46,11 @@ export interface PageHeaderProps {
 /**
  * The head of a page: an optional back arrow and avatar, the title with an
  * overline and a status beside it, the actions at the end of the row and a
- * toolbar below. `hero` puts it all in an elevation-2 `Paper`, as a record's
- * detail page opens. Without `hero` it takes no outer padding but a gap of
- * `m` below: put it in a `Page`, whose padding is the inset of both the header
- * and the content.
+ * toolbar below. `variant="hero"` puts it all in an elevation-2 `Paper`, as a
+ * record's detail page opens; `variant="card"` in an elevation-1 `Paper`
+ * padded 12/16, as a list page opens. Neither takes a gap below. `"plain"`
+ * takes no outer padding but a gap of `m` below: put it in a `Page`, whose
+ * padding is the inset of both the header and the content.
  */
 const PageHeader = ({
   title,
@@ -45,11 +61,14 @@ const PageHeader = ({
   backLabel = "Back",
   actions,
   toolbar,
+  variant: variantProp,
   hero = false,
   testID,
 }: PageHeaderProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const variant = variantProp ?? (hero ? "hero" : "plain");
+  const card = variant === "card";
 
   const content = (
     <>
@@ -74,11 +93,11 @@ const PageHeader = ({
                 {title ? (
                   <Typography
                     variant="headlineSmall"
-                    color="primary"
+                    color={card ? "onSurface" : "primary"}
                     accessibilityRole="header"
                     testID="page-title"
                     nowrap
-                    style={styles.title}
+                    style={[styles.title, card && styles.cardTitle]}
                   >
                     {title}
                   </Typography>
@@ -104,9 +123,13 @@ const PageHeader = ({
     </>
   );
 
-  if (hero) {
+  if (variant === "hero" || card) {
     return (
-      <Paper elevation={2} testID={testID} style={styles.band}>
+      <Paper
+        elevation={card ? 1 : 2}
+        testID={testID}
+        style={card ? styles.card : styles.band}
+      >
         <VStack spacing="s">{content}</VStack>
       </Paper>
     );
@@ -126,6 +149,13 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.l,
       paddingVertical: theme.spacing.m,
     },
+    // The card is a list page's compact header: 12 above and below, 16 aside.
+    card: {
+      paddingHorizontal: theme.spacing.m,
+      paddingVertical: theme.spacing.s + theme.spacing.xs,
+    },
+    // The headline's face (bold where the palette's headline is) at 20/28.
+    cardTitle: { fontSize: 20, lineHeight: 28 },
     // Without `hero` the Page's padding is the inset: only the gap to the
     // content below belongs to the header.
     plain: { paddingBottom: theme.spacing.m },

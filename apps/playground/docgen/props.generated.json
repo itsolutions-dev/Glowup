@@ -2482,6 +2482,14 @@
           "deprecated": false
         },
         {
+          "name": "fit",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fits the grid to its box: a column without `width` is at least 96 px\n(unless its `minWidth` says), text cells are drawn compact\n(`components.table.compactCellFontSize`) and cut with an ellipsis, and the\ngrid scrolls sideways only once the columns' minimums exceed the box.\nDefaults to `false`: 150 px columns at `bodyMedium`.",
+          "deprecated": false
+        },
+        {
           "name": "headerStyle",
           "type": "ViewStyle",
           "required": false,
@@ -6135,8 +6143,7 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Draws the header as a detail page's hero: everything inside an elevation-2 `Paper`.",
-          "deprecated": false
+          "deprecated": true
         },
         {
           "name": "onBack",
@@ -6169,7 +6176,7 @@
           "name": "title",
           "type": "string",
           "required": false,
-          "description": "The page's name, drawn `headlineSmall` in `primary`. Left out, no heading is drawn.",
+          "description": "The page's name, drawn `headlineSmall` in `primary`; in a `\"card\"`, the\nsame face at 20/28 in `onSurface`. Left out, no heading is drawn.",
           "deprecated": false
         },
         {
@@ -6177,6 +6184,13 @@
           "type": "ReactNode",
           "required": false,
           "description": "A row below the title, such as filters or tabs.",
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "PageHeaderVariant",
+          "required": false,
+          "description": "`\"plain\"` (default): no surface of its own. `\"hero\"`: a detail page's\nhero, everything inside an elevation-2 `Paper`. `\"card\"`: a list page's\nheader, an elevation-1 `Paper` padded 12/16 with a 20 px title.",
           "deprecated": false
         }
       ]
@@ -11623,6 +11637,14 @@
           "deprecated": false
         },
         {
+          "name": "textSize",
+          "type": "CellTextSize",
+          "required": false,
+          "default": "\"regular\"",
+          "description": "The size of the text: `\"regular\"` (`bodyMedium`) or `\"compact\"`, at the\npalette's `components.table.compactCellFontSize`. Defaults to `\"regular\"`.",
+          "deprecated": false
+        },
+        {
           "name": "textStyle",
           "type": "StyleProp<TextStyle>",
           "required": false,
@@ -11653,6 +11675,13 @@
           "name": "children",
           "type": "React.ReactNode",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "textSize",
+          "type": "CellTextSize",
+          "required": false,
+          "default": "\"regular\"",
           "deprecated": false
         },
         {

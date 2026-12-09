@@ -237,7 +237,9 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.xs,
     },
     side: { flexDirection: "row", alignItems: "center" },
-    actions: { marginStart: "auto" },
+    // Shrinks to the room the row leaves, so content that wraps inside it can wrap; actions that
+    // fit keep their own width.
+    actions: { marginStart: "auto", flexShrink: 1, minWidth: 0 },
     inlineTitle: {
       flex: 1,
       paddingHorizontal: theme.spacing.xs,

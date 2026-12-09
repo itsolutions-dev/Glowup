@@ -30,7 +30,7 @@ const DRAWER_HEIGHT = 360;
 const ITEM_HEIGHT = 56;
 const ITEM_INSET = 12;
 // Icons only: the width of a navigation rail.
-const COLLAPSED_WIDTH = 72;
+export const DRAWER_COLLAPSED_WIDTH = 72;
 const LEVEL_INDENT = 16;
 
 // Internal: how deep an item sits, and whether the drawer shows icons only.
@@ -373,7 +373,7 @@ const Drawer = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const swipeable = variant === "swipeable";
   const vertical = position === "top" || position === "bottom";
-  const width = collapsed ? COLLAPSED_WIDTH : widthProp;
+  const width = collapsed ? DRAWER_COLLAPSED_WIDTH : widthProp;
   const surface = elevationStyle(theme, elevationProp ?? (swipeable ? 1 : 0));
   // A header row or actions make it a sheet of arbitrary content, not a
   // navigation landmark.

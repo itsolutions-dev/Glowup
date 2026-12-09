@@ -2328,7 +2328,9 @@ it for a bigger title. On its own the screen passes `title`, `leading` and `acti
 navigator's `header` it adapts to react-navigation's contract (`navigation`, `route`, `options`,
 `back`, `isPinned`): it reads the title from `options`/`route`, shows a back button when there is
 somewhere to go back to and a menu button for a drawer navigator, and renders `options.headerRight`.
-The library itself never imports react-navigation. Pads the top safe-area inset.
+The library itself never imports react-navigation. Pads the top safe-area inset. The actions slot
+shrinks to the room the row leaves (`flexShrink: 1`, `minWidth: 0`): actions that fit keep their
+width, and content that wraps, such as a row with `flexWrap`, wraps instead of overflowing the bar.
 
 | Prop                                           | Type                                         | Default | Req | Description                                                                                                                            |
 | ---------------------------------------------- | -------------------------------------------- | ------- | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2381,7 +2383,8 @@ The M3 navigation drawer, which doubles as a side sheet: with `position`, any co
 and a close button, it holds filters, details or a form on any edge of the window. `variant="static"`
 is a permanent panel beside the content; `"swipeable"` slides over it on a scrim, and a drag toward
 its edge, the scrim, Android back and Escape close it. A right-hand side sheet is
-`<Drawer variant="swipeable" position="right">`. Presentational and navigator-agnostic.
+`<Drawer variant="swipeable" position="right">`. Presentational and navigator-agnostic. The collapsed
+width is exported as `DRAWER_COLLAPSED_WIDTH` (72), for a layout that keeps clear of the rail.
 
 | Prop            | Type                                     | Default                   | Req | Description                                                                                                                                                                                        |
 | --------------- | ---------------------------------------- | ------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

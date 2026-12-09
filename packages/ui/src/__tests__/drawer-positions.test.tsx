@@ -9,6 +9,7 @@ import {
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
+  DRAWER_COLLAPSED_WIDTH,
   Drawer,
   DrawerItem,
   ThemeProvider,
@@ -136,6 +137,8 @@ describe("Drawer static", () => {
       </Drawer>,
     );
     expect(style(getByTestId("nav")).width).toBe(72);
+    // The rail width an app lays out around, as exported.
+    expect(DRAWER_COLLAPSED_WIDTH).toBe(72);
   });
 });
 

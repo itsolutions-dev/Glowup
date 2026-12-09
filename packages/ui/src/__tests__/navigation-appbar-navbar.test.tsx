@@ -113,6 +113,34 @@ describe("AppBar paper", () => {
   });
 });
 
+describe("AppBar actions", () => {
+  // The slot is the nearest host View above the actions with the auto start margin.
+  const slotOf = (node: {
+    parent: unknown;
+    props: { style?: unknown };
+  }): Record<string, unknown> => {
+    let current = node.parent as typeof node | null;
+    while (current) {
+      const flat = style(current);
+      if (flat && flat.marginStart === "auto") return flat;
+      current = current.parent as typeof node | null;
+    }
+    throw new Error("actions slot not found");
+  };
+
+  it("shrinks to the room the row leaves, so wrapping content can wrap", async () => {
+    const { getByTestId } = await wrap(
+      <AppBar title="Orders" actions={<Text testID="action">Save</Text>} />,
+    );
+    const slot = slotOf(getByTestId("action"));
+    expect(slot.flexShrink).toBe(1);
+    expect(slot.minWidth).toBe(0);
+    // It does not grow: actions that fit keep their own width at the end of the row.
+    expect(slot.flexGrow).toBeUndefined();
+    expect(slot.flex).toBeUndefined();
+  });
+});
+
 describe("AppBar as a navigator header", () => {
   it("prefers headerTitle, then title, then the route name", async () => {
     const { getByText, rerender } = await wrap(

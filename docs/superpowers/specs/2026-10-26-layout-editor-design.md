@@ -15,7 +15,9 @@ The interaction is the one of the CRM's "Modifica layout" screen (screenshot of 
 cells is drawn while something moves, the item shows where it will land, the selected item has resize
 handles on its edges and corners and a delete button.
 
-It is a **tool of the documentation site** (§16 Q1): design a screen, copy its code. Apps do not embed it.
+It began as a **tool of the documentation site** (§16 Q1): design a screen, copy its code. It is now the
+package **`@its/glowup-builder`** (§16 Q1): the editor and a view that draws a saved layout in an app are the
+package's, and the site is one app that uses them and adds the code export.
 
 Why now: the component set is complete enough to compose real screens, the drag and drop core exists, and
 the templates section has so far been hand-written files only.
@@ -66,8 +68,8 @@ On a desktop browser:
 ## 4. Non-goals (not in this project)
 
 - Several arrangements per device size (§16 Q2: one layout).
-- Embedding the editor in an app, or rendering saved JSON at run time in an app (§16 Q1: a docs tool).
-  The JSON stays plain data, so neither is ruled out later.
+- Collaboration, and a server: the app keeps the document wherever it likes. Embedding the editor in an
+  app, and drawing saved JSON in one, are the package's purpose (§16 Q1), not a non-goal.
 - Turning the existing templates (`apps/playground/templates/*.tsx`) into editable layouts: they are code
   with state, validation and loops, not a tree of props. Starters are new JSON files instead (§12).
 - Logic: event handlers, validation, data fetching, navigation. The export leaves them to the developer.
@@ -89,11 +91,17 @@ On a desktop browser:
 - **Library** (`packages/ui`), because exported code needs them:
   - the drag and drop extensions of §9;
   - a new `GridLayout` component (§10) that places children on a grid from layout data.
-- **Documentation site** (`apps/playground`): the editor, at **`/templates/editor`** _(my call: the
-  templates section is where it was first asked for)_, linked from the templates gallery ("New layout") and
-  from each starter. Code in `apps/playground/editor/`: `document.ts` (types, operations), `manifest.ts`
-  (§8), `engine.ts` (grid maths, §11.3), `history.ts`, `exportCode.ts`, `Canvas.tsx`, `Palette.tsx`,
-  `Properties.tsx`, `Layers.tsx`, `Toolbar.tsx`, `starters/*.json`; the route is `app/templates/editor.tsx`.
+- **Package** (`packages/builder`, `@its/glowup-builder`): the editor and the view. `src/core` is the pure
+  part (the document, the manifest registry, `engine.ts` for the grid maths of §11.3, the operations,
+  `history.ts`, the checker and the importer), `src/editor` the `LayoutEditor` (canvas, palette, layers,
+  properties, toolbar), `src/render` the `LayoutView`, `src/glowup` the manifest of the Glowup components
+  and the chart. An app adds its own components with `registerComponent` and gives what the document
+  names (data, actions, library widgets) through a `BuilderHost`.
+- **Documentation site** (`apps/playground`): a client of the package, at **`/templates/editor`** _(my
+  call: the templates section is where it was first asked for)_, linked from the templates gallery ("New
+  layout") and from each starter. What stays in `apps/playground/editor/` is the site's own: the code
+  export (`codegen.ts`, `canvas/ExportPanel.tsx`), the layouts dialog, the local library
+  (`library.ts`, `canvas/useLibrary.ts`) and `starters/*.json`; the route is `app/templates/editor.tsx`.
 
 ## 7. The document (JSON)
 
@@ -449,8 +457,10 @@ entry is a `Draggable` whose preview is the component at its default size.
 
 ## 16. Decisions taken (2026-10-26)
 
-1. **A docs tool**, not something apps embed. It lives in the playground; the library gets only what
-   exported code needs (`GridLayout`, the drag and drop extensions).
+1. **A package apps embed** (revised 2026-12-16; it was first a docs tool). The editor and the view live in
+   `@its/glowup-builder`; the playground is its first client and keeps the code export, the layouts dialog
+   and the local library. The library gets what the editor and exported code need (`GridLayout`, the drag
+   and drop extensions, the colour and icon pickers).
 2. **One layout** for every size, stacking into one column on phones.
 3. **Leave gaps, and a grid inside containers.** Free placement on every grid; collisions push down,
    nothing compacts. Surfaces (Paper, Card, Box…) have their own grid; stacks and lists keep an order

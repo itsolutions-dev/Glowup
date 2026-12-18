@@ -1,8 +1,11 @@
 import fixture from "./__fixtures__/editor-document.json";
-import { checkDocument } from "../editor/check";
-import { findNode, type LayoutDocument } from "../editor/document";
+import {
+  checkDocument,
+  findNode,
+  type LayoutDocument,
+  parseLayout,
+} from "@its/glowup-builder";
 import { exportCode } from "../editor/codegen";
-import { parseLayout } from "../editor/importJson";
 import detail from "../editor/starters/detail.json";
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -51,8 +54,8 @@ describe("parseLayout", () => {
     };
     expect(error("{")).toMatch(/^Not JSON/);
     expect(error("{}")).toBe("Not a Glowup layout");
-    expect(error(json({ ...fixture, version: 2 }))).toBe(
-      "Made by a newer editor (version 2)",
+    expect(error(json({ ...fixture, version: 3 }))).toBe(
+      "Made by a newer editor (version 3)",
     );
     expect(error(json({ format: "glowup-layout", version: 1 }))).toBe(
       "No grid or items",

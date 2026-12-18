@@ -3,23 +3,21 @@ import { Platform, StyleSheet, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import {
   Button,
+  ICON_NAMES,
+  IconGrid,
+  IconStyleFilter,
   SearchBar,
   Typography,
+  filterByStyle,
+  searchIcons,
   useTheme,
+  type IconStyle,
   type Theme,
 } from "@its/glowup-ui";
 
 import { IconDialog } from "../site/IconDialog";
-import { IconGrid } from "../site/IconGrid";
-import { IconStyleFilter } from "../site/IconStyleFilter";
 import { Page } from "../site/Page";
 import { useLayout } from "../site/breakpoints";
-import {
-  ICON_NAMES,
-  filterByStyle,
-  searchIcons,
-  type IconStyle,
-} from "../site/iconCatalog";
 
 const DESCRIPTION = `All ${ICON_NAMES.length.toLocaleString("en")} icons of the Material Design Icons font: the set every icon prop in the library takes, by name. Search, filter by look, press an icon for its details, and export the list.`;
 

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { LayoutDocument } from "../document";
+import { type LayoutDocument, setName } from "@its/glowup-builder";
 import {
   addLayout,
   emptyLibrary,
@@ -15,8 +15,6 @@ import {
   saveLayout,
   type Library,
 } from "../library";
-import { setName } from "../operations";
-import type { Editor } from "./useEditor";
 
 export const LIBRARY_KEY = "glowup.editor.library";
 
@@ -117,11 +115,10 @@ export const useLibrary = () => {
 
 /** Saves the open layout `AUTOSAVE_DELAY` after the editor's document last changed. */
 export const useAutosave = (
-  editor: Editor,
+  doc: LayoutDocument,
   { ready, library, save }: ReturnType<typeof useLibrary>,
 ) => {
   const id = library.open;
-  const { doc } = editor;
   // What is waiting to be saved: saved when its time comes, or at once when
   // the editor goes away or the page is hidden (a tab closed, a reload).
   const pending = useRef<{ id: string; doc: LayoutDocument } | null>(null);

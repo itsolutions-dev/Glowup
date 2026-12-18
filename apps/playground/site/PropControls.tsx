@@ -2,19 +2,19 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
-  IconButton,
+  IconPicker,
   Input,
+  OUTLINED_PAIRS,
   Select,
   Switch,
   Typography,
+  isIconName,
   useTheme,
   type MaterialCommunityIconsGlyphs,
   type Theme,
 } from "@its/glowup-ui";
 import type { ComponentMetadata, PropDefinition } from "../catalogue/types";
-import { IconPicker } from "./IconPicker";
 import { sameValue } from "./exampleProps";
-import { OUTLINED_PAIRS, isIconName } from "./iconCatalog";
 
 interface PropControlsProps {
   meta: ComponentMetadata;
@@ -134,7 +134,6 @@ const PropControl = ({
         : Number(draft) === value);
     if (!says) setDraft(null);
   }
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   switch (definition.type) {
     case "text":
@@ -159,24 +158,14 @@ const PropControl = ({
               placeholder="Type a name or search"
             />
           </View>
-          <IconButton
-            icon="magnify"
-            variant="tonal"
-            accessibilityLabel={`Search icons for ${definition.label}`}
-            onClick={() => setPickerOpen(true)}
-            style={styles.iconSearch}
-          />
-          <IconPicker
-            visible={pickerOpen}
-            value={glyph}
-            allowClear={definition.default === ""}
-            names={definition.withOutline ? OUTLINED_PAIRS : undefined}
-            onClose={() => setPickerOpen(false)}
-            onSelect={(next) => {
-              onChange(next);
-              setPickerOpen(false);
-            }}
-          />
+          <View style={styles.iconSearch}>
+            <IconPicker
+              label={`Search icons for ${definition.label}`}
+              value={glyph}
+              names={definition.withOutline ? OUTLINED_PAIRS : undefined}
+              onChange={(next) => onChange(next ?? definition.default)}
+            />
+          </View>
         </View>
       );
     }

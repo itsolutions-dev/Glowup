@@ -1,6 +1,6 @@
 {
   "format": "glowup-layout",
-  "version": 1,
+  "version": 2,
   "name": "Cruscotto vendite",
   "grid": { "columns": 12, "rowHeight": 48, "gap": 16 },
   "items": [

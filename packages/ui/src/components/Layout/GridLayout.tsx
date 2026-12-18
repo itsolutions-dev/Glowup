@@ -35,8 +35,12 @@ import {
   gridLayoutHeight,
   gridPitch,
   gridReadingOrder,
+  gridRowsFor,
   itemPlacement,
   resizeGridItem,
+  rowsHeight,
+  rowsTop,
+  settleGridItems,
 } from "../internal/gridLayout";
 
 export type { GridLayoutItem, GridHandle } from "../internal/gridLayout";
@@ -56,8 +60,13 @@ export {
   gridLayoutHeight,
   gridPitch,
   gridReadingOrder,
+  gridRowsFor,
   resizeGridItem,
+  settleGridItems,
 } from "../internal/gridLayout";
+
+/** A corner of the grid, for a floating child. */
+export type GridCorner = "bottomRight" | "bottomLeft" | "topRight" | "topLeft";
 
 /** The cells an item dropped on the grid takes, without its id. */
 export type GridPlacement = Omit<GridLayoutItem, "id">;
@@ -105,6 +114,21 @@ export interface GridLayoutProps {
    * or below where it was let go. Add the child and its entry to `layout`.
    */
   onDrop?: (item: DragItem, placement: GridPlacement) => void;
+  /**
+   * The height the grid has to fill, in dp, for an item marked `fill`: it
+   * takes what is left under its top, and never less than its own rows. Left
+   * out, the grid takes the height its parent gives it (`flex: 1`) and
+   * measures it. Not used while `editable`.
+   */
+  fillHeight?: number;
+  /**
+   * Children drawn over the grid, at one of its corners, `spacing.m` in from
+   * the edges (a "new" button over a list). Each is matched to its child by
+   * `id` = `key` and takes no cells. Not used while `editable`.
+   */
+  floating?: { id: string; corner: GridCorner }[];
+  /** Draw the empty cells while nothing is dragged. Only meaningful with `editable`. */
+  showCells?: boolean;
   /** Empty rows kept below the lowest item while editable, to move items down into. Defaults to 4. */
   spareRows?: number;
 }
@@ -113,8 +137,10 @@ export interface GridLayoutProps {
  * Places its children on a grid of cells from layout data: each child, matched
  * by its `key`, takes the columns and rows its entry in `layout` names, and
  * cells left empty stay empty. An item is as tall as its rows, and content
- * taller than that scrolls inside it. Below `stackBelow` the children stack
- * full width in reading order instead, at their content's height.
+ * taller than that scrolls inside it; an `auto` item is as tall as its
+ * content instead (its rows are the least) and pushes down what it covers.
+ * Below `stackBelow` the children stack full width in reading order instead,
+ * at their content's height.
  *
  * Placement needs no measured width (percentages plus dp margins), so the grid
  * prerenders and follows its container's width by itself. A `GridLayout`
@@ -132,6 +158,8 @@ const GridLayout = ({
   style,
   testID,
   editable = false,
+  fillHeight,
+  floating = [],
   ...edit
 }: GridLayoutProps) => {
   const { atLeast } = useBreakpoint();
@@ -143,6 +171,19 @@ const GridLayout = ({
     }
   });
   const itemID = (id: string) => (testID ? `${testID}-${id}` : undefined);
+  const { theme } = useTheme();
+  const floatingIds = new Set(floating.map((one) => one.id));
+  const floated = floating.map((one) =>
+    byId.has(one.id) ? (
+      <View
+        key={one.id}
+        testID={itemID(one.id)}
+        style={floatingStyle(one.corner, theme.spacing.m)}
+      >
+        {byId.get(one.id)}
+      </View>
+    ) : null,
+  );
 
   if (editable) {
     return (
@@ -159,31 +200,197 @@ const GridLayout = ({
     );
   }
 
+  const placed = layout.filter((item) => !floatingIds.has(item.id));
+
   if (!atLeast(stackBelow)) {
+    const fills = placed.some((item) => item.fill && byId.has(item.id));
     return (
-      <View testID={testID} style={[{ gap }, style]}>
-        {gridReadingOrder(layout).map((item) =>
+      <View testID={testID} style={[{ gap }, fills && styles.grow, style]}>
+        {gridReadingOrder(placed).map((item) =>
           byId.has(item.id) ? (
-            <View key={item.id} testID={itemID(item.id)}>
+            <View
+              key={item.id}
+              testID={itemID(item.id)}
+              style={
+                item.fill
+                  ? [
+                      styles.grow,
+                      {
+                        minHeight: rowsHeight(
+                          clampGridItem(item, columns).h,
+                          rowHeight,
+                          gap,
+                        ),
+                      },
+                    ]
+                  : undefined
+              }
+            >
               {byId.get(item.id)}
             </View>
           ) : null,
         )}
+        {floated}
       </View>
     );
   }
 
   return (
+    <PlacedGrid
+      layout={placed}
+      columns={columns}
+      rowHeight={rowHeight}
+      gap={gap}
+      byId={byId}
+      style={style}
+      testID={testID}
+      fillHeight={fillHeight}
+    >
+      {floated}
+    </PlacedGrid>
+  );
+};
+
+export default GridLayout;
+
+const styles = StyleSheet.create({
+  item: { position: "absolute" },
+  content: { flexGrow: 1 },
+  grow: { flex: 1 },
+});
+
+/** A floating child's place: a corner of the grid, `margin` in from its edges. */
+const floatingStyle = (corner: GridCorner, margin: number): ViewStyle => ({
+  position: "absolute",
+  zIndex: 1,
+  ...(corner.startsWith("top") ? { top: margin } : { bottom: margin }),
+  ...(corner.endsWith("Left") ? { left: margin } : { right: margin }),
+});
+
+interface PlacedProps {
+  layout: GridLayoutItem[];
+  columns: number;
+  rowHeight: number;
+  gap: number;
+  byId: Map<string, ReactElement>;
+  style: StyleProp<ViewStyle>;
+  testID?: string;
+  fillHeight?: number;
+  children?: React.ReactNode;
+}
+
+/**
+ * The grid wide enough not to stack. The `auto` items measure themselves with
+ * `onLayout` and the grid draws again from `settleGridItems`: an item is
+ * measured at its saved rows as the least, so a measure never depends on where
+ * the grid has put anything and the loop settles in one pass.
+ */
+const PlacedGrid = ({
+  layout: given,
+  columns,
+  rowHeight,
+  gap,
+  byId,
+  style,
+  testID,
+  fillHeight,
+  children,
+}: PlacedProps) => {
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const [ownHeight, setOwnHeight] = useState(0);
+  const saved = useMemo(
+    () => given.map((item) => clampGridItem(item, columns)),
+    [given, columns],
+  );
+  const settled = useMemo(
+    () => settleGridItems(saved, measured),
+    [saved, measured],
+  );
+  const itemID = (id: string) => (testID ? `${testID}-${id}` : undefined);
+  const bottom = gridLayoutHeight(settled, rowHeight, gap);
+  const fills = settled.some((item) => item.fill && byId.has(item.id));
+  const measures = fills && fillHeight === undefined;
+  const available = fillHeight ?? ownHeight;
+  const rootStyle: ViewStyle = !fills
+    ? { height: bottom }
+    : measures
+      ? { flex: 1, minHeight: bottom }
+      : { height: Math.max(bottom, available) };
+
+  return (
     <View
       testID={testID}
-      style={[{ height: gridLayoutHeight(layout, rowHeight, gap) }, style]}
+      style={[rootStyle, style]}
+      onLayout={
+        measures
+          ? (event) => setOwnHeight(event.nativeEvent.layout.height)
+          : undefined
+      }
     >
-      {layout.map((item) =>
-        byId.has(item.id) ? (
+      {settled.map((item, index) => {
+        const child = byId.get(item.id);
+        if (!child) return null;
+        const placement = itemPlacement(item, columns, rowHeight, gap);
+        if (item.fill) {
+          return (
+            <View
+              key={item.id}
+              testID={itemID(item.id)}
+              style={[
+                styles.item,
+                placement,
+                {
+                  height: Math.max(
+                    placement.height,
+                    available - rowsTop(item.y, rowHeight, gap),
+                  ),
+                },
+              ]}
+            >
+              <ScrollView
+                nestedScrollEnabled
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.content}
+              >
+                {child}
+              </ScrollView>
+            </View>
+          );
+        }
+        if (item.auto) {
+          const { height: _rows, ...position } = placement;
+          return (
+            <View
+              key={item.id}
+              testID={itemID(item.id)}
+              style={[
+                styles.item,
+                position,
+                {
+                  minHeight: rowsHeight(saved[index].h, rowHeight, gap),
+                },
+              ]}
+              onLayout={(event) => {
+                const rows = gridRowsFor(
+                  event.nativeEvent.layout.height,
+                  rowHeight,
+                  gap,
+                );
+                setMeasured((now) =>
+                  now[item.id] === rows ? now : { ...now, [item.id]: rows },
+                );
+              }}
+            >
+              {child}
+            </View>
+          );
+        }
+        return (
           <View
             key={item.id}
             testID={itemID(item.id)}
-            style={[styles.item, itemPlacement(item, columns, rowHeight, gap)]}
+            style={[styles.item, placement]}
           >
             {/* Like the library's other nested scrollers: no bounce, or iOS
                 gives every vertical pan to the item and the page stops
@@ -194,21 +401,15 @@ const GridLayout = ({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}
             >
-              {byId.get(item.id)}
+              {child}
             </ScrollView>
           </View>
-        ) : null,
-      )}
+        );
+      })}
+      {children}
     </View>
   );
 };
-
-export default GridLayout;
-
-const styles = StyleSheet.create({
-  item: { position: "absolute" },
-  content: { flexGrow: 1 },
-});
 
 /** What an item of an editable grid carries as it is dragged. */
 interface ItemDrag {
@@ -223,7 +424,7 @@ const ownItem = (item: DragItem | null, grid: string) =>
 
 interface EditableProps extends Omit<
   GridLayoutProps,
-  "children" | "stackBelow" | "editable"
+  "children" | "stackBelow" | "editable" | "fillHeight" | "floating"
 > {
   columns: number;
   rowHeight: number;
@@ -255,6 +456,7 @@ const EditableZone = ({
   dropSize,
   onDrop,
   spareRows = 4,
+  showCells = false,
 }: EditableProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeEditStyles(theme), [theme]);
@@ -360,15 +562,15 @@ const EditableZone = ({
         onStartShouldSetResponder={() => true}
         onResponderRelease={() => select(null)}
       />
-      {landing ? (
+      {landing || showCells ? (
         <GridCells
           columns={columns}
           rows={rows}
           gap={gap}
           rowHeight={rowHeight}
-          taken={layout.filter((item) => item.id !== landing.item.id)}
-          landing={landing.item}
-          refused={!landing.fits}
+          taken={layout.filter((item) => item.id !== landing?.item.id)}
+          landing={landing?.item ?? null}
+          refused={landing ? !landing.fits : false}
         />
       ) : null}
       {layout.map((item) => {

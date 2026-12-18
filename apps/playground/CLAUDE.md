@@ -95,14 +95,14 @@ now 1.8 s cold and 1.0 s warm. The web keeps every preview, so the exported HTML
 ## The icons
 
 `/icons` (`app/icons.tsx`) lists every glyph of the icon font (read from `glyphMap`, never copied)
-with its name: search (`site/iconCatalog.ts` ranks the exact name, then names starting with the
+with its name: search (`iconCatalog.ts` in the library ranks the exact name, then names starting with the
 text, then whole words, then prefixes, then substrings), press an icon to select it and copy its
-name, copy the filtered list as JSON or download it. The grid (`site/IconGrid.tsx`) is virtualised:
+name, copy the filtered list as JSON or download it. The grid (`IconGrid` in the library) is virtualised:
 the font has about 7,400 glyphs. A catalogue prop declared `type: "icon"` gets the same search as
-its control (`site/PropControls.tsx` + `site/IconPicker.tsx`): the field still takes a typed name, and
+its control (`site/PropControls.tsx` + the library's `IconPicker`): the field still takes a typed name, and
 a button beside it opens the search; `withOutline: true` narrows it to icons that have an
 `-outline` twin (Rating). Every registry prop named like an icon must be `icon`, not `text`: a
-test pins it. The picker gives its body an explicit width on purpose: the dialog's card is as wide
+test pins it. The picker gives its body an explicit width on purpose: the popover's card is as wide
 as its content and the grid picks its columns from its width, so left to itself it loops.
 
 ## Three generated artefacts, all committed
@@ -113,7 +113,7 @@ as its content and the grid picks its columns from its width, so left to itself 
   library's own (`extends Omit<BoxProps, "variant">`) also lists the parent's props, which is how
   Stack, Center, AspectRatio and PasswordField get their Box and Input controls (the registry
   shares those definitions: `BOX_PROPS`, `INPUT_PROPS`); what comes from react-native is left out.
-  `npm run docgen -w @its/glowup-playground` regenerates it; CI regenerates and fails on a diff. **Never hand-edit it**, and never
+  `npm run docgen -w @its/glowup-playground` regenerates it, then `npm run gen:props -w @its/glowup-builder` regenerates the builder's copy (`packages/builder/src/glowup`); CI regenerates both and fails on a diff. **Never hand-edit it**, and never
   hand-write a prop table beside it.
 - `catalogue/variants/generated/` — the variant galleries, rewritten from
   `.design-sync/previews/*.tsx` (the authored demos) into React Native primitives by
@@ -347,77 +347,52 @@ drop `_expo/`, where the bundle lives) and copies `+not-found.html` to `404.html
 The repository must have Pages enabled with **GitHub Actions** as the source; Pages on a
 private repository requires GitHub Enterprise Cloud.
 
-## The layout editor's core
+## The layout editor
 
-`editor/` holds the layout editor's model (spec: `docs/superpowers/specs/2026-10-26-layout-editor-design.md`),
-plain TypeScript with no React, React Native or `@its/glowup-ui` import: `document.ts` (the JSON tree, its
-queries and `updateNode`), `engine.ts` (grid maths: snap, push down, first free cell), `manifest.ts` (what each
-palette component is, holds and starts with, and how a Form binds it), `check.ts` (`checkDocument`: every broken
-invariant as a message), `forms.ts` (field names and rules), `operations.ts` (every edit) and `history.ts`
-(undo/redo). **Operations never mutate their input** and return the same document when they refuse; the tests
-deep-freeze the input and run `checkDocument` after every operation. `__tests__/editor-manifest.test.ts` holds
-the manifest to the generated prop tables and every catalogued component to an entry or a reason in `LEFT_OUT`:
-a component added to the catalogue fails it until it gets one or the other. The shared fixture is JSON
-(`__tests__/__fixtures__/editor-document.json`), because jest runs every `.ts` under `__tests__`.
+The editor is not the playground's: it is `LayoutEditor` of `@its/glowup-builder` (`packages/builder`, its own CLAUDE.md,
+README and tests; spec: `docs/superpowers/specs/2026-10-26-layout-editor-design.md`). The package holds the document, the
+operations, the manifest of the Glowup components (`MANIFEST`, `LEFT_OUT`), the canvas, the panels, the keys and
+`LayoutView`. **Nothing of that is copied here:** the playground imports it, and a change to the editor is made in
+the package. `app/templates/editor.tsx` (`/templates/editor`) is the page: it keeps the open layout, gives the editor
+`ENGLISH_LABELS` and `emptyHost` (no bindings or actions on this site), puts the Layouts button at the toolbar's start
+(`toolbarStart`) and the width switch and Export at its end (`toolbarEnd`), and passes the stage width as
+`canvasWidth` (a phone's as `phonePreview`). The site's navigation is its rail on this page (`wideNav` in
+`site/SiteShell.tsx`). The page renders after hydration only: the layout comes from the reader's session.
 
-**The canvas** (`/templates/editor`, `app/templates/editor.tsx`) lives in `editor/canvas/`, the only part of `editor/`
-that renders. Two trees over one document: `RenderTree` draws the real components on `GridLayout`s, inert
-(`pointerEvents="none"`), and measures what cannot be computed — a container's inner grid (`inner:<id>`), a flow child
-(`child:<id>`), each node's content height (a grid, flow or tabs container grows to it, amending the present undo step) —
-into one store (`rects.ts`); `EditLayer` mirrors the document with transparent boxes placed by `boxPlacement`
-(GridLayout's arithmetic: a GridLayout item is a scroller and would clip the selection chrome), each a `Draggable`, the
-page and every grid container a `Droppable`. While a node is dragged or resized the render tree draws a **draft**
-(`moveNode`/`placeNode` on the target) and the edit layer draws that grid's cells; the edit layer itself stays on the
-committed document, or its zones would move under the pointer and the dragged box would unmount. Release commits one
-undo step. Tests mock `measureInWindow` by `testID` and fire `onLayout` by hand (`__tests__/editor-canvas.test.tsx`);
-the starter is `editor/starters/detail.json`.
+**What stays in `editor/` is the site's own**, and it is all that does:
 
-A drop is a `DropPlan` (`canvasMath.ts`): a source (a node, or a new component from the palette) and a
-destination read from the zone's data — `grid` places by cell, `flow` (a stack or list: a `Droppable` with the
-insertion line, its children's boxes inside it, a refusing one left out so the drop falls through) by the drag
-system's index, `tab` (a TabbedPanel's tab, laid over the bar the render tree measures as `bar:<id>`) on that
-panel's first free cell; `applyPlan` makes both the draft and the drop. Which panel of a TabbedPanel is shown is
-editor state (`editor.tabs`, `showTab`), never document: a tap on a tab, a tab hovered for 500 ms while dragging,
-or a drop on it switches it (a tap also selects the TabbedPanel), and the panel is as tall as the tallest one so the page never moves. The edit layer keeps every panel's zone mounted (`<id>:<tab>`, the hidden ones `display: "none"` and disabled): a node dragged out of a panel keeps its box while a hovered tab shows another, since an unmounted active `Draggable` cancels the drag. The toolbar's width switch (the stages' `site/stage.ts`: Full, 720, 360) draws the page in a frame of exactly that width under a `ViewportProvider`. At 360 the grids stack as the export does there (`stackBelow="medium"`), every node is measured where it lands (`child:<id>`, the page's nodes against `canvas-render`) and editing follows §17's compact rules: boxes disabled (no drag), no handles, no growing to the stacked heights, palette entries pressed only. A pulled resize handle holds its cursor over the whole page with a `<style>` rule (web only; jest has no DOM, so only the handles' own cursors are tested). The palette
-(`Palette.tsx`, in `SidePanel`, the Canvas's `left` slot, inside its `DragDropProvider`) lists the manifest by group with search;
-a tap adds into the selected container when it takes the type, else on the page (`addTarget`).
+- **Export** (the toolbar's button, `editor/canvas/ExportPanel.tsx`): a `Dialog` with the code, a Preview and the JSON.
+  `editor/codegen.ts` (`exportCode`, pure) prints the document as a component file in the examples' shape (2 spaces,
+  double quotes, trailing commas, broken past 80 columns): one layout constant per grid, `GridLayout` inside each grid
+  container, props equal to the component's default left out (the defaults come from the package's `docgen`), a
+  `useState` per controlled component outside a Form, `FormField`s inside one, `Tabs` + `TabContent` for a TabbedPanel,
+  a theme colour (`{ role, variant }`) as the role's name for a prop that takes one and `theme.colors.<token>` (with
+  `useTheme`) otherwise, a `View` holding the place of what `@its/glowup-ui` does not draw (a Chart, a Library widget),
+  and a header listing what is left to wire. The Preview runs that text through `compileExample` at the toolbar's
+  width. An import goes through the package's `parseLayout` and is one undo step.
+  `__tests__/editor-export-fidelity.test.tsx` holds the export to the canvas; `__tests__/editor-export-types.test.ts`
+  type-checks an export of every palette type with the TypeScript compiler, in memory, against the app's tsconfig: a
+  manifest entry that exports to code that does not compile fails it.
+- **The layouts dialog** (`editor/canvas/LayoutsDialog.tsx`): opens, renames and deletes the saved layouts and starts
+  new ones blank or from a starter (`editor/starters/`: "Pagina di dettaglio", "Nuovo cliente", "Cruscotto vendite",
+  each sound, exported, compiled and type-checked by the export tests).
+- **The local library** (spec §12, §14): one JSON value in AsyncStorage (`glowup.editor.library`:
+  `{ version, open, layouts }`), pure in `editor/library.ts` and read back through `parseLayout`, so what cannot be read is
+  dropped instead of crashing the page. `editor/canvas/useLibrary.ts` loads it once, writes it back on every change
+  (fire and forget) and saves the open layout 500 ms after the last edit (`useAutosave`); before another layout opens the
+  open one is saved at once, and a new `key` on the editor gives the new one a fresh history. Nothing is written until a
+  read has succeeded (a failed read must not replace the stored library); on the web a `storage` event from another tab
+  reloads it before this tab writes; a pending save is flushed on unmount and on `pagehide`. Tests mock AsyncStorage as
+  an in-memory map.
 
-**The panels** (spec §13): the left column is `SidePanel` (tabs Add | Layers: the palette, or `LayersPanel`, the document
-as a library `Tree` to select from plus "Move into…", a list of the containers `moveTargets` allows); the right column is
-`PropertiesPanel` (header, Content, Props through the component pages' `PropControls` minus `children` and, on a bound
-field, `required`, Data as JSON, Layout as numbers through `placeNode`, Field, Tabs, "Set in code"). What they compute
-is pure, in `editor/panels.ts`. Every change passes a key to `editor.apply` (`text:<id>`, `props:<id>:<name>`, …), so the
-keystrokes in one field are one undo step. On `/templates/editor` the site's navigation is its rail (`wideNav` in
-`site/SiteShell.tsx`), which leaves the canvas 760 dp at 1440.
-
-**Saved layouts** (spec §12, §14): one JSON value in AsyncStorage (`glowup.editor.library`: `{ version, open, layouts }`),
-pure in `editor/library.ts` and read back through `parseLayout`, so what cannot be read is dropped instead of crashing
-the page. `editor/canvas/useLibrary.ts` loads it once (the page renders after hydration and the load), writes it back on
-every change (fire and forget) and saves the open layout 500 ms after the last edit (`useAutosave`); before another
-layout opens the open one is saved at once, and `editor.load` gives the new one a fresh history. Nothing is written until a read has succeeded (a failed read must not replace the stored library); on the web a `storage` event from another tab reloads it before this tab writes; a pending save is flushed on unmount and on `pagehide`. `MANIFEST` has no prototype, so a type read from a file never matches an inherited name. The toolbar's
-"Layouts" (`LayoutsDialog.tsx`) opens, renames and deletes them and starts new ones blank or from a starter
-(`editor/starters/`: "Pagina di dettaglio", "Nuovo cliente", "Cruscotto vendite", each sound, exported, compiled and
-type-checked by the export tests). Tests mock AsyncStorage as an in-memory map.
-
-**Widths and keys** (spec §17, §14): `editorArrangement` in `site/breakpoints.ts` picks three columns (from 1400:
-the 720 dp canvas beside the rail and the panels), side sheets (600–1399: `Sheet.tsx`, Add and Properties toggled from the
-toolbar, one at a time; a drag out of the Add sheet hides it, still mounted, and closes it at the end) or the phone's
-arrangement (below 600: the canvas drawn as the phone whatever the width switch held, a banner, the panels in
-`BottomSheet`s). The editor's shortcuts (`editor/canvas/shortcuts.ts`, the grid steps pure in `editor/keys.ts`) are
-registered with `usePageShortcuts` and listed in the site's dialog under "This page". None while Layouts or Export is open, none while the site's own dialogs are (`withPageShortcuts`), and a key a focused widget already handled (`defaultPrevented`: the Layers tree's arrows, a slider) reaches no shortcut. Page tests set the window with
-`Dimensions.set` (jest's default is a 750-wide phone, the sheets arrangement). The device pass is
-`docs/device-testing/testbook.md`, section "Editor di layout" (ED-01–ED-18).
-
-**Export** (the toolbar's button, `editor/canvas/ExportPanel.tsx`): a `Dialog` with the code, a Preview and the JSON.
-`editor/codegen.ts` (`exportCode`, pure) prints the document as a component file in the examples' shape (2 spaces,
-double quotes, trailing commas, broken past 80 columns): one layout constant per grid, `GridLayout` inside each grid
-container, props equal to the component's default left out (the defaults come from the prop tables through
-`editor/docgen.ts`), a `useState` per controlled component outside a Form, `FormField`s inside one, `Tabs` +
-`TabContent` for a TabbedPanel (which the canvas also draws in `TabContent`, so both look the same), and a header
-listing the handlers left to wire. The Preview runs that text through `compileExample` at the toolbar's width.
-`editor/importJson.ts` (`parseLayout`) refuses what is not a layout it can read and repairs the rest with a note per
-change, `checkDocument` being its last gate; an import is one undo step. `__tests__/editor-export-fidelity.test.tsx`
-holds the export to the canvas: the starter and the fixture show the same texts both ways. `__tests__/editor-export-types.test.ts` type-checks an export of every palette type (empty containers and a Form with every field included) with the TypeScript compiler, in memory, against the app's tsconfig: a manifest entry that exports to code that does not compile fails it.
+`__tests__/editor-manifest.test.ts` holds the package's manifest to the playground's prop tables and every catalogued
+component to an entry or a reason in `LEFT_OUT`: a component added to the catalogue fails it until it gets one or the
+other. The shared fixture is JSON (`__tests__/__fixtures__/editor-document.json`), because jest runs every `.ts` under
+`__tests__`; the package keeps a copy for its own tests. The editor's shortcuts are bound by the editor itself and listed in the site's dialog under
+"This page" (`editorShortcutList`); none while Layouts or Export is open, none while the site's own dialogs are
+(`keyboardShortcuts`, `withPageShortcuts`). Page tests set the window with `Dimensions.set` (jest's default is a
+750-wide phone, the sheets arrangement). The device pass is `docs/device-testing/testbook.md`, section "Editor di
+layout" (ED-01–ED-18).
 
 ## The drag and drop page
 

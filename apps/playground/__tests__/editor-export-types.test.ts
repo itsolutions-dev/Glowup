@@ -5,9 +5,12 @@ import { dirname, join } from "path";
 import ts from "typescript";
 
 import { exportCode } from "../editor/codegen";
-import { emptyDocument, type LayoutDocument } from "../editor/document";
-import { MANIFEST } from "../editor/manifest";
-import { insertNode } from "../editor/operations";
+import {
+  emptyDocument,
+  insertNode,
+  type LayoutDocument,
+  MANIFEST,
+} from "@its/glowup-builder";
 import { STARTERS } from "../editor/starters";
 
 const errorsOf = (code: string): string[] => {

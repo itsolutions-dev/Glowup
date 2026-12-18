@@ -245,6 +245,23 @@ Pressable content surface.
 
 ---
 
+### ColorRolePicker
+
+Chooses a colour of the theme, never a value: a role (`primary`, `success`, … every role the theme
+declares, from `themeRoles(theme)`) and its variant — `main` (the accent), `container` or
+`onContainer` (the text on the container). The choice is a `ColorRef`, `{ role, variant? }`, so it
+follows the palette and the light or dark scheme; `colorOf(theme, ref)` reads the colour it stands
+for, and `onSurface` for a role the theme does not have.
+
+| Prop     | Type                       | Default | Req | Description                                  |
+| -------- | -------------------------- | ------- | --- | -------------------------------------------- |
+| value    | `ColorRef`                 |         |     | The chosen role and variant                  |
+| onChange | (ref \| undefined) => void | —       | ✓   | The new choice; `undefined` from "No colour" |
+| label    | string                     |         |     | Names the trigger                            |
+| roles    | `readonly string[]`        | all     |     | The roles offered, in this order             |
+| variants | boolean                    | `true`  |     | Offers the variants; off for a role name     |
+| tokens   | `readonly string[]`        |         |     | Theme tokens offered as they are, no variant |
+
 ### Icon
 
 Source-agnostic icon primitive. Use it wherever the icon may not be a
@@ -422,6 +439,21 @@ Square, icon-only action. `Button` with only an icon comes out pill-shaped and l
 | loading            | boolean                          |          |     | Inline spinner                                       |
 | disabled           | boolean                          |          |     |                                                      |
 | style              | ViewStyle                        |          |     |                                                      |
+
+### IconPicker
+
+Chooses an icon of the icon font by name. A trigger that opens a popover with a search box, a
+Contained / Outlined filter and a virtualised grid of every glyph; the search ranks the exact name,
+then names that start with the text, then whole words, prefixes and substrings. `IconGrid`,
+`IconStyleFilter` and the catalogue helpers (`ICON_NAMES`, `searchIcons`, `isIconName`, …) are
+exported for a page of the whole font.
+
+| Prop     | Type                        | Default | Req | Description                                             |
+| -------- | --------------------------- | ------- | --- | ------------------------------------------------------- |
+| value    | string                      |         |     | The chosen icon's name                                  |
+| onChange | (name \| undefined) => void | —       | ✓   | The chosen name; `undefined` from "No icon"             |
+| label    | string                      |         |     | Names the trigger for assistive tech                    |
+| names    | readonly string[]           | all     |     | Narrows the font, for a prop that takes only some of it |
 
 ### Link
 
@@ -2616,18 +2648,32 @@ in an item with no padding; padding narrows them). A child with no
 entry in `layout`, or an entry with no child, renders nothing; out-of-range entries are clamped
 into the grid.
 
-| Prop       | Type               | Default    | Description                                              |
-| ---------- | ------------------ | ---------- | -------------------------------------------------------- |
-| layout     | `GridLayoutItem[]` | (required) | `{ id, x, y, w, h }` per child, `id` = the child's `key` |
-| columns    | number             | `12`       | Columns the width is divided into                        |
-| rowHeight  | number             | `48`       | Height of one row, in dp                                 |
-| gap        | number             | `16`       | Space between columns and between rows, in dp            |
-| stackBelow | `SizeClass`        | `"medium"` | Below this window size class, the children stack         |
-| style      | ViewStyle          |            |                                                          |
+| Prop       | Type               | Default    | Description                                                                                                                                              |
+| ---------- | ------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| layout     | `GridLayoutItem[]` | (required) | `{ id, x, y, w, h, auto?, fill? }` per child, `id` = the child's `key`                                                                                   |
+| columns    | number             | `12`       | Columns the width is divided into                                                                                                                        |
+| rowHeight  | number             | `48`       | Height of one row, in dp                                                                                                                                 |
+| gap        | number             | `16`       | Space between columns and between rows, in dp                                                                                                            |
+| stackBelow | `SizeClass`        | `"medium"` | Below this window size class, the children stack                                                                                                         |
+| fillHeight | number             |            | The height an item marked `fill` fills; left out, the grid takes its parent's (`flex: 1`) and measures it                                                |
+| floating   | `{ id, corner }[]` |            | Children drawn over the grid at a corner (`"bottomRight"`, `"bottomLeft"`, `"topRight"`, `"topLeft"`), `spacing.m` in from the edges; they take no cells |
+| showCells  | boolean            | `false`    | With `editable`: draw the empty cells while nothing is dragged                                                                                           |
+| style      | ViewStyle          |            |                                                                                                                                                          |
+
+An item with `auto` is as tall as its content, `h` being the least it takes: the grid measures it,
+rounds up to rows and pushes down what it now covers, in reading order. When the content shrinks,
+what was pushed rises again to its own `y`, and no further. An auto item does not scroll; give its
+child `flexGrow: 1` (not `flex: 1`) to fill the rows it has. An item with `fill` (the last one
+down) is as tall as what is left of `fillHeight` under its top, and never less than its own rows.
+Below `stackBelow` an auto item takes its content's height as any item does, a `fill` item takes
+`flex: 1` with its rows as its least height, and floating children stay at the grid's corner.
+`editable` draws every item at its saved rows and ignores `auto`, `fill`, `fillHeight` and `floating`.
 
 Helpers, for code that edits layouts: `clampGridItem(item, columns)` (whole cells, inside the
-columns), `gridLayoutHeight(layout, rowHeight, gap)` (the bottom of the lowest item) and
-`gridReadingOrder(layout)` (the stacking order).
+columns), `gridLayoutHeight(layout, rowHeight, gap)` (the bottom of the lowest item),
+`gridReadingOrder(layout)` (the stacking order), `gridRowsFor(height, rowHeight, gap)` (the rows
+a height in dp takes, rounded up) and `settleGridItems(layout, measuredRows)` (the layout with its
+auto items grown to the rows measured and what they cover pushed down).
 
 ```tsx
 <GridLayout
@@ -2892,7 +2938,9 @@ gesture or animation dependency). The geometry is pure and tested on its own
   swipe, left to the scroll view); a mouse lifts it after moving 4 px. A tap that did not lift calls
   `onPress`. The item is the handle, pressable content included: every press inside is watched in
   the capture phase, and a control that took it (a `Card`, a row with `onClick`) is taken over once
-  the press rests or moves; the innermost draggable under the press is the one that lifts.
+  the press rests or moves; the innermost draggable under the press is the one that lifts. With
+  `handle` (a node drawn after `children`) only the handle lifts, the same way; a press elsewhere
+  in the item is its content's own.
 - **While dragging.** The item stays in place at 0.4 opacity; a preview (`preview`, else
   `children`, at the item's size) follows the pointer at the `PortalHost` with a raised shadow,
   its draggables and zones drawn inert. Zones and items are measured when the drag begins, and
@@ -2901,7 +2949,9 @@ gesture or animation dependency). The geometry is pure and tested on its own
   the dragged item; a 2 dp primary line marks the insertion point between its draggables. Escape
   cancels on the web; a touch lift emits `longPress` feedback.
 - **The drop.** `onDragEnd({ active, over })`: `over` is `{ id, data, index }` or `null`;
-  `index` counts the zone's draggables without the dragged one.
+  `index` counts the zone's draggables without the dragged one. With `orientation="wrap"`, for
+  items that flow onto several rows, the row is the one nearest the pointer's `y` and the place in it
+  comes from `x`; the insertion line is vertical, and at a row break stands at the start of the next row.
 - **Scrolling.** On the web each item cancels its own touch moves once lifted, so the page does
   not scroll under it. `useDragScroll()`, spread on the `ScrollView`/`ScrollArea` around the zones,
   locks it while an item is held, scrolls it by itself within 48 dp of its top or bottom edge (up to
@@ -2913,15 +2963,14 @@ gesture or animation dependency). The geometry is pure and tested on its own
   `indicator={false}` turns the insertion line off for such a zone. `useDragState(select)` reads
   `{ active, over }` and re-renders only when `select`'s result changes.
 
-| Component        | Props                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| DragDropProvider | `onDragEnd` (required), `onDragStart`, `onDragCancel`, `feedback` (`true`)                                                                             |
-| Draggable        | `id` (required), `data`, `preview`, `onPress`, `disabled`, `style`, `accessibilityLabel`                                                               |
-| Droppable        | `id` (required), `data`, `accept`, `orientation` (`"vertical"`), `disabled`, `indicator` (`true`), `style`, `children` (node or `({ isOver, index })`) |
-| Hooks            | `useDragDrop()` → `{ active }`, `useDragState(select)`, `useDragScroll()` → props for the scroll view                                                  |
+| Component        | Props                                                                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DragDropProvider | `onDragEnd` (required), `onDragStart`, `onDragCancel`, `feedback` (`true`)                                                                                                       |
+| Draggable        | `id` (required), `data`, `preview`, `handle`, `onPress`, `disabled`, `style`, `accessibilityLabel`                                                                               |
+| Droppable        | `id` (required), `data`, `accept`, `orientation` (`"vertical"`, `"horizontal"`, `"wrap"`), `disabled`, `indicator` (`true`), `style`, `children` (node or `({ isOver, index })`) |
+| Hooks            | `useDragDrop()` → `{ active }`, `useDragState(select)`, `useDragScroll()` → props for the scroll view                                                                            |
 
-Not yet: horizontal auto-scroll, a keyboard way to move an item, a separate drag handle, an
-insertion index for lists that wrap (one row or column per zone; a grid places by `over.rect`).
+Not yet: horizontal auto-scroll, a keyboard way to move an item (a grid places by `over.rect`).
 
 ---
 

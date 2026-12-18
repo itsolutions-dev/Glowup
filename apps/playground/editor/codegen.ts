@@ -3,10 +3,17 @@
 // double quotes, trailing commas, nothing past 80 columns that can be broken).
 // Pure: the component defaults come from the generated prop tables, as data.
 
-import { componentProps } from "./docgen";
-import type { LayoutDocument, LayoutNode } from "./document";
-import { camelName } from "./forms";
-import { entryFor } from "./manifest";
+import { palettes, type ColorRef } from "@its/glowup-ui";
+import {
+  camelName,
+  componentProps,
+  entryFor,
+  isColorRef,
+  LIBRARY_TYPE,
+  takesRoleName,
+  type LayoutDocument,
+  type LayoutNode,
+} from "@its/glowup-builder";
 
 const WIDTH = 80;
 const GRID_DEFAULTS = { columns: 12, rowHeight: 48, gap: 16 };
@@ -17,13 +24,20 @@ const HANDLERS: Record<string, string> = {
   ProgressButton: "onClick",
   Form: "onSubmit",
 };
+/**
+ * What draws a node `@its/glowup-ui` does not export, by type: the node holds
+ * its place as a View, left to wire. A Library node is the app's saved widget.
+ */
+const DRAWN_ELSEWHERE: Record<string, string> = {
+  Chart: "Chart of @its/glowup-charts",
+};
 const RESERVED = new Set(
   (
     "break case catch class const continue debugger default delete do else enum " +
     "export extends false finally for function if import in instanceof let new " +
     "null return static super switch this throw true try typeof var void while " +
     "with yield await implements interface package private protected public " +
-    "eval arguments React useState field"
+    "eval arguments React useState field theme"
   ).split(" "),
 );
 
@@ -40,8 +54,29 @@ const STATE_TYPES: Record<string, string> = {
 
 const ind = (level: number) => "  ".repeat(level);
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-const key = (name: string) =>
-  IDENTIFIER.test(name) ? name : JSON.stringify(name);
+/** A JSX attribute's name: an identifier, hyphens allowed. */
+const ATTRIBUTE = /^[A-Za-z_$][\w$-]*$/;
+/** An id or type as a bare word in a comment; anything else is quoted. */
+const WORD = /^[\w$.:-]+$/;
+/** The colour tokens a theme has: the only ones `theme.colors.` may name. */
+const COLOR_TOKENS = new Set(Object.keys(palettes.baseline.light));
+
+/**
+ * JSON for emitted code. `JSON.stringify` leaves U+2028 and U+2029 raw, and
+ * they end a line comment (and, before ES2019, a string): escaped here.
+ */
+const json = (value: unknown): string | undefined =>
+  JSON.stringify(value)
+    ?.replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+/** A string as a literal of the emitted code, one line whatever it holds. */
+const lit = (text: string): string => json(text) as string;
+const word = (text: string) => (WORD.test(text) ? text : lit(text));
+/** An entry of a table of this file's, never one inherited (`constructor`). */
+const own = <T>(table: Record<string, T>, name: string): T | undefined =>
+  Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined;
+
+const key = (name: string) => (IDENTIFIER.test(name) ? name : lit(name));
 
 /** A value on one line: `[1, 2]`, `{ a: "x" }`, `"text"`. */
 const inline = (value: unknown): string => {
@@ -52,7 +87,7 @@ const inline = (value: unknown): string => {
       ? "{}"
       : `{ ${entries.map(([k, v]) => `${key(k)}: ${inline(v)}`).join(", ")} }`;
   }
-  return JSON.stringify(value) ?? "undefined";
+  return json(value) ?? "undefined";
 };
 
 /** A value in `room` columns, or one entry per line, `level` deep. */
@@ -89,8 +124,8 @@ const same = (text: string): Attr => ({ inline: text, block: () => text });
 const expr = (name: string, code: string) => same(`${name}={${code}}`);
 const value = (name: string, v: unknown): Attr => {
   if (typeof v === "string") {
-    return /["\\\r\n]/.test(v)
-      ? expr(name, JSON.stringify(v))
+    return /["\\\r\n\u2028\u2029]/.test(v)
+      ? expr(name, lit(v))
       : same(`${name}="${v}"`);
   }
   return {
@@ -103,9 +138,9 @@ const GROW = value("style", { flexGrow: 1 });
 
 /** A text child as JSX reads it back: raw, or a string expression. */
 const textChild = (text: string) =>
-  text !== "" && text === text.trim() && !/[{}<>&\r\n]/.test(text)
+  text !== "" && text === text.trim() && !/[{}<>&\r\n\u2028\u2029]/.test(text)
     ? text
-    : `{${JSON.stringify(text)}}`;
+    : `{${lit(text)}}`;
 
 const openTag = (el: El, level: number, close: ">" | " />"): string[] => {
   const one = `${ind(level)}<${[el.tag, ...el.attrs.map((a) => a.inline)].join(" ")}${close}`;
@@ -165,13 +200,51 @@ const defaultOf = (
   }
 };
 
-/** The node's own props, those equal to the component's default left out. */
-const propAttrs = (node: LayoutNode): Attr[] =>
+/**
+ * A theme colour's token: `{ role: "error", variant: "container" }` is
+ * `errorContainer`. A token the theme lacks is `onSurface`, as at run time
+ * (`colorOf`): a name from the document never reaches the code.
+ */
+const tokenOf = ({ role, variant }: ColorRef) => {
+  const token =
+    variant === "container"
+      ? `${role}Container`
+      : variant === "onContainer"
+        ? `on${role.charAt(0).toUpperCase()}${role.slice(1)}Container`
+        : role;
+  return IDENTIFIER.test(token) && COLOR_TOKENS.has(token)
+    ? token
+    : "onSurface";
+};
+
+/**
+ * The node's own props, those equal to the component's default left out. A
+ * theme colour is the role's name for a prop that takes one (`ColorRole`,
+ * `ButtonColor`), and the theme's colour otherwise (`themed` is told).
+ */
+const propAttrs = (node: LayoutNode, themed: () => void): Attr[] =>
   Object.entries(node.props).flatMap(([name, v]) => {
+    const prop = entryFor(node.type)?.props.find((one) => one.name === name);
+    const named = isColorRef(v) && prop && takesRoleName(prop) ? v.role : v;
     const d = defaultOf(node.type, name);
-    return d.known && JSON.stringify(d.value) === JSON.stringify(v)
-      ? []
-      : [value(name, v)];
+    if (d.known && JSON.stringify(d.value) === JSON.stringify(named)) {
+      return [];
+    }
+    if (isColorRef(named)) {
+      themed();
+      const code = `theme.colors.${tokenOf(named)}`;
+      return [
+        ATTRIBUTE.test(name)
+          ? expr(name, code)
+          : same(`{...{ ${key(name)}: ${code} }}`),
+      ];
+    }
+    // A name JSX cannot spell as an attribute goes in as a spread.
+    return [
+      ATTRIBUTE.test(name)
+        ? value(name, named)
+        : same(`{...${inline(Object.fromEntries([[name, named]]))}}`),
+    ];
   });
 
 /** `Pagina di dettaglio` → `PaginaDiDettaglio`. */
@@ -186,7 +259,12 @@ export const exportCode = (doc: LayoutDocument): string => {
   const states: string[] = [];
   const wire: string[] = [];
   const taken = new Set<string>();
+  const constantNames = new Set<string>();
   let usesView = false;
+  let usesTheme = false;
+  const themed = () => {
+    usesTheme = true;
+  };
 
   const declare = (base: string, initial: unknown, type?: string) => {
     let name = base;
@@ -204,17 +282,23 @@ export const exportCode = (doc: LayoutDocument): string => {
   const what = (node: LayoutNode) => {
     const label = node.text ?? node.props.label;
     return typeof label === "string"
-      ? `${node.type} ${JSON.stringify(label)}`
-      : `${node.type} ${node.id}`;
+      ? `${word(node.type)} ${lit(label)}`
+      : `${word(node.type)} ${word(node.id)}`;
   };
 
   /** A grid's GridLayout, its constant declared before its children's. */
   const grid = (
-    constant: string,
+    stem: string,
     nodes: LayoutNode[],
     columns: number,
     inForm: boolean,
   ): El => {
+    // Unique: two nodes sharing an id do not share a constant.
+    let constant = stem;
+    for (let n = 2; constantNames.has(constant); n += 1) {
+      constant = `${stem}_${n}`;
+    }
+    if (nodes.length > 0) constantNames.add(constant);
     const attrs = [expr("layout", nodes.length > 0 ? constant : "[]")];
     if (nodes.length > 0) {
       const index = constants.length;
@@ -231,7 +315,7 @@ export const exportCode = (doc: LayoutDocument): string => {
     };
     for (const [name, v] of Object.entries(settings)) {
       if (v !== GRID_DEFAULTS[name as keyof typeof GRID_DEFAULTS]) {
-        attrs.push(expr(name, String(v)));
+        attrs.push(expr(name, inline(v)));
       }
     }
     return {
@@ -244,11 +328,13 @@ export const exportCode = (doc: LayoutDocument): string => {
   const emit = (node: LayoutNode, inForm: boolean): El => {
     const entry = entryFor(node.type);
     const kind = entry?.kind;
-    const id = node.id.toUpperCase();
+    // The stem of the constants' names: the id, when it makes an identifier.
+    const upper = node.id.toUpperCase();
+    const id = /^[A-Z_$][A-Z0-9_$]*$/.test(upper) ? upper : "NODE";
     const keyAttr = value("key", node.id);
     const onGrid = node.layout !== undefined;
-    if (HANDLERS[node.type])
-      wire.push(`// - ${what(node)}: ${HANDLERS[node.type]}`);
+    const handler = own(HANDLERS, node.type);
+    if (handler) wire.push(`// - ${what(node)}: ${handler}`);
 
     if (kind === "tabs") {
       usesView = true;
@@ -288,8 +374,23 @@ export const exportCode = (doc: LayoutDocument): string => {
       };
     }
 
+    const elsewhere =
+      node.type === LIBRARY_TYPE
+        ? `the library widget ${inline(node.props.ref)}`
+        : (own(DRAWN_ELSEWHERE, node.type) ??
+          (entry?.render
+            ? "the app's own component"
+            : entry && IDENTIFIER.test(node.type)
+              ? null
+              : "a component this export cannot name"));
+    if (elsewhere) {
+      usesView = true;
+      wire.push(`// - ${what(node)}: ${elsewhere}, in place of its View`);
+      return { tag: "View", attrs: [keyAttr, ...(onGrid ? [GROW] : [])] };
+    }
+
     library.add(node.type);
-    const props = propAttrs(node);
+    const props = propAttrs(node, themed);
 
     if (kind === "grid") {
       const form = entry?.form === true;
@@ -335,7 +436,9 @@ export const exportCode = (doc: LayoutDocument): string => {
     }
 
     const text: Child[] =
-      kind === "text" && node.text !== undefined ? [{ text: node.text }] : [];
+      kind === "text" && typeof node.text === "string"
+        ? [{ text: node.text }]
+        : [];
     const binding = entry?.field;
     if (inForm && node.field && binding) {
       library.add("FormField");
@@ -372,7 +475,7 @@ export const exportCode = (doc: LayoutDocument): string => {
           const { name, setter } = declare(
             base,
             controlled.initial,
-            STATE_TYPES[node.type],
+            own(STATE_TYPES, node.type),
           );
           return [
             expr(controlled.value, name),
@@ -388,6 +491,7 @@ export const exportCode = (doc: LayoutDocument): string => {
   };
 
   const root = grid("LAYOUT", doc.items, doc.grid.columns, false);
+  if (usesTheme) library.add("useTheme");
 
   // One line, whatever the name holds: a line break would end the comment.
   const title = doc.name.replace(/\s+/g, " ");
@@ -415,6 +519,7 @@ export const exportCode = (doc: LayoutDocument): string => {
   for (const constant of constants) lines.push(constant, "");
   lines.push(
     `export default function ${name}() {`,
+    ...(usesTheme ? [`${ind(1)}const { theme } = useTheme();`] : []),
     ...states,
     `${ind(1)}return (`,
     ...print(root, 2),

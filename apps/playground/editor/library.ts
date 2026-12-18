@@ -2,8 +2,7 @@
 // done to it. Pure; reading it back goes through `parseLayout`, so a stored
 // layout meets the same rules as an imported one.
 
-import type { LayoutDocument } from "./document";
-import { parseLayout } from "./importJson";
+import { type LayoutDocument, parseLayout } from "@its/glowup-builder";
 
 export interface SavedLayout {
   id: string;

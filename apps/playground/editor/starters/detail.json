@@ -1,6 +1,6 @@
 {
   "format": "glowup-layout",
-  "version": 1,
+  "version": 2,
   "name": "Pagina di dettaglio",
   "grid": {
     "columns": 12,
@@ -114,7 +114,7 @@
         "x": 0,
         "y": 0,
         "w": 6,
-        "h": 4
+        "h": 5
       }
     },
     {
@@ -223,7 +223,7 @@
         "x": 6,
         "y": 0,
         "w": 6,
-        "h": 4
+        "h": 5
       }
     },
     {
@@ -232,9 +232,9 @@
       "props": {},
       "layout": {
         "x": 0,
-        "y": 4,
+        "y": 5,
         "w": 8,
-        "h": 5
+        "h": 6
       },
       "tabs": [
         {
@@ -296,7 +296,7 @@
       "columns": 4,
       "layout": {
         "x": 8,
-        "y": 4,
+        "y": 5,
         "w": 4,
         "h": 5
       },

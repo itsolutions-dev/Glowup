@@ -64,6 +64,8 @@ export interface ResizeHandlesProps {
   onResize: (handle: Handle, dx: number, dy: number, done: boolean) => void;
   /** The system took the touch: the resize is called off. */
   onCancel: () => void;
+  /** The handles drawn; all eight by default. `["e", "w"]` resizes in width only. */
+  handles?: readonly Handle[];
 }
 
 const Grip = ({
@@ -117,14 +119,17 @@ const Grip = ({
   );
 };
 
-export const ResizeHandles = (props: ResizeHandlesProps) => {
+export const ResizeHandles = ({
+  handles = HANDLES,
+  ...props
+}: ResizeHandlesProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   // Unmounted mid-pull (the selection went away): the page gets its cursor back.
   useEffect(() => () => holdCursor(null), []);
   return (
     <>
-      {HANDLES.map((handle) => (
+      {handles.map((handle) => (
         <Grip key={handle} handle={handle} styles={styles} {...props} />
       ))}
     </>

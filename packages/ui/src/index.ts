@@ -11,6 +11,7 @@ export {
   type InteractionFeedbackKind,
 } from "./providers/InteractionFeedback";
 export * from "./providers/palettes";
+export * from "./providers/colorRef";
 export * from "./providers/toneFrom";
 export { useDensity, type Density } from "./providers/Density";
 export {
@@ -88,6 +89,8 @@ export { default as Chip } from "./components/Chip";
 export type { ChipProps } from "./components/Chip";
 export { default as ChipGroup } from "./components/ChipGroup";
 export * from "./components/ChipGroup";
+export { default as ColorRolePicker } from "./components/ColorRolePicker";
+export type { ColorRolePickerProps } from "./components/ColorRolePicker";
 export {
   default as Clipboard,
   useClipboard,
@@ -184,6 +187,21 @@ export { colorRoleTokens } from "./components/internal/colorRole";
 export type { ColorRoleTokens } from "./components/internal/colorRole";
 export { default as IconButton } from "./components/IconButton";
 export * from "./components/IconButton";
+export { default as IconGrid } from "./components/IconGrid";
+export { default as IconPicker } from "./components/IconPicker";
+export type { IconPickerProps } from "./components/IconPicker";
+export { default as IconStyleFilter } from "./components/IconStyleFilter";
+export {
+  ICON_NAMES,
+  ICON_STYLES,
+  OUTLINED_PAIRS,
+  codepointOf,
+  filterByStyle,
+  isIconName,
+  searchIcons,
+  styleOf,
+  type IconStyle,
+} from "./components/internal/iconCatalog";
 export { default as IFrame } from "./components/IFrame";
 export type { IFrameProps } from "./components/IFrame";
 export { default as Image } from "./components/Image";

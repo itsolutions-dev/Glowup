@@ -1,0 +1,37 @@
+// The chart registers itself on import, as the manifest does.
+import "./glowup/charts";
+
+export * from "./BuilderHost";
+export * from "./core/canvasMath";
+export * from "./core/check";
+export * from "./core/docgen";
+export * from "./core/document";
+export * from "./core/engine";
+export * from "./core/forms";
+export * from "./core/history";
+export * from "./core/importJson";
+export * from "./core/keys";
+export * from "./core/operations";
+export * from "./core/panels";
+export * from "./core/props";
+export * from "./core/registry";
+export * from "./glowup/manifest";
+export * from "./core/values";
+export * from "./editor/LayoutEditor";
+export type { SelectionAction } from "./editor/EditLayer";
+export {
+  ENGLISH_LABELS,
+  ITALIAN_LABELS,
+  type EditorLabels,
+  type EditorWay,
+  type JsonKind,
+} from "./editor/labels";
+export type { PaletteGroup, PaletteItem } from "./editor/Palette";
+export {
+  editorShortcutList,
+  type EditorShortcutInfo,
+} from "./editor/shortcuts";
+export * from "./render/LayoutView";
+export * from "./render/mode";
+export * from "./render/RenderTree";
+export * from "./render/rects";

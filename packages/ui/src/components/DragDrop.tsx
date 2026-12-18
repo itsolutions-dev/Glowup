@@ -153,6 +153,8 @@ interface Target {
   entry: ZoneEntry;
   /** Its draggables, the dragged one left out. */
   items: Rect[];
+  /** The dragged item's own rect, when it is one of this zone's draggables. */
+  own?: Rect;
 }
 
 /** Where a view is in the window: the DOM's own rect on the web, which
@@ -212,7 +214,12 @@ const createManager = () => {
     return {
       id: target.id,
       data: target.entry.data,
-      index: insertionIndex(target.items, point, target.entry.orientation),
+      index: insertionIndex(
+        target.items,
+        point,
+        target.entry.orientation,
+        target.own,
+      ),
       rect: {
         x: own.x + point.x - grab.x - target.rect.x,
         y: own.y + point.y - grab.y - target.rect.y,
@@ -342,6 +349,10 @@ const createManager = () => {
                       ? [m.rect]
                       : [],
                   ),
+                  own:
+                    measured.find(
+                      (m) => m.id === item.id && m.entry.zone === id,
+                    )?.rect ?? undefined,
                 },
               ]
             : [],
@@ -461,6 +472,7 @@ const createManager = () => {
             target.items,
             index,
             target.entry.orientation,
+            target.own,
           )
         : null;
     },
@@ -705,6 +717,11 @@ export interface DraggableProps {
   children: React.ReactNode;
   /** What follows the pointer, drawn at the item's size. Defaults to `children`. */
   preview?: React.ReactNode;
+  /**
+   * The only part that lifts the item (by mouse on the web, by a long press on
+   * touch), drawn after `children`. Without it the whole item lifts.
+   */
+  handle?: React.ReactNode;
   /** A tap or a click that did not turn into a drag. */
   onPress?: () => void;
   /** Cannot be lifted. */
@@ -721,7 +738,8 @@ export interface DraggableProps {
  * The whole item is the handle, pressable content included: a `Card` or a
  * row with its own `onClick` still gets its tap, and a press that rests
  * (touch) or moves (mouse) lifts the item instead. In nested draggables the
- * innermost one under the press is lifted.
+ * innermost one under the press is lifted. With a `handle` only the handle
+ * lifts, and a press anywhere else in the item is its content's own.
  */
 export const Draggable = ({ disabled = false, ...props }: DraggableProps) =>
   useContext(PreviewContext) ? (
@@ -735,6 +753,7 @@ const LiveDraggable = ({
   data,
   children,
   preview,
+  handle,
   onPress,
   disabled,
   style,
@@ -902,6 +921,21 @@ const LiveDraggable = ({
     [scope, id],
   );
 
+  // On the item itself, or on the handle alone.
+  const responder = {
+    onStartShouldSetResponderCapture: onPressCapture,
+    onMoveShouldSetResponderCapture: onMoveCapture,
+    // Nothing inside took the press.
+    onStartShouldSetResponder: () => !disabled && manager.pressed() === id,
+    // A lifted item is not taken over by a scroll view; a resting touch is.
+    onResponderTerminationRequest: () => gesture.current.phase !== "active",
+    onResponderGrant: onGrant,
+    onResponderMove: onMove,
+    onResponderRelease: () => finish(true),
+    onResponderTerminate: () => finish(false),
+  };
+  const grab = !disabled && Platform.OS === "web" && webGrab;
+
   return (
     <ScopeContext.Provider value={inner}>
       <View
@@ -912,23 +946,15 @@ const LiveDraggable = ({
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={onPress ? "button" : undefined}
         accessibilityState={{ disabled: !!disabled }}
-        style={[
-          !disabled && Platform.OS === "web" && webGrab,
-          style,
-          dragging && { opacity: GHOST_OPACITY },
-        ]}
-        onStartShouldSetResponderCapture={onPressCapture}
-        onMoveShouldSetResponderCapture={onMoveCapture}
-        // Nothing inside took the press.
-        onStartShouldSetResponder={() => !disabled && manager.pressed() === id}
-        // A lifted item is not taken over by a scroll view; a resting touch is.
-        onResponderTerminationRequest={() => gesture.current.phase !== "active"}
-        onResponderGrant={onGrant}
-        onResponderMove={onMove}
-        onResponderRelease={() => finish(true)}
-        onResponderTerminate={() => finish(false)}
+        style={[!handle && grab, style, dragging && { opacity: GHOST_OPACITY }]}
+        {...(handle ? undefined : responder)}
       >
         {children}
+        {handle && (
+          <View collapsable={false} style={grab} {...responder}>
+            {handle}
+          </View>
+        )}
       </View>
     </ScopeContext.Provider>
   );
@@ -953,7 +979,10 @@ export interface DroppableProps {
    * pointer falls through to the zone around it. Every item by default.
    */
   accept?: (item: DragItem) => boolean;
-  /** The axis its draggables are laid along. Defaults to `"vertical"`. */
+  /**
+   * How its draggables are laid out: down a column, along a row, or along rows
+   * that wrap onto the next one. Defaults to `"vertical"`.
+   */
   orientation?: DropOrientation;
   /** Takes nothing. */
   disabled?: boolean;

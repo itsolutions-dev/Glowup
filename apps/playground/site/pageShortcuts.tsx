@@ -5,13 +5,24 @@ import type { Shortcut } from "./useKeyboardShortcuts";
 /**
  * The shortcuts to bind: the site's, then the page's — but not the page's
  * while a dialog of the site is open over it (a key there must not edit the
- * page behind).
+ * page behind), and not those its component binds itself (`listOnly`).
  */
 export const withPageShortcuts = (
   site: Shortcut[],
   page: Shortcut[],
   dialogOpen: boolean,
-): Shortcut[] => (dialogOpen || page.length === 0 ? site : [...site, ...page]);
+): Shortcut[] => {
+  const bound = page.filter((shortcut) => !shortcut.listOnly);
+  return dialogOpen || bound.length === 0 ? site : [...site, ...bound];
+};
+
+/**
+ * True while a dialog of the site (the shortcuts, the palette) is open over
+ * the page: a page that binds its own keys lets them go meanwhile.
+ */
+export const SiteDialogOpenContext = createContext(false);
+
+export const useSiteDialogOpen = () => useContext(SiteDialogOpenContext);
 
 /** The shell's setter for the shortcuts of the page on screen. */
 export const PageShortcutsContext = createContext<

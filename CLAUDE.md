@@ -4,22 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-An **npm-workspaces monorepo** with twelve workspaces:
+An **npm-workspaces monorepo** with thirteen workspaces:
 
-| Workspace                    | Package                     | Role                                                                                                                                           |
-| ---------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/ui`                | `@its/glowup-ui`            | The product: a publishable Material You (MD3) component library.                                                                               |
-| `packages/notifications`     | `@its/glowup-notifications` | Publishable headless push notification layer over `expo-notifications`.                                                                        |
-| `packages/device`            | `@its/glowup-device`        | Publishable headless device hardware (location, camera, network, biometrics, sensors…) behind adapters.                                        |
-| `packages/pdf`               | `@its/glowup-pdf`           | Publishable PDF viewer on top of the library (plan: `docs/solaris-native.md`).                                                                 |
-| `packages/charts`            | `@its/glowup-charts`        | Publishable charts on top of the library (copied d3 source, no dependency; plan: `docs/charts-package-plan.md`).                               |
-| `packages/pivot`             | `@its/glowup-pivot`         | Publishable pivot tables on top of the library (engine copied from AuraPivot; plan: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`). |
-| `apps/playground`            | `@its/glowup-playground`    | Private Expo presentation app that demos and exercises the library.                                                                            |
-| `packages/rfid-honeywell`    | `@its/rfid-honeywell`       | Publishable Honeywell RFID readers behind `@its/glowup-device/rfid`: Android Expo module, adapter, config plugin.                              |
-| `packages/rfid-zebra`        | `@its/rfid-zebra`           | Zebra RFID readers (RFD40 Premium) behind `@its/glowup-device/rfid`, same shape. Private until phase Z2.                                       |
-| `packages/scanner-honeywell` | `@its/scanner-honeywell`    | Publishable Honeywell barcode scanners (the CT40's imager) behind `@its/glowup-device/scanner` (Data Collection SDK), same shape.              |
-| `packages/scanner-zebra`     | `@its/scanner-zebra`        | Publishable Zebra barcode scanners (the TC22's imager) behind `@its/glowup-device/scanner`, through DataWedge's intents: no SDK.               |
-| `apps/rfid-diagnostics`      | `@its/rfid-diagnostics`     | Private Android development build that runs the RFID and barcode scanner spikes on real hardware, one vendor per build (`RFID_VENDOR`).        |
+| Workspace                    | Package                     | Role                                                                                                                                                                                                                |
+| ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui`                | `@its/glowup-ui`            | The product: a publishable Material You (MD3) component library.                                                                                                                                                    |
+| `packages/notifications`     | `@its/glowup-notifications` | Publishable headless push notification layer over `expo-notifications`.                                                                                                                                             |
+| `packages/device`            | `@its/glowup-device`        | Publishable headless device hardware (location, camera, network, biometrics, sensors…) behind adapters.                                                                                                             |
+| `packages/pdf`               | `@its/glowup-pdf`           | Publishable PDF viewer on top of the library (plan: `docs/solaris-native.md`).                                                                                                                                      |
+| `packages/charts`            | `@its/glowup-charts`        | Publishable charts on top of the library (copied d3 source, no dependency; plan: `docs/charts-package-plan.md`).                                                                                                    |
+| `packages/pivot`             | `@its/glowup-pivot`         | Publishable pivot tables on top of the library (engine copied from AuraPivot; plan: `docs/superpowers/specs/2026-10-23-pivot-core-design.md`).                                                                      |
+| `packages/builder`           | `@its/glowup-builder`       | Publishable layout builder on top of the library and the charts: `LayoutEditor` and `LayoutView` over one grid document (README in the package; spec: `docs/superpowers/specs/2026-10-26-layout-editor-design.md`). |
+| `apps/playground`            | `@its/glowup-playground`    | Private Expo presentation app that demos and exercises the library.                                                                                                                                                 |
+| `packages/rfid-honeywell`    | `@its/rfid-honeywell`       | Publishable Honeywell RFID readers behind `@its/glowup-device/rfid`: Android Expo module, adapter, config plugin.                                                                                                   |
+| `packages/rfid-zebra`        | `@its/rfid-zebra`           | Zebra RFID readers (RFD40 Premium) behind `@its/glowup-device/rfid`, same shape. Private until phase Z2.                                                                                                            |
+| `packages/scanner-honeywell` | `@its/scanner-honeywell`    | Publishable Honeywell barcode scanners (the CT40's imager) behind `@its/glowup-device/scanner` (Data Collection SDK), same shape.                                                                                   |
+| `packages/scanner-zebra`     | `@its/scanner-zebra`        | Publishable Zebra barcode scanners (the TC22's imager) behind `@its/glowup-device/scanner`, through DataWedge's intents: no SDK.                                                                                    |
+| `apps/rfid-diagnostics`      | `@its/rfid-diagnostics`     | Private Android development build that runs the RFID and barcode scanner spikes on real hardware, one vendor per build (`RFID_VENDOR`).                                                                             |
 
 Plus one directory that is **not** a workspace: `examples/consumer`, an Expo app that installs
 `@its/glowup-ui`, `@its/glowup-device`, `@its/rfid-honeywell` and `@its/scanner-honeywell` **from the npm registry** and is
@@ -65,6 +66,7 @@ npm run packed -w @its/rfid-diagnostics -- <dir>  # the RFID diagnostics app on 
 
 # The documentation site (apps/playground)
 npm run docgen -w @its/glowup-playground      # regenerate the prop tables from the library source
+npm run gen:props -w @its/glowup-builder      # then the builder's copy of them (after docgen)
 npm run variants -w @its/glowup-playground    # regenerate the variant galleries from .design-sync/previews
 npm run templates -w @its/glowup-playground   # re-embed the templates' source after editing one
 npm run examples -w @its/glowup-playground    # re-embed the examples' source after editing one
@@ -100,7 +102,7 @@ This is the rule that keeps the split real:
 - `apps/playground/tsconfig.json` maps `@its/glowup-ui` to `packages/ui/src/index.ts`,
   `@its/glowup-notifications` to `packages/notifications/src/index.ts`, and
   `@its/glowup-device` plus each of its public subpaths (`/info`, `/location`, `/camera`,
-  `/network`, `/battery`, `/keep-awake`, `/orientation`, `/haptics`, `/biometrics`, `/secure-store`, `/sensors`, `/media-picker`, `/media-library`, `/background-location`, `/bluetooth`, `/rfid`, `/scanner`, `/testing`) to their `src` entry, `@its/glowup-pdf` to `packages/pdf/src/index.ts`, `@its/glowup-charts` to `packages/charts/src/index.ts` and `@its/glowup-pivot` to `packages/pivot/src/index.ts`, so an edit in any package is picked up live by Metro and
+  `/network`, `/battery`, `/keep-awake`, `/orientation`, `/haptics`, `/biometrics`, `/secure-store`, `/sensors`, `/media-picker`, `/media-library`, `/background-location`, `/bluetooth`, `/rfid`, `/scanner`, `/testing`) to their `src` entry, `@its/glowup-pdf` to `packages/pdf/src/index.ts`, `@its/glowup-charts` to `packages/charts/src/index.ts`, `@its/glowup-pivot` to `packages/pivot/src/index.ts` and `@its/glowup-builder` to `packages/builder/src/index.ts`, so an edit in any package is picked up live by Metro and
   `tsc`. Those are the only mappings; a new device subpath, or a new high-level package, needs its own.
 
 `packages/notifications` is independent of `packages/ui`: neither imports the other (ESLint
@@ -111,6 +113,10 @@ The **high-level packages** (`packages/pdf`, `packages/charts` and `packages/piv
 nothing else of ours (not the app, `device`, `notifications`, a vendor package or each other), and nothing below them
 imports them (all ESLint errors, `ADDON_PACKAGES` in `eslint.config.js`). Where one has to appear
 inside a library component, the library offers a slot and the app composes.
+
+The **builder** (`packages/builder`) sits one level higher: it may import `@its/glowup-ui` and `@its/glowup-charts`, **by name
+only**, and nothing else of ours (not the app, `device`, `notifications`, `pdf` or `pivot`); nothing below it imports it. ESLint
+does not enforce this yet (it is not in `ADDON_PACKAGES`), so keep to it by hand.
 
 RFID vendor packages (`packages/rfid-*`, `@its/rfid-*`) implement `@its/glowup-device/rfid`:
 they import only its `/rfid` (and `/testing` in tests), never its root entry, and the device
@@ -130,7 +136,7 @@ module does not build without its SDK).
 
 Rules that apply only inside one workspace live in `packages/ui/CLAUDE.md`,
 `packages/notifications/CLAUDE.md`, `packages/device/CLAUDE.md`, `packages/pdf/CLAUDE.md`, `packages/charts/CLAUDE.md`,
-`packages/pivot/CLAUDE.md`, `packages/rfid-honeywell/CLAUDE.md`, `packages/rfid-zebra/CLAUDE.md`,
+`packages/pivot/CLAUDE.md`, `packages/builder/CLAUDE.md`, `packages/rfid-honeywell/CLAUDE.md`, `packages/rfid-zebra/CLAUDE.md`,
 `packages/scanner-honeywell/CLAUDE.md`, `packages/scanner-zebra/CLAUDE.md` and `apps/playground/CLAUDE.md`, which load when
 you work under those folders.
 
@@ -143,7 +149,7 @@ you work under those folders.
 ## Releasing
 
 Changesets. `@its/glowup-ui`, `@its/glowup-notifications`, `@its/glowup-device`, `@its/glowup-pdf`, `@its/glowup-charts`,
-`@its/glowup-pivot`, `@its/rfid-honeywell`, `@its/scanner-honeywell` and `@its/scanner-zebra` are published (versioned
+`@its/glowup-pivot`, `@its/glowup-builder`, `@its/rfid-honeywell`, `@its/scanner-honeywell` and `@its/scanner-zebra` are published (versioned
 independently), each with `publishConfig` (`access: public`, `provenance: true`);
 `@its/glowup-playground` and `@its/rfid-diagnostics` are private and ignored; `@its/rfid-zebra`
 stays private until its spike on a real RFD40 (phase Z1) is through, as `@its/rfid-honeywell` did,

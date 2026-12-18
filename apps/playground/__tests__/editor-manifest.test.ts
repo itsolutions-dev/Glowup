@@ -3,9 +3,10 @@ import { COMPONENT_DOCS } from "../site/propsData";
 import {
   LEFT_OUT,
   MANIFEST,
+  NO_PROPS,
   acceptsChild,
   isContainer,
-} from "../editor/manifest";
+} from "@its/glowup-builder";
 
 // Palette types that are not catalogue pages of their own: the editor's
 // composite, and the two Stack variants the Stack page documents.
@@ -44,6 +45,18 @@ describe("the component manifest", () => {
         expect(props).toContain(entry.controlled.value);
         expect(props).toContain(entry.controlled.onChange);
       }
+    }
+  });
+
+  it("gives every entry props to edit, or a reason it has none", () => {
+    for (const entry of Object.values(MANIFEST)) {
+      expect([
+        entry.type,
+        entry.props.length > 0 || entry.type in NO_PROPS,
+      ]).toEqual([entry.type, true]);
+    }
+    for (const type of Object.keys(NO_PROPS)) {
+      expect([type, MANIFEST[type].props.length]).toEqual([type, 0]);
     }
   });
 

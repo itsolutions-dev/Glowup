@@ -1,0 +1,226 @@
+# @its/glowup-builder
+
+A layout builder for Expo apps on iOS, Android and the web, built on [`@its/glowup-ui`](https://www.npmjs.com/package/@its/glowup-ui)
+and [`@its/glowup-charts`](https://www.npmjs.com/package/@its/glowup-charts): one grid document, edited by drag and drop and drawn
+by the same components.
+
+> Version 0.x: the API may still change between minor versions.
+
+## Install
+
+```bash
+npx expo install @its/glowup-builder @its/glowup-ui @its/glowup-charts
+```
+
+Requires React Native 0.86 and React 19.
+
+## What is in it
+
+The pure core: the `LayoutDocument` (`format: "glowup-layout"`, `version: 2`), its operations, the placement engine, history,
+the checker and the importer (`parseLayout`, `migrateDocument`, which reads version 1 and brings it to 2).
+
+- **`LayoutEditor`**: the palette and the layers, the canvas and the properties of a document, with undo, redo and the keyboard,
+  laid out for the window: three columns from 1400 dp, side sheets from 600 dp, a phone's arrangement below.
+- **`LayoutView`**: the same document drawn live in an app, with the host's data, actions and library widgets.
+- **The Glowup components**, registered when the package is imported (`Button`, `Input`, `Paper`, `Form`, `TabbedPanel`, the
+  `Chart` of `@its/glowup-charts`…), each with the props the inspector edits.
+- **`registerComponent`** for the app's own, and **`BuilderHost`** for what the app resolves: bindings, actions, library widgets.
+
+## The document
+
+A layout is plain JSON. Every node names a component by `type`, keeps its `props`, and sits in cells of a grid:
+
+```json
+{
+  "format": "glowup-layout",
+  "version": 2,
+  "name": "Home",
+  "grid": { "columns": 12, "rowHeight": 48, "gap": 16 },
+  "items": [
+    {
+      "id": "n1",
+      "type": "Button",
+      "props": { "variant": "filled", "color": { "role": "primary" } },
+      "text": "Save",
+      "layout": { "x": 0, "y": 0, "w": 3, "h": 1 }
+    }
+  ]
+}
+```
+
+A cell may be `auto`, as tall as its content (`h` is the least it takes), or `fill`, the height left under it: at most one per grid,
+with nothing under it in its columns (a node placed there takes the fill away). A node with `float: { corner }` sits over its grid at
+that corner. A text may be bound (`"text": { "$bind": {...} }`), and `rules` colour or hide a node when the host says their `when` holds.
+
+`emptyDocument(name)` starts one; `parseLayout(text)` reads a file and keeps all of the above (and brings a version 1 document to 2
+with `migrateDocument`); `checkDocument` lists what is wrong with a document (cells that overlap, a child its container does not
+accept, a second fill…), empty when it is sound.
+
+## Register a component
+
+The Glowup components are registered already. An app adds its own with `registerComponent`, once, before a layout is drawn or
+edited. An entry says what the component is, what it holds, its starting props and size, and which props the inspector edits.
+
+```tsx
+import { registerComponent, type PropDescriptor } from "@its/glowup-builder";
+import { CustomerCard } from "./CustomerCard";
+
+const props: PropDescriptor[] = [
+  {
+    name: "title",
+    label: "Title",
+    control: "text",
+    group: "data",
+    bindable: true,
+  },
+  {
+    name: "tone",
+    label: "Tone",
+    control: "select",
+    group: "look",
+    default: "neutral",
+    options: [
+      { value: "neutral", label: "Neutral" },
+      { value: "success", label: "Success" },
+    ],
+  },
+  { name: "onOpen", label: "On open", control: "action", group: "actions" },
+];
+
+registerComponent({
+  type: "CustomerCard",
+  kind: "leaf",
+  defaultProps: { tone: "neutral" },
+  defaultSize: { w: 4, h: 3 },
+  minSize: { w: 2, h: 2 },
+  palette: { group: "Customers", icon: "account-outline" },
+  props,
+  render: CustomerCard,
+  fits: ["list", "detail"],
+  mock: () => ({ title: "Mario Rossi" }),
+});
+```
+
+| Field                                    | Meaning                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`, `kind`                           | The name in the document, and what it is: `"grid"` or `"flow"` container, `"text"`, `"leaf"` or `"tabs"`.                                                                                                                                                                                  |
+| `accepts`, `direction`, `form`           | A container's accepted child types (left out, any); a flow container's axis, `"column"` or `"row"`; `true` for the one Form container, which binds the fields inside it.                                                                                                                   |
+| `defaultProps`, `defaultSize`, `minSize` | The props and the size, in cells, of a node just added, and the least it can be resized to.                                                                                                                                                                                                |
+| `defaultText`                            | A `"text"` component's starting label: its text is a child, edited apart from its props.                                                                                                                                                                                                   |
+| `controlled`, `field`                    | A field component's value and change props: `controlled` holds the value in state outside a Form (`{ value, onChange, initial }`), `field` is how a Form binds it (`{ valueProp, trigger, initial, control? }`).                                                                           |
+| `palette`                                | The group it is listed under, and its icon.                                                                                                                                                                                                                                                |
+| `props`                                  | One `PropDescriptor` per prop the inspector edits: `name`, `label`, `control` (`"text"`, `"number"`, `"boolean"`, `"select"`, `"color"`, `"icon"`, `"binding"`, `"action"`, `"json"`), `group` (`"data"`, `"look"`, `"actions"`), `options`, `default`, `appliesWhen`, `bindable`, `type`. |
+| `render`                                 | The component drawn; left out, the one of the same name in `@its/glowup-ui`.                                                                                                                                                                                                               |
+| `fits`                                   | The surfaces (`"page"`, `"list"`, `"header"`…) the palette offers it on; left out, all of them. It is matched against the `fits` of the `LayoutEditor`.                                                                                                                                    |
+| `mock`                                   | Sample props for the canvas, where the real ones need data the editor does not have. A view never uses them.                                                                                                                                                                               |
+| `inspector`                              | A component of its own in place of the generic prop list.                                                                                                                                                                                                                                  |
+
+A descriptor's `type` is the prop's type as written (`"ColorRole"`, `"Option[]"`). It tells a `color` prop that takes the name of a
+role (`ColorRole`, `ButtonColor`), which then gets `"primary"`, from one that takes a colour, which gets the theme's value; left out,
+only options that are all role names tell it. It also says what a bound value must be: a list for `"Option[]"`, any value for `T`.
+
+`unregisterComponent(type)` removes an entry, and a second `registerComponent` with the same `type` replaces the first.
+
+## The host
+
+The document holds no data and no code: a bound prop is `{ "$bind": {...} }`, an action is `{ "$action": { "use": "customer.open" } }`.
+What they mean is the app's, told to the builder through a `BuilderHost`.
+
+```tsx
+import { useMemo } from "react";
+import type { BuilderHost } from "@its/glowup-builder";
+
+// A new host whenever the data it answers from changes, and only then.
+const host = useMemo<BuilderHost>(
+  () => ({
+    // `undefined` is an absent value: a bound prop is left out.
+    resolveBinding: (binding) => values[String(binding.field)],
+    actionAvailable: (action) => action.use in actions,
+    runAction: (action) => actions[action.use]?.(action.params),
+    // A saved widget of the app's library, by the `ref` of a `Library` node.
+    resolveLibrary: (ref) =>
+      library.find((widget) => widget.id === ref)?.node ?? null,
+    // The inspector's controls for a binding and an action; left out, a text box.
+    BindingField: FieldPicker,
+    ActionField: ActionPicker,
+  }),
+  [values, actions, library],
+);
+```
+
+**A host is read once per object.** `LayoutView` and the canvas keep every node's answers for as long as the host object (and the
+theme) stay the same: a host that keeps its identity while its data changes goes on drawing the old values, and one built anew on
+every render resolves every node again each time and gives every action a new function. Build it with `useMemo` over the data it
+answers from, as above; a value that arrives later (a count, an aggregate) comes with a new host.
+
+A bound text the host cannot give, or an action it cannot run, hides its node; a bound prop it cannot give, or gives in a shape the
+prop does not take (an object for a text, a text for a list), is left out, and the node is still drawn. A host that throws is read as
+one that does not know: the page is never broken by it. `emptyHost` resolves nothing, for a page with only literals.
+
+**Colours are never values.** A `color` prop holds a role of the theme, `{ "role": "primary", "variant": "container" }` (`variant`
+is `"main"` by default, `"container"` or `"onContainer"`), and is turned into the colour of the current theme and scheme when the
+node is drawn, so a saved layout follows a change of palette. `colorOf` and `themeRoles` of `@its/glowup-ui` read them. A prop that
+takes the name of a role (`ColorRole`, `ButtonColor`) gets the role's name.
+
+## View a layout
+
+```tsx
+import { LayoutView } from "@its/glowup-builder";
+
+<LayoutView document={document} host={host} />;
+```
+
+`fillHeight` is the height, in dp, the page fills: the node marked `fill` takes what is left of it under the rows above it; left out,
+the height the parent gives. A tab is picked by the reader, a field outside a form keeps its own value, and a node that is not drawn
+leaves the others where they are on a grid (its cells stay empty); in a stack the rest close up. A node that throws while it is drawn
+(a component given a value it cannot take) is not drawn either, and the rest of the page stays; `onError(node, error)` is told, for
+the app's log. On the canvas such a node is a placeholder named by its type, still selected and edited.
+
+## Edit a layout
+
+```tsx
+import { Button } from "@its/glowup-ui";
+import { useState } from "react";
+import {
+  LayoutEditor,
+  ENGLISH_LABELS,
+  emptyDocument,
+} from "@its/glowup-builder";
+
+const Editor = () => {
+  const [document, setDocument] = useState(() => emptyDocument("Home"));
+  return (
+    <LayoutEditor
+      document={document}
+      onChange={setDocument}
+      host={host}
+      fits="page"
+      labels={ENGLISH_LABELS}
+      toolbarEnd={<Button onClick={() => save(document)}>Save</Button>}
+    />
+  );
+};
+```
+
+The app keeps the document and the editor reports each change through `onChange`. A document the editor did not report (an import, a
+rename) is taken in as one undo step; a new `key` starts another layout, with a history of its own.
+
+| Prop                          | Meaning                                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document`, `onChange`        | The layout, and each change of it: an edit (with a container grown to hold what it put there), an undo, a redo. Opening, measuring or drawing a document is none: an `auto` or `fill` container is drawn to its height, never written. |
+| `host`                        | Resolves the canvas's bindings and library widgets, and draws their fields in the inspector.                                                                                                                                           |
+| `fits`                        | The surface edited: the palette offers the components that fit it.                                                                                                                                                                     |
+| `labels`                      | Any of the editor's words (`EditorLabels`), over the Italian ones; `ENGLISH_LABELS` is the English set. Pass a constant.                                                                                                               |
+| `extraPalette`                | The app's own groups (`PaletteGroup[]`, each item a prepared node), listed before the components: its library of widgets.                                                                                                              |
+| `selectionActions`            | `(node) => SelectionAction[]`: the app's actions on the selected node, on the canvas and in the properties' header.                                                                                                                    |
+| `toolbarStart`, `toolbarEnd`  | The app's buttons at the start of the toolbar, before the layout's name, and at its end, after undo and redo.                                                                                                                          |
+| `phonePreview`, `canvasWidth` | The page at a phone's width, stacked: nodes are selected, not moved; and the page's width in dp, when not a phone's.                                                                                                                   |
+| `keyboardShortcuts`           | Binds Delete, Ctrl+Z, the arrows and the rest on the web (`editorShortcutList` lists them). False while a dialog covers the editor.                                                                                                    |
+
+On a phone the editor stacks the page and offers selection only: moving and resizing need the width of a tablet.
+
+## Limits, on purpose
+
+- **The editor draws the real components, inert.** A component that needs data the editor does not have takes a `mock`.
+- **The document keeps no colour value and no code.** A colour is a role; data and actions are named and resolved by the host.
+- **No collaboration and no server**: the app saves the document wherever it keeps it.

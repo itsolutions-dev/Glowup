@@ -13,7 +13,7 @@ import {
   type Theme,
 } from "@its/glowup-ui";
 
-import { emptyDocument, type LayoutDocument } from "../document";
+import { emptyDocument, type LayoutDocument } from "@its/glowup-builder";
 import { recent, type Library } from "../library";
 import { STARTERS } from "../starters";
 

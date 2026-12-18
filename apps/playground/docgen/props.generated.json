@@ -2,7 +2,7 @@
   "libraryName": "@its/glowup-ui",
   "libraryVersion": "0.15.0",
   "generatedFrom": "packages/ui/src/index.ts",
-  "componentCount": 130,
+  "componentCount": 134,
   "components": {
     "ViewportProvider": {
       "name": "ViewportProvider",
@@ -2173,6 +2173,58 @@
         }
       ]
     },
+    "ColorRolePicker": {
+      "name": "ColorRolePicker",
+      "source": "packages/ui/src/components/ColorRolePicker.tsx",
+      "propsTypeName": "ColorRolePickerProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "onChange",
+          "type": "(ref: ColorRef | undefined) => void",
+          "required": true,
+          "description": "Called with the new choice, or `undefined` when it is cleared.",
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Names the field and its trigger.",
+          "deprecated": false
+        },
+        {
+          "name": "roles",
+          "type": "readonly string[]",
+          "required": false,
+          "description": "The roles offered, in this order. Every role of the theme by default (`themeRoles`).",
+          "deprecated": false
+        },
+        {
+          "name": "tokens",
+          "type": "readonly string[]",
+          "required": false,
+          "default": "NO_TOKENS",
+          "description": "Theme colour tokens offered after the roles, as they are and with no\nvariant (`surface`, `outline`): one is chosen as `{ role: token }`,\nwhich `colorOf` reads as that token.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "ColorRef",
+          "required": false,
+          "description": "The chosen colour, or `undefined` for none.",
+          "deprecated": false
+        },
+        {
+          "name": "variants",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Offers the variants (the accent, its container, the text on it). False for\na field that takes a role's name only: a role is then chosen as `{ role }`.\nDefaults to true.",
+          "deprecated": false
+        }
+      ]
+    },
     "Clipboard": {
       "name": "Clipboard",
       "source": "packages/ui/src/components/Clipboard.tsx",
@@ -4335,6 +4387,21 @@
           "deprecated": false
         },
         {
+          "name": "fillHeight",
+          "type": "number",
+          "required": false,
+          "description": "The height the grid has to fill, in dp, for an item marked `fill`: it\ntakes what is left under its top, and never less than its own rows. Left\nout, the grid takes the height its parent gives it (`flex: 1`) and\nmeasures it. Not used while `editable`.",
+          "deprecated": false
+        },
+        {
+          "name": "floating",
+          "type": "{ id: string; corner: GridCorner }[]",
+          "required": false,
+          "default": "[]",
+          "description": "Children drawn over the grid, at one of its corners, `spacing.m` in from\nthe edges (a \"new\" button over a list). Each is matched to its child by\n`id` = `key` and takes no cells. Not used while `editable`.",
+          "deprecated": false
+        },
+        {
           "name": "gap",
           "type": "number",
           "required": false,
@@ -4376,6 +4443,13 @@
           "type": "string | null",
           "required": false,
           "description": "The item drawn selected, with its handles. Uncontrolled when left out.",
+          "deprecated": false
+        },
+        {
+          "name": "showCells",
+          "type": "boolean",
+          "required": false,
+          "description": "Draw the empty cells while nothing is dragged. Only meaningful with `editable`.",
           "deprecated": false
         },
         {
@@ -4734,6 +4808,104 @@
           "required": false,
           "default": "\"standard\"",
           "description": "M3 icon-button container styles. Defaults to `\"standard\"`.",
+          "deprecated": false
+        }
+      ]
+    },
+    "IconGrid": {
+      "name": "IconGrid",
+      "source": "packages/ui/src/components/IconGrid.tsx",
+      "propsTypeName": "IconGridProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "height",
+          "type": "number",
+          "required": true,
+          "description": "The height of the scrolling pane.",
+          "deprecated": false
+        },
+        {
+          "name": "names",
+          "type": "readonly string[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(name: string) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "required": false,
+          "default": "\"No icon matches.\"",
+          "description": "Shown instead of the grid when `names` is empty.",
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "string",
+          "required": false,
+          "description": "The icon drawn as chosen.",
+          "deprecated": false
+        }
+      ]
+    },
+    "IconPicker": {
+      "name": "IconPicker",
+      "source": "packages/ui/src/components/IconPicker.tsx",
+      "propsTypeName": "IconPickerProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "onChange",
+          "type": "(name: string | undefined) => void",
+          "required": true,
+          "description": "Called with the chosen name, or `undefined` when it is cleared.",
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Names the field and its trigger.",
+          "deprecated": false
+        },
+        {
+          "name": "names",
+          "type": "readonly string[]",
+          "required": false,
+          "default": "ICON_NAMES",
+          "description": "Narrows the font to these names, for a prop that takes only some of them.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The chosen icon's name, or `undefined` for none.",
+          "deprecated": false
+        }
+      ]
+    },
+    "IconStyleFilter": {
+      "name": "IconStyleFilter",
+      "source": "packages/ui/src/components/IconStyleFilter.tsx",
+      "extends": [],
+      "props": [
+        {
+          "name": "onChange",
+          "type": "(style: IconStyle) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "IconStyle",
+          "required": true,
           "deprecated": false
         }
       ]
@@ -10814,6 +10986,13 @@
           "deprecated": false
         },
         {
+          "name": "handle",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The only part that lifts the item (by mouse on the web, by a long press on\ntouch), drawn after `children`. Without it the whole item lifts.",
+          "deprecated": false
+        },
+        {
           "name": "onPress",
           "type": "() => void",
           "required": false,
@@ -10903,7 +11082,7 @@
           "type": "DropOrientation",
           "required": false,
           "default": "\"vertical\"",
-          "description": "The axis its draggables are laid along. Defaults to `\"vertical\"`.",
+          "description": "How its draggables are laid out: down a column, along a row, or along rows\nthat wrap onto the next one. Defaults to `\"vertical\"`.",
           "deprecated": false
         },
         {
@@ -10992,6 +11171,14 @@
           "type": "(handle: Handle, dx: number, dy: number, done: boolean) => void",
           "required": true,
           "description": "Called as the pan moves, and once more with `done` when it is let go.",
+          "deprecated": false
+        },
+        {
+          "name": "handles",
+          "type": "readonly Handle[]",
+          "required": false,
+          "default": "HANDLES",
+          "description": "The handles drawn; all eight by default. `[\"e\", \"w\"]` resizes in width only.",
           "deprecated": false
         }
       ]

@@ -2,22 +2,22 @@ import React, { type ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ThemeProvider } from "@its/glowup-ui";
-
-import IconsPage from "../app/icons";
-import { ComponentRegistry } from "../catalogue/registry";
-import { IconGrid } from "../site/IconGrid";
-import { IconPicker } from "../site/IconPicker";
-import { PropControls } from "../site/PropControls";
 import {
   ICON_NAMES,
+  IconGrid,
+  IconPicker,
   OUTLINED_PAIRS,
+  ThemeProvider,
   codepointOf,
   filterByStyle,
   isIconName,
   searchIcons,
   styleOf,
-} from "../site/iconCatalog";
+} from "@its/glowup-ui";
+
+import IconsPage from "../app/icons";
+import { ComponentRegistry } from "../catalogue/registry";
+import { PropControls } from "../site/PropControls";
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 
@@ -106,40 +106,41 @@ describe("IconGrid", () => {
 
 describe("IconPicker", () => {
   it("searches the font and hands back the choice", async () => {
-    const onSelect = jest.fn();
+    const onChange = jest.fn();
     await render(
       <Providers>
-        <IconPicker visible onClose={jest.fn()} onSelect={onSelect} />
+        <IconPicker onChange={onChange} />
       </Providers>,
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Choose an icon" }),
     );
     await fireEvent.changeText(
       screen.getByPlaceholderText(/Search [\d,]+ icons/),
       "camera-flip",
     );
     await fireEvent.press(screen.getByRole("button", { name: "camera-flip" }));
-    expect(onSelect).toHaveBeenCalledWith("camera-flip");
+    expect(onChange).toHaveBeenCalledWith("camera-flip");
   });
 
-  it("offers to clear the icon only when it may be left out", async () => {
-    const onSelect = jest.fn();
+  it("offers to clear the icon only when one is chosen", async () => {
+    const onChange = jest.fn();
     const { rerender } = await render(
       <Providers>
-        <IconPicker visible onClose={jest.fn()} onSelect={onSelect} />
+        <IconPicker onChange={onChange} />
       </Providers>,
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Choose an icon" }),
     );
     expect(screen.queryByText("No icon")).toBeNull();
     await rerender(
       <Providers>
-        <IconPicker
-          visible
-          allowClear
-          onClose={jest.fn()}
-          onSelect={onSelect}
-        />
+        <IconPicker value="camera" onChange={onChange} />
       </Providers>,
     );
     await fireEvent.press(screen.getByRole("button", { name: "No icon" }));
-    expect(onSelect).toHaveBeenCalledWith("");
+    expect(onChange).toHaveBeenCalledWith(undefined);
   });
 });
 

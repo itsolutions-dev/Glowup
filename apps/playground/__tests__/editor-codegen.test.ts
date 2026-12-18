@@ -1,10 +1,11 @@
 import fixture from "./__fixtures__/editor-document.json";
 import { componentName, exportCode } from "../editor/codegen";
-import type { LayoutDocument, LayoutNode } from "../editor/document";
+import { transform } from "sucrase";
+import type { LayoutDocument, LayoutNode } from "@its/glowup-builder";
 
 const page = (name: string, items: LayoutNode[]): LayoutDocument => ({
   format: "glowup-layout",
-  version: 1,
+  version: 2,
   name,
   grid: { columns: 12, rowHeight: 48, gap: 16 },
   items,
@@ -220,5 +221,83 @@ describe("exportCode, after the review", () => {
     expect(exportCode(page("Grid layout", []))).toContain(
       "export default function GridLayoutLayout()",
     );
+  });
+});
+
+describe("exportCode, with a layout from a file", () => {
+  const withProps = (props: LayoutNode["props"]) =>
+    page("Hostile", [
+      {
+        id: "n1",
+        type: "Typography",
+        props,
+        layout: { x: 0, y: 0, w: 4, h: 1 },
+      },
+    ]);
+
+  it("names a theme colour only when the theme has it", () => {
+    const hostile = exportCode(
+      withProps({ color: { role: "primary; alert(1); x" } }),
+    );
+    expect(hostile).not.toContain("alert(1)");
+    expect(hostile).toContain("theme.colors.onSurface");
+    const real = exportCode(
+      withProps({ color: { role: "error", variant: "container" } }),
+    );
+    expect(real).toContain("theme.colors.errorContainer");
+  });
+
+  it("spreads a theme colour whose prop name is not an attribute name", () => {
+    const name = "onLayout={(globalThis.__pwnRender = 1, undefined)} data-x";
+    const code = exportCode(withProps({ [name]: { role: "primary" } }));
+    expect(() =>
+      transform(code, { transforms: ["typescript", "jsx", "imports"] }),
+    ).not.toThrow();
+    const outside = code.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    expect(outside).not.toContain("onLayout={");
+    expect(code).toContain("{...{ ");
+    expect(code).toContain("theme.colors.primary");
+  });
+
+  it("escapes the line separators a comment would end on", () => {
+    const code = exportCode(
+      page("Labels", [
+        {
+          id: "n1",
+          type: "Button",
+          props: { label: "Save\u2028alert(1)" },
+          layout: { x: 0, y: 0, w: 2, h: 1 },
+        },
+      ]),
+    );
+    expect(code).toContain("\\u2028");
+    expect(code).not.toContain("\u2028");
+  });
+
+  it("keeps an id, a type and a prop name out of the code", () => {
+    const code = exportCode(
+      page("Ids", [
+        {
+          id: "x1;alert(1)",
+          type: "Button",
+          props: { "a;alert(2)": 1 },
+          layout: { x: 0, y: 0, w: 2, h: 1 },
+          children: [],
+        },
+        {
+          id: "y*/\u2028alert(3)",
+          type: "Bad<Type>alert(4)",
+          props: {},
+          layout: { x: 2, y: 0, w: 2, h: 1 },
+        },
+      ]),
+    );
+    expect(() =>
+      transform(code, { transforms: ["typescript", "jsx", "imports"] }),
+    ).not.toThrow();
+    for (const bad of ["alert(1)", "alert(2)", "alert(3)", "alert(4)"]) {
+      const outside = code.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+      expect(outside).not.toContain(bad);
+    }
   });
 });

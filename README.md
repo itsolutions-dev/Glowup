@@ -160,6 +160,7 @@ npm run release                  # publish the packages (changeset publish; CI d
 npm run push:test -- <subscription.json>   # send a test Web Push (VAPID pair in .env.vapid.local)
 
 npm run docgen -w @its/glowup-playground      # regenerate the prop tables from the library source
+npm run gen:props -w @its/glowup-builder      # then the builder's copy of them (after docgen)
 npm run variants -w @its/glowup-playground    # regenerate the variant galleries
 npm run icons -w @its/glowup-playground       # redraw the icon set from theme.json
 npm run export:web -w @its/glowup-playground  # static export of the docs site

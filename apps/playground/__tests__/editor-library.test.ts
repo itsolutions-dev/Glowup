@@ -1,7 +1,10 @@
 import fixture from "./__fixtures__/editor-document.json";
-import { checkDocument } from "../editor/check";
-import type { LayoutDocument } from "../editor/document";
-import { parseLayout } from "../editor/importJson";
+import {
+  checkDocument,
+  type LayoutDocument,
+  parseLayout,
+  setName,
+} from "@its/glowup-builder";
 import {
   addLayout,
   emptyLibrary,
@@ -11,7 +14,6 @@ import {
   removeLayout,
   saveLayout,
 } from "../editor/library";
-import { setName } from "../editor/operations";
 import { STARTERS } from "../editor/starters";
 
 const doc = fixture as LayoutDocument;

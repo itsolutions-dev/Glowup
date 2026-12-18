@@ -3,6 +3,7 @@ import {
   gridLayoutHeight,
   gridReadingOrder,
   itemPlacement,
+  settleGridItems,
 } from "../components/internal/gridLayout";
 
 const item = (id: string, x: number, y: number, w: number, h: number) => ({
@@ -67,5 +68,29 @@ describe("gridReadingOrder", () => {
       item("a", 0, 0, 1, 1),
     ]);
     expect(order.map((i) => i.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("settleGridItems", () => {
+  const A = { ...item("a", 0, 0, 12, 2), auto: true };
+  const B = item("b", 0, 2, 12, 3);
+  const at = (layout: ReturnType<typeof settleGridItems>, id: string) =>
+    layout.find((i) => i.id === id);
+
+  it("pushes what is below down by the rows an auto item grew", () => {
+    const out = settleGridItems([A, B], { a: 4 });
+    expect(at(out, "a")?.h).toBe(4);
+    expect(at(out, "b")?.y).toBe(4);
+  });
+
+  it("lets it back up, to its saved row and no further", () => {
+    expect(at(settleGridItems([A, B], { a: 1 }), "b")?.y).toBe(2);
+    expect(at(settleGridItems([A, B], {}), "b")?.y).toBe(2);
+  });
+
+  it("does not move items side by side", () => {
+    const left = { ...item("l", 0, 0, 6, 2), auto: true };
+    const right = item("r", 6, 0, 6, 2);
+    expect(at(settleGridItems([left, right], { l: 5 }), "r")?.y).toBe(0);
   });
 });

@@ -16,8 +16,7 @@ import LayoutEditorPage from "../app/templates/editor";
 import { PageShortcutsContext } from "../site/pageShortcuts";
 import Templates from "../app/templates";
 import detail from "../editor/starters/detail.json";
-import { checkDocument } from "../editor/check";
-import type { LayoutDocument } from "../editor/document";
+import { checkDocument, type LayoutDocument } from "@its/glowup-builder";
 
 // No navigator is mounted in a test: the router is a spy and Link renders what it wraps.
 // The saved layouts live in AsyncStorage: an in-memory map, emptied before each test.

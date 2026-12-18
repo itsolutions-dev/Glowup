@@ -6,12 +6,13 @@ import {
   Button,
   Dialog,
   Typography,
+  codepointOf,
+  styleOf,
   useTheme,
   type Theme,
 } from "@its/glowup-ui";
 
 import { CodeBlock } from "./CodeBlock";
-import { codepointOf, styleOf } from "./iconCatalog";
 
 const SIZES = [16, 24, 32, 48, 64];
 

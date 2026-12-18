@@ -1,0 +1,315 @@
+// A saved layout drawn in an app (spec §11.1): the same document the canvas
+// draws inert, here live. The host resolves what the nodes are bound to, runs
+// their actions and finds their library widgets. A node it cannot serve is
+// not drawn: on a grid the others keep their rows, so its cells stay empty
+// (an `auto` one too); in a flow container the rest close up. A node that
+// throws while it is drawn is not drawn either, and the rest of the page stays.
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
+import { StyleSheet, View } from "react-native";
+import {
+  GridLayout,
+  TabContent,
+  Tabs,
+  useTheme,
+  type Theme,
+} from "@its/glowup-ui";
+
+import { BuilderHostProvider, type BuilderHost } from "../BuilderHost";
+import type {
+  GridSettings,
+  LayoutDocument,
+  LayoutNode,
+} from "../core/document";
+import { entryFor } from "../core/registry";
+import { BuilderModeProvider } from "./mode";
+import { NodeBoundary } from "./NodeBoundary";
+import {
+  COMPONENTS,
+  drawNode,
+  LibraryRefs,
+  noop,
+  tallestPanel,
+  type Drawn,
+} from "./shared";
+
+type Draw = (node: LayoutNode, refs: readonly string[]) => Drawn | null;
+
+type Report = (node: LayoutNode, error: unknown) => void;
+
+interface ViewState {
+  draw: Draw;
+  grid: GridSettings;
+  report: Report;
+}
+
+const ViewContext = createContext<ViewState | null>(null);
+
+/**
+ * `drawNode` remembered per node, for as long as the host and the theme stay
+ * the same: an unchanged node keeps its props, and so its `onPress`, between
+ * renders. A host that has new answers is a new host. A node that throws
+ * while it is resolved carries the error, which its boundary meets.
+ */
+const rememberDraw = (host: BuilderHost, theme: Theme): Draw => {
+  // What a node draws as depends on the library widgets above it (a cycle is cut).
+  const cache = new WeakMap<LayoutNode, Map<string, Drawn | null>>();
+  return (node, refs) => {
+    const key = refs.join("\n");
+    let byRefs = cache.get(node);
+    if (!byRefs) cache.set(node, (byRefs = new Map()));
+    if (byRefs.has(key)) return byRefs.get(key) as Drawn | null;
+    let drawn: Drawn | null;
+    try {
+      drawn = drawNode(node, host, theme, "view", refs);
+    } catch (error) {
+      drawn = { node, props: {}, fills: !!node.layout, refs, error };
+    }
+    byRefs.set(key, drawn);
+    return drawn;
+  };
+};
+
+/** The nodes to draw, each with what it is drawn as; the ones nothing is drawn for are left out. */
+const drawable = (nodes: LayoutNode[], draw: Draw, refs: readonly string[]) =>
+  nodes.flatMap((node) => {
+    const drawn = draw(node, refs);
+    return drawn ? [{ node, drawn }] : [];
+  });
+
+/** A field held in state: the pair is Glowup's own, so the node works with no code of the app's. */
+const Controlled = ({
+  Component,
+  value,
+  onChange,
+  initial,
+  props,
+}: {
+  Component: ComponentType<Record<string, unknown>>;
+  value: string;
+  onChange: string;
+  initial: unknown;
+  props: Record<string, unknown>;
+}) => {
+  const [held, setHeld] = useState(initial);
+  const own = props[onChange];
+  return (
+    <Component
+      {...props}
+      {...{
+        [value]: held,
+        [onChange]: (next: unknown) => {
+          setHeld(next);
+          if (typeof own === "function") own(next);
+        },
+      }}
+    />
+  );
+};
+
+/** One grid of nodes: the page's, a container's, a tab panel's. */
+const ViewGrid = ({
+  nodes,
+  columns,
+  fillHeight,
+  testID,
+}: {
+  nodes: LayoutNode[];
+  columns: number;
+  fillHeight?: number;
+  testID?: string;
+}) => {
+  const { draw, grid } = useContext(ViewContext) as ViewState;
+  const refs = useContext(LibraryRefs);
+  const shown = drawable(
+    nodes.filter((node) => node.layout || node.float),
+    draw,
+    refs,
+  );
+  const placed = shown.filter(({ node }) => !node.float);
+  const floating = shown.filter(({ node }) => node.float);
+  return (
+    <GridLayout
+      layout={placed.map(({ node }) => ({ id: node.id, ...node.layout! }))}
+      floating={floating.map(({ node }) => ({
+        id: node.id,
+        corner: node.float!.corner,
+      }))}
+      columns={columns}
+      rowHeight={grid.rowHeight}
+      gap={grid.gap}
+      fillHeight={fillHeight}
+      testID={testID}
+    >
+      {[...placed, ...floating].map(({ node, drawn }) => (
+        <ViewNode key={node.id} drawn={drawn} />
+      ))}
+    </GridLayout>
+  );
+};
+
+/** A TabbedPanel: the reader picks the panel. */
+const ViewTabs = ({ node }: { node: LayoutNode }) => {
+  const { grid } = useContext(ViewContext) as ViewState;
+  const panels = node.tabs ?? [];
+  const [picked, setPicked] = useState(0);
+  const shown = Math.min(picked, Math.max(0, panels.length - 1));
+  const panel = panels[shown];
+  return (
+    <View style={styles.fill}>
+      <Tabs
+        tabs={panels.map((tab) => tab.label)}
+        activeTab={shown}
+        onChange={setPicked}
+      />
+      {panel ? (
+        <TabContent activeTab={0}>
+          <View style={{ minHeight: tallestPanel(node, grid) }}>
+            <ViewGrid nodes={panel.children} columns={panel.columns} />
+          </View>
+        </TabContent>
+      ) : null}
+    </View>
+  );
+};
+
+const ViewBody = ({ drawn }: { drawn: Drawn }) => {
+  const { draw } = useContext(ViewContext) as ViewState;
+  const refs = useContext(LibraryRefs);
+  // Met inside the node's boundary, which leaves the node out and reports it.
+  if ("error" in drawn) throw drawn.error;
+  const { node, props, text } = drawn;
+  const entry = entryFor(node.type);
+  if (entry?.kind === "tabs") return <ViewTabs node={node} />;
+
+  const Component = entry?.render ?? COMPONENTS[node.type];
+  if (!Component) return null;
+  const fill = [styles.fill, props.style];
+
+  if (entry?.kind === "grid") {
+    return (
+      <Component
+        {...(entry.form ? { onSubmit: noop } : {})}
+        {...props}
+        style={fill}
+      >
+        <ViewGrid nodes={node.children ?? []} columns={node.columns ?? 1} />
+      </Component>
+    );
+  }
+  if (entry?.kind === "flow") {
+    return (
+      <Component {...props} style={fill}>
+        {drawable(node.children ?? [], draw, refs).map((child) => (
+          <ViewNode key={child.node.id} drawn={child.drawn} />
+        ))}
+      </Component>
+    );
+  }
+  if (entry?.kind === "text") {
+    return <Component {...props}>{text}</Component>;
+  }
+  const controlled = entry?.controlled;
+  if (controlled && !(controlled.value in props)) {
+    return (
+      <Controlled
+        Component={Component}
+        value={controlled.value}
+        onChange={controlled.onChange}
+        initial={controlled.initial}
+        props={props}
+      />
+    );
+  }
+  return <Component {...props} />;
+};
+
+/**
+ * A node in its frame. Memoised by what it is drawn as: an untouched one
+ * stays put. One that throws draws nothing until what it is drawn as changes.
+ */
+const ViewNode = React.memo(function ViewNode({ drawn }: { drawn: Drawn }) {
+  const { report } = useContext(ViewContext) as ViewState;
+  return (
+    <View style={drawn.fills && styles.fill}>
+      <NodeBoundary
+        watch={drawn}
+        onError={(error) => report(drawn.node, error)}
+      >
+        <LibraryRefs.Provider value={drawn.refs}>
+          <ViewBody drawn={drawn} />
+        </LibraryRefs.Provider>
+      </NodeBoundary>
+    </View>
+  );
+});
+
+export interface LayoutViewProps {
+  document: LayoutDocument;
+  /**
+   * Read once per host object: each node's answers are kept for as long as
+   * the host and the theme stay the same. Give a new host when the data it
+   * answers from changes (`useMemo` over that data), not one on every render.
+   */
+  host: BuilderHost;
+  /**
+   * The height, in dp, the page fills: the node marked `fill` takes what is
+   * left of it under the rows above. Left out, the height its parent gives.
+   */
+  fillHeight?: number;
+  /** Told of a node that threw while it was drawn (it is left out), for the app's log. */
+  onError?: (node: LayoutNode, error: unknown) => void;
+  testID?: string;
+}
+
+/** A saved layout, live: bindings resolved, actions run, library widgets drawn. */
+export const LayoutView = ({
+  document,
+  host,
+  fillHeight,
+  onError,
+  testID,
+}: LayoutViewProps) => {
+  const { theme } = useTheme();
+  // The latest `onError`, read when a node fails: an inline one keeps the cache.
+  const onErrorRef = useRef(onError);
+  useLayoutEffect(() => {
+    onErrorRef.current = onError;
+  });
+  const report = useCallback<Report>(
+    (node, error) => onErrorRef.current?.(node, error),
+    [],
+  );
+  const draw = useMemo(() => rememberDraw(host, theme), [host, theme]);
+  const view = useMemo(
+    () => ({ draw, grid: document.grid, report }),
+    [draw, document.grid, report],
+  );
+  return (
+    <BuilderHostProvider host={host}>
+      <BuilderModeProvider value="view">
+        <ViewContext.Provider value={view}>
+          <ViewGrid
+            nodes={document.items}
+            columns={document.grid.columns}
+            fillHeight={fillHeight}
+            testID={testID}
+          />
+        </ViewContext.Provider>
+      </BuilderModeProvider>
+    </BuilderHostProvider>
+  );
+};
+
+const styles = StyleSheet.create({
+  fill: { flexGrow: 1 },
+});

@@ -3,7 +3,7 @@
 File **generato** da `npm run docgen -w @its/glowup-playground && npm run inventory -w @its/glowup-playground`: non si modifica a mano
 (salvo l'elenco "Altre aggiunte", che sta nello script `apps/playground/docgen/inventory.mjs`). Confronto con il commit `14a148f`,
 prima della prima modifica della libreria di questo lavoro (versione 0.11.1, 102 componenti).
-Ora: versione 0.13.0, 127 componenti.
+Ora: versione 0.15.0, 134 componenti.
 
 Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'inizio; «cambiata» = tipo, obbligatorietà o default diversi.
 
@@ -11,9 +11,9 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 | Stato              | Componenti | Prop in totale |
 | ------------------ | ---------- | -------------- |
-| Aggiunti           | 39         | 485            |
-| Aggiornati         | 62         | 803            |
-| Tenuti (invariati) | 26         | 148            |
+| Aggiunti           | 46         | 528            |
+| Aggiornati         | 64         | 823            |
+| Tenuti (invariati) | 24         | 134            |
 
 ## Aggiunti
 
@@ -26,6 +26,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [CheckboxGroup](#checkboxgroup)
 - [Clipboard](#clipboard)
 - [CodeBlock](#codeblock)
+- [ColorRolePicker](#colorrolepicker)
 - [DayTimeline](#daytimeline)
 - [Dialog](#dialog)
 - [Download](#download)
@@ -41,11 +42,17 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [GridResizeHandles](#gridresizehandles)
 - [HighlightedCode](#highlightedcode)
 - [HoverCard](#hovercard)
+- [IconGrid](#icongrid)
+- [IconPicker](#iconpicker)
+- [IconStyleFilter](#iconstylefilter)
 - [IFrame](#iframe)
 - [InputArea](#inputarea)
 - [LinkProvider](#linkprovider)
 - [NavBar](#navbar)
 - [NumberField](#numberfield)
+- [Page](#page)
+- [PageHeader](#pageheader)
+- [PageTransition](#pagetransition)
 - [PasswordField](#passwordfield)
 - [PrevNext](#prevnext)
 - [QrCode](#qrcode)
@@ -69,14 +76,15 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [BottomSheet](#bottomsheet): comportamento · + onClose, actions, closeText, showCloseButton, testID · − onDismiss
 - [Box](#box): + background, children, margin, padding, style, variant · ~ gap · − bg, flex, m, mb, ml, mr, mt, mx, my, p, pb, pl, pr, pt, px, py, row
 - [Breadcrumbs](#breadcrumbs): + separatorText
-- [Button](#button): comportamento · + badge, color, density, onClick, type, variant · ~ iconPosition · − mode, onPress, tone
+- [Button](#button): comportamento · + badge, brand, color, density, onClick, type, variant · ~ iconPosition · − mode, onPress, tone
 - [Card](#card): + onClick, selected, testID · − onPress
 - [CardTitle](#cardtitle): + endIcon, startIcon · − left, right
 - [Center](#center): + align, background, children, direction, justify, margin, padding, style · ~ gap · − bg, flex, m, mb, ml, mr, mt, mx, my, p, pb, pl, pr, pt, px, py, row
 - [Chip](#chip): + border, color, onClick, testID, toneFrom, variant · ~ size · − mode, onPress
 - [ChipGroup](#chipgroup): + onChange, multiple, variant · − onValueChange, mode, multiSelect
 - [CircularProgress](#circularprogress): + label, labelPosition, trackColor
-- [DataGrid](#datagrid): comportamento · + emptyState, height, hover, onClick, renderRow, revealRowActions, rowActions, rowsPerPage, sections, selected, tableTitle, testID, width · ~ data, density, emptyMessage, rowStyle
+- [Collapse](#collapse): ~ duration
+- [DataGrid](#datagrid): comportamento · + emptyState, fit, height, hover, onClick, renderRow, revealRowActions, rowActions, rowsPerPage, sections, selected, tableTitle, testID, width · ~ data, density, emptyMessage, rowStyle
 - [DatePicker](#datepicker): + fieldVariant, presentation, showOkButton, showToday, variant
 - [DateTimePicker](#datetimepicker): + fieldVariant, presentation, showOkButton, showToday, variant
 - [DrawerItem](#draweritem): + children, defaultExpanded, href, onClick, onToggle · − onPress
@@ -84,6 +92,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [FAB](#fab): + onClick, animateFrom, duration, extended, iconMode, testID, variant · ~ feedback, placement, position, size · − onPress
 - [Grid](#grid): + autoSize, children, container, size, style, wrap · ~ columns, spacing · − minChildWidth
 - [HStack](#hstack): + background, children, dividers, margin, padding, style · ~ spacing · − bg, flex, m, mb, ml, mr, mt, mx, my, p, pb, pl, pr, pt, px, py
+- [Icon](#icon): ~ size
 - [IconButton](#iconbutton): + badge, color, hitSlop, onClick, title, variant · − mode, onPress
 - [Input](#input): comportamento · + onChange, allUpperCase, decimalSeparator, density, endAdornment, fullWidth, inputProps, inputRef, labelPlacement, reserveHelperText · ~ minHeight · − onChangeText, multiline, numberOfLines
 - [LinearProgress](#linearprogress): + label, labelPosition, width · ~ height
@@ -94,11 +103,11 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [Pagination](#pagination): + activePage, onChange, color, labels, pageSelect, size, variant · − onPageChange, page
 - [Paper](#paper): + testID
 - [PinInput](#pininput): + onChange, variant · − onChangeText
-- [Popover](#popover): + anchorPosition
+- [Popover](#popover): + anchorPosition, animationType
 - [ProgressButton](#progressbutton): + onClick, type, variant · − mode, onPress
 - [Rating](#rating): + icon, interval, required
 - [SearchBar](#searchbar): + onChange, debounceTime, icon, showLoading · − onChangeText, leadingIcon
-- [Select](#select): comportamento · + density, disabledOptions, emptyMessage, fullWidth, labelPlacement, multiple, nullable, onChange, reserveHelperText, testID · ~ options, value · − onSelect, multiSelect, selectedValues, toggleOptions
+- [Select](#select): comportamento · + density, disabledOptions, emptyMessage, fullWidth, labelPlacement, multiple, nullable, onChange, required, reserveHelperText, testID · ~ options, value · − onSelect, multiSelect, selectedValues, toggleOptions
 - [Skeleton](#skeleton): + count, gap, itemHeight, preset, testID
 - [Slider](#slider): + interaction
 - [Snackbar](#snackbar): comportamento · + closeLabel, onClose, position, severity, variant · ~ action, onDismiss · − type
@@ -108,13 +117,13 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 - [StatusBadge](#statusbadge): + toneFrom · ~ type
 - [Stepper](#stepper): + backLabel, direction, nextLabel, onBack, onCancel, onClick, onNext, submitStep, variant · ~ steps · − onStepPress
 - [Table](#table): + columns, data, emptyMessage, height, hover, onClick, rowsPerPage, selected, tableTitle, testID, width · ~ children
-- [TableCell](#tablecell): + align, flex, minWidth · ~ width
+- [TableCell](#tablecell): + align, flex, minWidth, textSize · ~ width
 - [TableHeaderCell](#tableheadercell): comportamento · + align, flex, minWidth, onClick · ~ width · − onPress
 - [TableRow](#tablerow): + hover, onClick, onHoverChange, selected, testID
 - [Tabs](#tabs): comportamento · + activeKey, color, fullWidth, height, showBorders, size, testID, variant, width · ~ onChange, tabs, activeTab
 - [ThemeProvider](#themeprovider): + density, initialMode, mode, onModeChange, themeScrollbars
 - [TimePicker](#timepicker): + fieldVariant, presentation, showOkButton, showToday, variant
-- [ToastProvider](#toastprovider): + closeLabel, duration, maxVisible, position
+- [ToastProvider](#toastprovider): + closeLabel, duration, insetStart, maxVisible, position
 - [ToggleButton](#togglebutton): + tooltip
 - [ToggleButtonGroup](#togglebuttongroup): ~ options, value
 - [Tooltip](#tooltip): + anchorAccessible, style · ~ content
@@ -124,7 +133,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ## Tenuti
 
-[AlertProvider](#alertprovider) · [AlertProviderWrapper](#alertproviderwrapper) · [ButtonGroup](#buttongroup) · [CardActions](#cardactions) · [CardContent](#cardcontent) · [CardCover](#cardcover) · [Carousel](#carousel) · [Checkbox](#checkbox) · [Collapse](#collapse) · [Divider](#divider) · [EmptyState](#emptystate) · [FormControl](#formcontrol) · [HelperText](#helpertext) · [Icon](#icon) · [Image](#image) · [Link](#link) · [ListSubheader](#listsubheader) · [Portal](#portal) · [PortalHost](#portalhost) · [RadioButton](#radiobutton) · [RadioGroup](#radiogroup) · [Spacer](#spacer) · [SplitButton](#splitbutton) · [TabContent](#tabcontent) · [TableHead](#tablehead) · [Toolbar](#toolbar)
+[AlertProvider](#alertprovider) · [AlertProviderWrapper](#alertproviderwrapper) · [ButtonGroup](#buttongroup) · [CardActions](#cardactions) · [CardContent](#cardcontent) · [CardCover](#cardcover) · [Carousel](#carousel) · [Checkbox](#checkbox) · [Divider](#divider) · [EmptyState](#emptystate) · [FormControl](#formcontrol) · [HelperText](#helpertext) · [Image](#image) · [Link](#link) · [ListSubheader](#listsubheader) · [Portal](#portal) · [PortalHost](#portalhost) · [RadioButton](#radiobutton) · [RadioGroup](#radiogroup) · [Spacer](#spacer) · [SplitButton](#splitbutton) · [TabContent](#tabcontent) · [TableHead](#tablehead) · [Toolbar](#toolbar)
 
 ## Altre aggiunte (non componenti)
 
@@ -239,11 +248,12 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 `packages/ui/src/components/Table.tsx`
 
-| Prop      | Tipo                          | Default | Rispetto all'inizio | Descrizione |
-| --------- | ----------------------------- | ------- | ------------------- | ----------- |
-| align     | `TableCellProps["align"]`     | "left"  |                     |             |
-| children  | `React.ReactNode`             |         |                     |             |
-| textStyle | `TableCellProps["textStyle"]` |         |                     |             |
+| Prop      | Tipo                          | Default   | Rispetto all'inizio | Descrizione |
+| --------- | ----------------------------- | --------- | ------------------- | ----------- |
+| align     | `TableCellProps["align"]`     | "left"    |                     |             |
+| children  | `React.ReactNode`             |           |                     |             |
+| textSize  | `CellTextSize`                | "regular" |                     |             |
+| textStyle | `TableCellProps["textStyle"]` |           |                     |             |
 
 ### CheckboxGroup
 
@@ -304,6 +314,19 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | title              | `string`                 |         |                     | Shown above the snippet: a file name, or what it is for. Defaults to the language's name.                                                     |
 | wrap               | `boolean`                | false   |                     | Wraps long lines instead of scrolling the block sideways.                                                                                     |
 
+### ColorRolePicker
+
+`packages/ui/src/components/ColorRolePicker.tsx`
+
+| Prop       | Tipo                                   | Default   | Rispetto all'inizio | Descrizione                                                                                                                                                                   |
+| ---------- | -------------------------------------- | --------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onChange * | `(ref: ColorRef \| undefined) => void` |           |                     | Called with the new choice, or `undefined` when it is cleared.                                                                                                                |
+| label      | `string`                               |           |                     | Names the field and its trigger.                                                                                                                                              |
+| roles      | `readonly string[]`                    |           |                     | The roles offered, in this order. Every role of the theme by default (`themeRoles`).                                                                                          |
+| tokens     | `readonly string[]`                    | NO_TOKENS |                     | Theme colour tokens offered after the roles, as they are and with no variant (`surface`, `outline`): one is chosen as `{ role: token }`, which `colorOf` reads as that token. |
+| value      | `ColorRef`                             |           |                     | The chosen colour, or `undefined` for none.                                                                                                                                   |
+| variants   | `boolean`                              | true      |                     | Offers the variants (the accent, its container, the text on it). False for a field that takes a role's name only: a role is then chosen as `{ role }`. Defaults to true.      |
+
 ### DayTimeline
 
 `packages/ui/src/components/DayTimeline.tsx`
@@ -342,7 +365,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | children *           | `React.ReactNode \| string`                                   |          |                     |                                                                                                                                                                                                                                                                                                                                               |
 | visible *            | `boolean`                                                     |          |                     | Whether the dialog is on screen.                                                                                                                                                                                                                                                                                                              |
 | actions              | `React.ReactNode`                                             |          |                     | Trailing action row. Replaces the single `closeText` button. In a full-screen dialog it moves into the header, after the title.                                                                                                                                                                                                               |
-| animationType        | `"none" \| "slide" \| "fade"`                                 | "fade"   |                     |                                                                                                                                                                                                                                                                                                                                               |
+| animationType        | `"none" \| "slide" \| "fade"`                                 | "fade"   |                     | How the dialog comes and goes, on the theme's motion tokens: `"fade"` fades in and grows from 95%, `"slide"` slides up from the bottom edge, `"none"` is instant. A `fullScreen` dialog always slides unless `"none"`. Defaults to `"fade"`.                                                                                                  |
 | closeIcon            | `MaterialCommunityIconsGlyphs \| React.ReactElement \| false` | "close"  |                     | The close icon in the header, shown while `onClose` is set: a glyph name, your own element, or `false` to hide it. Hidden, a dialog without `actions` falls back to a text button labelled `closeText`. Defaults to `"close"`.                                                                                                                |
 | closeText            | `string`                                                      | "Close"  |                     | Accessible name of the close icon, and the label of the fallback close button.                                                                                                                                                                                                                                                                |
 | describedBy          | `string`                                                      |          |                     | The `nativeID` of the element that describes the dialog (an alert's message), set as `aria-describedby`. Only used with `role`.                                                                                                                                                                                                               |
@@ -364,7 +387,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | testID               | `string`                                                      | "dialog" |                     | Root testID. The scrim gets `${testID}-scrim`, the close icon `${testID}-close`, the form `${testID}-form`, the actions row `${testID}-actions`, the dividers `${testID}-divider-top` / `-bottom`.                                                                                                                                            |
 | title                | `string`                                                      |          |                     |                                                                                                                                                                                                                                                                                                                                               |
 | transparent          | `boolean`                                                     | true     |                     |                                                                                                                                                                                                                                                                                                                                               |
-| width                | `DialogWidth`                                                 | "md"     |                     | How wide the dialog may grow on a wide window: `"xs"` 360, `"sm"` 480, `"md"` 560, `"lg"` 800. Defaults to `"md"`. Ignored by `fullScreen`.                                                                                                                                                                                                   |
+| width                | `DialogWidth`                                                 | "md"     |                     | How wide the dialog may grow on a wide window: `"xs"` 360, `"sm"` 480, `"md"` 560, `"lg"` 800, `"xl"` 1100. Defaults to `"md"`. Ignored by `fullScreen`.                                                                                                                                                                                      |
 
 ### Download
 
@@ -403,17 +426,18 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 `packages/ui/src/components/DragDrop.tsx`
 
-| Prop               | Tipo                   | Default | Rispetto all'inizio | Descrizione                                                                    |
-| ------------------ | ---------------------- | ------- | ------------------- | ------------------------------------------------------------------------------ |
-| children *         | `React.ReactNode`      |         |                     |                                                                                |
-| id *               | `string`               |         |                     | Unique among the provider's draggables; reported as `active.id`.               |
-| accessibilityLabel | `string`               |         |                     |                                                                                |
-| data               | `unknown`              |         |                     | What the drop handler needs to know about the item; reported as `active.data`. |
-| disabled           | `boolean`              | false   |                     | Cannot be lifted.                                                              |
-| onPress            | `() => void`           |         |                     | A tap or a click that did not turn into a drag.                                |
-| preview            | `React.ReactNode`      |         |                     | What follows the pointer, drawn at the item's size. Defaults to `children`.    |
-| style              | `StyleProp<ViewStyle>` |         |                     |                                                                                |
-| testID             | `string`               |         |                     |                                                                                |
+| Prop               | Tipo                   | Default | Rispetto all'inizio | Descrizione                                                                                                                                 |
+| ------------------ | ---------------------- | ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| children *         | `React.ReactNode`      |         |                     |                                                                                                                                             |
+| id *               | `string`               |         |                     | Unique among the provider's draggables; reported as `active.id`.                                                                            |
+| accessibilityLabel | `string`               |         |                     |                                                                                                                                             |
+| data               | `unknown`              |         |                     | What the drop handler needs to know about the item; reported as `active.data`.                                                              |
+| disabled           | `boolean`              | false   |                     | Cannot be lifted.                                                                                                                           |
+| handle             | `React.ReactNode`      |         |                     | The only part that lifts the item (by mouse on the web, by a long press on touch), drawn after `children`. Without it the whole item lifts. |
+| onPress            | `() => void`           |         |                     | A tap or a click that did not turn into a drag.                                                                                             |
+| preview            | `React.ReactNode`      |         |                     | What follows the pointer, drawn at the item's size. Defaults to `children`.                                                                 |
+| style              | `StyleProp<ViewStyle>` |         |                     |                                                                                                                                             |
+| testID             | `string`               |         |                     |                                                                                                                                             |
 
 ### Drawer
 
@@ -433,6 +457,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | onBack          | `() => void`                             |               |                     | Shows a back button before the title, for a drawer with sub-pages.                                                                                                                                                                                                  |
 | onClose         | `() => void`                             |               |                     | Called by the close button, and by a swipeable drawer's scrim, closing drag, Android back and Escape (web).                                                                                                                                                         |
 | position        | `"left" \| "right" \| "top" \| "bottom"` | "left"        |                     | The window edge it is attached to: `"left"` and `"right"` are columns of `width`, `"top"` and `"bottom"` span the full width and are as tall as their content, up to `height`. The edges are physical, not mirrored in right-to-left layouts. Defaults to `"left"`. |
+| selectedStyle   | `"tonal" \| "brand"`                     | "tonal"       |                     | How the selected item is drawn: `"tonal"` is the secondary container, `"brand"` the palette's gradient with its own content colour. A palette without a `gradient` stays tonal. Defaults to `"tonal"`.                                                              |
 | showCloseButton | `boolean`                                | false         |                     | Adds a close button to the header row, which calls `onClose`. Defaults to `false`.                                                                                                                                                                                  |
 | style           | `StyleProp<ViewStyle>`                   |               |                     |                                                                                                                                                                                                                                                                     |
 | testID          | `string`                                 |               |                     |                                                                                                                                                                                                                                                                     |
@@ -454,7 +479,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | disabled    | `boolean`                                                               | false      |                     | Takes nothing.                                                                                                                                                  |
 | indicator   | `boolean`                                                               | true       |                     | Draw the insertion line among the zone's draggables. Turn it off for a zone that places by position (a grid) and shows its own landing place. Defaults to true. |
 | onDrop      | `(event: DragEndEvent) => void`                                         |            |                     | An item was let go over this zone: called before the provider's `onDragEnd`, so a zone can apply its own drops.                                                 |
-| orientation | `DropOrientation`                                                       | "vertical" |                     | The axis its draggables are laid along. Defaults to `"vertical"`.                                                                                               |
+| orientation | `DropOrientation`                                                       | "vertical" |                     | How its draggables are laid out: down a column, along a row, or along rows that wrap onto the next one. Defaults to `"vertical"`.                               |
 | style       | `StyleProp<ViewStyle>`                                                  |            |                     |                                                                                                                                                                 |
 | testID      | `string`                                                                |            |                     |                                                                                                                                                                 |
 
@@ -553,12 +578,15 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | columns        | `number`                                               | 12       |                     | How many columns the width is divided into. Defaults to 12.                                                                                                                                                                                                                                                                                                         |
 | dropSize       | `(item: DragItem) => { w: number; h: number } \| null` |          |                     | How big a dragged item from outside the grid lands, or null to refuse it. Without it the grid takes no drops but its own items'.                                                                                                                                                                                                                                    |
 | editable       | `boolean`                                              | false    |                     | Arrange the items: drag one to move it, pull the handles of the selected one to resize it, drop a `Draggable` from elsewhere (a palette) to add one. Nothing is compacted and nothing is pushed: an item stays where it is put, and a move or a resize onto another item is refused. The items take no taps of their own while editable, and the grid never stacks. |
+| fillHeight     | `number`                                               |          |                     | The height the grid has to fill, in dp, for an item marked `fill`: it takes what is left under its top, and never less than its own rows. Left out, the grid takes the height its parent gives it (`flex: 1`) and measures it. Not used while `editable`.                                                                                                           |
+| floating       | `{ id: string; corner: GridCorner }[]`                 | []       |                     | Children drawn over the grid, at one of its corners, `spacing.m` in from the edges (a "new" button over a list). Each is matched to its child by `id` = `key` and takes no cells. Not used while `editable`.                                                                                                                                                        |
 | gap            | `number`                                               | 16       |                     | Space between columns and between rows, in dp. Defaults to 16.                                                                                                                                                                                                                                                                                                      |
 | onDrop         | `(item: DragItem, placement: GridPlacement) => void`   |          |                     | An outside item was dropped: the cells it takes, on the first free row at or below where it was let go. Add the child and its entry to `layout`.                                                                                                                                                                                                                    |
 | onLayoutChange | `(layout: GridLayoutItem[]) => void`                   |          |                     | The layout after a move or a resize. Keep it in state and pass it back.                                                                                                                                                                                                                                                                                             |
 | onSelect       | `(id: string \| null) => void`                         |          |                     | An item was tapped, or the grid's empty space (`null`).                                                                                                                                                                                                                                                                                                             |
 | rowHeight      | `number`                                               | 48       |                     | Height of one row, in dp. Defaults to 48.                                                                                                                                                                                                                                                                                                                           |
 | selected       | `string \| null`                                       |          |                     | The item drawn selected, with its handles. Uncontrolled when left out.                                                                                                                                                                                                                                                                                              |
+| showCells      | `boolean`                                              |          |                     | Draw the empty cells while nothing is dragged. Only meaningful with `editable`.                                                                                                                                                                                                                                                                                     |
 | spareRows      | `number`                                               |          |                     | Empty rows kept below the lowest item while editable, to move items down into. Defaults to 4.                                                                                                                                                                                                                                                                       |
 | stackBelow     | `SizeClass`                                            | "medium" |                     | Below this window size class the children stack in reading order (rows top to bottom, then left to right), each at its content's height. Defaults to `"medium"`.                                                                                                                                                                                                    |
 | style          | `StyleProp<ViewStyle>`                                 |          |                     |                                                                                                                                                                                                                                                                                                                                                                     |
@@ -568,10 +596,11 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 `packages/ui/src/components/Layout/GridLayout.tsx`
 
-| Prop       | Tipo                                                              | Default | Rispetto all'inizio | Descrizione                                                           |
-| ---------- | ----------------------------------------------------------------- | ------- | ------------------- | --------------------------------------------------------------------- |
-| onCancel * | `() => void`                                                      |         |                     | The system took the touch: the resize is called off.                  |
-| onResize * | `(handle: Handle, dx: number, dy: number, done: boolean) => void` |         |                     | Called as the pan moves, and once more with `done` when it is let go. |
+| Prop       | Tipo                                                              | Default | Rispetto all'inizio | Descrizione                                                                  |
+| ---------- | ----------------------------------------------------------------- | ------- | ------------------- | ---------------------------------------------------------------------------- |
+| onCancel * | `() => void`                                                      |         |                     | The system took the touch: the resize is called off.                         |
+| onResize * | `(handle: Handle, dx: number, dy: number, done: boolean) => void` |         |                     | Called as the pan moves, and once more with `done` when it is let go.        |
+| handles    | `readonly Handle[]`                                               | HANDLES |                     | The handles drawn; all eight by default. `["e", "w"]` resizes in width only. |
 
 ### HighlightedCode
 
@@ -605,6 +634,38 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | style          | `StyleProp<ViewStyle>`    |          |                     | Style of the trigger's wrapper, which shrinks to the trigger by default.                                                                                                               |
 | testID         | `string`                  |          |                     | Root testID. The card gets `${testID}-card`, the native outside-press layer `${testID}-backdrop`.                                                                                      |
 | width          | `number`                  | 280      |                     | Width of the card in px; it never grows past the window. Defaults to `280`.                                                                                                            |
+
+### IconGrid
+
+`packages/ui/src/components/IconGrid.tsx`
+
+| Prop       | Tipo                     | Default            | Rispetto all'inizio | Descrizione                                      |
+| ---------- | ------------------------ | ------------------ | ------------------- | ------------------------------------------------ |
+| height *   | `number`                 |                    |                     | The height of the scrolling pane.                |
+| names *    | `readonly string[]`      |                    |                     |                                                  |
+| onSelect * | `(name: string) => void` |                    |                     |                                                  |
+| emptyText  | `string`                 | "No icon matches." |                     | Shown instead of the grid when `names` is empty. |
+| selected   | `string`                 |                    |                     | The icon drawn as chosen.                        |
+
+### IconPicker
+
+`packages/ui/src/components/IconPicker.tsx`
+
+| Prop       | Tipo                                  | Default    | Rispetto all'inizio | Descrizione                                                               |
+| ---------- | ------------------------------------- | ---------- | ------------------- | ------------------------------------------------------------------------- |
+| onChange * | `(name: string \| undefined) => void` |            |                     | Called with the chosen name, or `undefined` when it is cleared.           |
+| label      | `string`                              |            |                     | Names the field and its trigger.                                          |
+| names      | `readonly string[]`                   | ICON_NAMES |                     | Narrows the font to these names, for a prop that takes only some of them. |
+| value      | `string`                              |            |                     | The chosen icon's name, or `undefined` for none.                          |
+
+### IconStyleFilter
+
+`packages/ui/src/components/IconStyleFilter.tsx`
+
+| Prop       | Tipo                         | Default | Rispetto all'inizio | Descrizione |
+| ---------- | ---------------------------- | ------- | ------------------- | ----------- |
+| onChange * | `(style: IconStyle) => void` |         |                     |             |
+| value *    | `IconStyle`                  |         |                     |             |
 
 ### IFrame
 
@@ -693,6 +754,46 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | max        | `number`                |         |                     | No upper limit when unset.                                         |
 | min        | `number`                |         |                     | No lower limit when unset.                                         |
 | step       | `number`                | 1       |                     | How much the buttons add or take away. A fraction (`0.5`) is fine. |
+
+### Page
+
+`packages/ui/src/components/Page.tsx`
+
+| Prop       | Tipo           | Default | Rispetto all'inizio | Descrizione                                                                                                                       |
+| ---------- | -------------- | ------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| children * | `ReactNode`    |         |                     |                                                                                                                                   |
+| maxWidth   | `number`       |         |                     | The widest the content gets, in px: it is centred and takes the full width up to it. Leave it out and the content fills the page. |
+| padding    | `SpacingValue` | "m"     |                     | Space around the content, a spacing token or px. Defaults to `"m"`.                                                               |
+| scroll     | `boolean`      | false   |                     | Scrolls the content: the page is a `ScrollView` and the padding goes inside it.                                                   |
+| testID     | `string`       |         |                     |                                                                                                                                   |
+
+### PageHeader
+
+`packages/ui/src/components/PageHeader.tsx`
+
+| Prop      | Tipo                | Default | Rispetto all'inizio | Descrizione                                                                                                                                                                                                   |
+| --------- | ------------------- | ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| actions   | `ReactNode`         |         |                     | The page's actions, at the end of the title row.                                                                                                                                                              |
+| avatar    | `ReactNode`         |         |                     | Drawn before the title block, usually an `Avatar`.                                                                                                                                                            |
+| backLabel | `string`            | "Back"  |                     | Accessible name of the back arrow. Defaults to `"Back"`.                                                                                                                                                      |
+| hero      | `boolean`           | false   |                     |                                                                                                                                                                                                               |
+| onBack    | `() => void`        |         |                     | Draws a back arrow before the title and calls this when it is pressed.                                                                                                                                        |
+| overline  | `string`            |         |                     | A short caption above the title (`labelMedium`), such as the kind of record.                                                                                                                                  |
+| status    | `ReactNode`         |         |                     | Drawn beside the title, usually a `StatusBadge`.                                                                                                                                                              |
+| testID    | `string`            |         |                     |                                                                                                                                                                                                               |
+| title     | `string`            |         |                     | The page's name, drawn `headlineSmall` in `primary`; in a `"card"`, the same face at 20/28 in `onSurface`. Left out, no heading is drawn.                                                                     |
+| toolbar   | `ReactNode`         |         |                     | A row below the title, such as filters or tabs.                                                                                                                                                               |
+| variant   | `PageHeaderVariant` |         |                     | `"plain"` (default): no surface of its own. `"hero"`: a detail page's hero, everything inside an elevation-2 `Paper`. `"card"`: a list page's header, an elevation-1 `Paper` padded 12/16 with a 20 px title. |
+
+### PageTransition
+
+`packages/ui/src/components/PageTransition.tsx`
+
+| Prop            | Tipo        | Default | Rispetto all'inizio | Descrizione                                                                                       |
+| --------------- | ----------- | ------- | ------------------- | ------------------------------------------------------------------------------------------------- |
+| children *      | `ReactNode` |         |                     |                                                                                                   |
+| transitionKey * | `string`    |         |                     | Identifies the page shown: when it changes, the content fades and rises in. Usually the pathname. |
+| testID          | `string`    |         |                     |                                                                                                   |
 
 ### PasswordField
 
@@ -1100,13 +1201,14 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ### Button
 
-`packages/ui/src/components/Button.tsx` — comportamento: `color="success"` legge i ruoli `success` del tema; prop nuove: `badge`, `color`, `density`, `onClick`, `type`, `variant`; prop cambiate: `iconPosition`; prop tolte: `mode`, `onPress`, `tone`
+`packages/ui/src/components/Button.tsx` — comportamento: `color="success"` legge i ruoli `success` del tema; prop nuove: `badge`, `brand`, `color`, `density`, `onClick`, `type`, `variant`; prop cambiate: `iconPosition`; prop tolte: `mode`, `onPress`, `tone`
 
 | Prop               | Tipo                           | Default   | Rispetto all'inizio | Descrizione                                                                                                                                                                                                                                                                          |
 | ------------------ | ------------------------------ | --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | accessibilityHint  | `string`                       |           |                     |                                                                                                                                                                                                                                                                                      |
 | accessibilityLabel | `string`                       |           |                     |                                                                                                                                                                                                                                                                                      |
 | badge              | `number`                       |           | nuova               | A count shown after the label (a `Badge`): active filters, unread items. Hidden at 0 or when left out.                                                                                                                                                                               |
+| brand              | `boolean`                      | false     | nuova               | Fills a `"filled"` button with the palette's gradient and its own text colour: the one call to action of a screen, so use it once per screen. Without a `gradient` in the palette, or in another variant, it has no effect.                                                          |
 | busy               | `boolean`                      | false     |                     | Blocks presses and announces the button as busy, but — unlike `loading` — keeps the label, the icon and the full-strength colours on screen.                                                                                                                                         |
 | children           | `React.ReactNode`              |           |                     |                                                                                                                                                                                                                                                                                      |
 | color              | `ButtonColor`                  | "primary" | nuova               | Colour role. `error` is the destructive treatment (delete, discard); `success`, `warning`, `info` and `neutral` come from fixed hues kept off the seed.                                                                                                                              |
@@ -1234,9 +1336,24 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | testID             | `string`                                             |         |                     |                                                                                                                                                                                                                                                       |
 | trackColor         | `boolean \| string`                                  |         | nuova               | The ring under the indicator. `true` draws it in the indicator's colour at a low opacity, a string draws it in that colour, `false` draws none. Left out, a ring with a `progress` has its usual track (`secondaryContainer`) and a spinner has none. |
 
+### Collapse
+
+`packages/ui/src/components/Collapse.tsx` — prop cambiate: `duration`
+
+| Prop            | Tipo                   | Default | Rispetto all'inizio | Descrizione                                                             |
+| --------------- | ---------------------- | ------- | ------------------- | ----------------------------------------------------------------------- |
+| children *      | `React.ReactNode`      |         |                     |                                                                         |
+| open *          | `boolean`              |         |                     | Whether the content is expanded.                                        |
+| animateOpacity  | `boolean`              | true    |                     | Fades the content along with the height change. Defaults to `true`.     |
+| collapsedHeight | `number`               | 0       |                     | Height kept visible while collapsed — a peek/teaser. Defaults to 0.     |
+| duration        | `number`               |         | cambiata            | Transition length in ms. Defaults to the theme's `short4` motion token. |
+| keepMounted     | `boolean`              | false   |                     | Skips unmounting the children while collapsed. Defaults to `false`.     |
+| style           | `StyleProp<ViewStyle>` |         |                     |                                                                         |
+| testID          | `string`               |         |                     |                                                                         |
+
 ### DataGrid
 
-`packages/ui/src/components/DataGrid.tsx` — comportamento: segue `ThemeProvider density`; `columns[]` ha `align` e `renderCell`; prop nuove: `emptyState`, `height`, `hover`, `onClick`, `renderRow`, `revealRowActions`, `rowActions`, `rowsPerPage`, `sections`, `selected`, `tableTitle`, `testID`, `width`; prop cambiate: `data`, `density`, `emptyMessage`, `rowStyle`
+`packages/ui/src/components/DataGrid.tsx` — comportamento: segue `ThemeProvider density`; `columns[]` ha `align` e `renderCell`; prop nuove: `emptyState`, `fit`, `height`, `hover`, `onClick`, `renderRow`, `revealRowActions`, `rowActions`, `rowsPerPage`, `sections`, `selected`, `tableTitle`, `testID`, `width`; prop cambiate: `data`, `density`, `emptyMessage`, `rowStyle`
 
 | Prop                  | Tipo                                                                 | Default  | Rispetto all'inizio | Descrizione                                                                                                                                                                                                                                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------- | -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1245,6 +1362,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | density               | `Density`                                                            |          | cambiata            | Row height; follows `ThemeProvider`'s `density` unless set here.                                                                                                                                                                                                                                                                                       |
 | emptyMessage          | `ReactNode`                                                          |          | cambiata            | Shown centered when data is empty and not loading.                                                                                                                                                                                                                                                                                                     |
 | emptyState            | `ReactNode`                                                          |          | nuova               | Drawn instead of `emptyMessage` when data is empty and not loading: an illustration, a call to action.                                                                                                                                                                                                                                                 |
+| fit                   | `boolean`                                                            | false    | nuova               | Fits the grid to its box: a column without `width` is at least 96 px (unless its `minWidth` says), text cells are drawn compact (`components.table.compactCellFontSize`) and cut with an ellipsis, and the grid scrolls sideways only once the columns' minimums exceed the box. Defaults to `false`: 150 px columns at `bodyMedium`.                  |
 | headerStyle           | `ViewStyle`                                                          |          |                     |                                                                                                                                                                                                                                                                                                                                                        |
 | height                | `DimensionValue`                                                     |          | nuova               | Height of the grid. The header stays in place and the rows scroll under it (a virtualised list). Without it the grid fills the height of its container, which must then be bounded for the rows to scroll.                                                                                                                                             |
 | hover                 | `boolean`                                                            | false    | nuova               | Highlights the row under the pointer, on web; a row with `onClick` also highlights while pressed.                                                                                                                                                                                                                                                      |
@@ -1437,6 +1555,19 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | style       | `StyleProp<ViewStyle>`        |         | nuova               | Merged last, over the variant and every other prop.                                                                                                                                                                          |
 | width       | `ViewStyle["width"]`          |         |                     |                                                                                                                                                                                                                              |
 | wrap        | `boolean`                     |         |                     | Lets children flow onto the next line (or column) instead of overflowing.                                                                                                                                                    |
+
+### Icon
+
+`packages/ui/src/components/Icon.tsx` — prop cambiate: `size`
+
+| Prop       | Tipo                    | Default | Rispetto all'inizio | Descrizione                                                                |
+| ---------- | ----------------------- | ------- | ------------------- | -------------------------------------------------------------------------- |
+| source *   | `IconSource`            |         |                     |                                                                            |
+| color      | `string`                |         |                     |                                                                            |
+| flipForRTL | `boolean`               | false   |                     | Mirror the glyph when the layout direction is RTL (arrows, chevrons).      |
+| size       | `number \| IconSize`    | 24      | cambiata            | Pixels, or a named size from `theme.iconSize`. Defaults to 24 (`"large"`). |
+| style      | `StyleProp<ImageStyle>` |         |                     |                                                                            |
+| testID     | `string`                |         |                     |                                                                            |
 
 ### IconButton
 
@@ -1641,7 +1772,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ### Popover
 
-`packages/ui/src/components/Popover.tsx` — prop nuove: `anchorPosition`
+`packages/ui/src/components/Popover.tsx` — prop nuove: `anchorPosition`, `animationType`
 
 | Prop             | Tipo                 | Default                                    | Rispetto all'inizio | Descrizione                                                                                                                                                                                                                                                                                                                                    |
 | ---------------- | -------------------- | ------------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1650,6 +1781,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | onDismiss *      | `() => void`         |                                            |                     | Called on a press outside the popover, on Android back and on Escape (web).                                                                                                                                                                                                                                                                    |
 | visible *        | `boolean`            |                                            |                     | Whether the popover is open.                                                                                                                                                                                                                                                                                                                   |
 | anchorPosition   | `AnchorPosition`     | { vertical: "bottom", horizontal: "left" } | nuova               | Where the popover sits against its anchor: `vertical` is `"bottom"` (below it), `"top"` (above it) or `"center"` (centred on it); `horizontal` lines up the `"left"` edges, the `"right"` edges or the `"center"`s. Whatever it asks, the popover flips or slides to stay on screen. Defaults to `{ vertical: "bottom", horizontal: "left" }`. |
+| animationType    | `"none" \| "fade"`   | "fade"                                     | nuova               | How it comes and goes, on the theme's motion tokens: `"fade"` fades in and grows from 95%, `"none"` is instant. Defaults to `"fade"`.                                                                                                                                                                                                          |
 | matchAnchorWidth | `boolean`            |                                            |                     | Gives the popover the anchor's width instead of sizing it to its content.                                                                                                                                                                                                                                                                      |
 
 ### ProgressButton
@@ -1718,7 +1850,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ### Select
 
-`packages/ui/src/components/Select.tsx` — comportamento: segue `ThemeProvider density`; prop nuove: `density`, `disabledOptions`, `emptyMessage`, `fullWidth`, `labelPlacement`, `multiple`, `nullable`, `onChange`, `reserveHelperText`, `testID`; prop cambiate: `options`, `value`; prop tolte: `onSelect`, `multiSelect`, `selectedValues`, `toggleOptions`
+`packages/ui/src/components/Select.tsx` — comportamento: segue `ThemeProvider density`; prop nuove: `density`, `disabledOptions`, `emptyMessage`, `fullWidth`, `labelPlacement`, `multiple`, `nullable`, `onChange`, `required`, `reserveHelperText`, `testID`; prop cambiate: `options`, `value`; prop tolte: `onSelect`, `multiSelect`, `selectedValues`, `toggleOptions`
 
 | Prop              | Tipo                             | Default            | Rispetto all'inizio | Descrizione                                                                                                                                                                                                                                                                       |
 | ----------------- | -------------------------------- | ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1737,6 +1869,7 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | onChange          | `(value: any) => void`           |                    | nuova               | Called with the picked option's `value`, or with `null` when a `nullable` select is cleared. With `multiple`: called with the new array of selected `value`s on every toggle (a new array, never the one passed as `value`).                                                      |
 | optionStyle       | `object`                         |                    |                     |                                                                                                                                                                                                                                                                                   |
 | placeholder       | `string`                         | "Select an option" |                     |                                                                                                                                                                                                                                                                                   |
+| required          | `boolean`                        | false              | nuova               | Marks the field as required: its label is followed by `*`, as the other fields draw it. Default false.                                                                                                                                                                            |
 | reserveHelperText | `boolean`                        | false              | nuova               | Keeps the line under the field even with no error, so an error appearing does not push the next field down. Default false.                                                                                                                                                        |
 | showAsChips       | `boolean`                        | false              |                     | With `multiple`, shows the selection as removable chips in the field.                                                                                                                                                                                                             |
 | style             | `object`                         |                    |                     |                                                                                                                                                                                                                                                                                   |
@@ -1910,17 +2043,18 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ### TableCell
 
-`packages/ui/src/components/Table.tsx` — prop nuove: `align`, `flex`, `minWidth`; prop cambiate: `width`
+`packages/ui/src/components/Table.tsx` — prop nuove: `align`, `flex`, `minWidth`, `textSize`; prop cambiate: `width`
 
-| Prop       | Tipo                   | Default | Rispetto all'inizio | Descrizione                                                                                                                            |
-| ---------- | ---------------------- | ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| children * | `ReactNode`            |         |                     |                                                                                                                                        |
-| align      | `TableAlign`           | "left"  | nuova               |                                                                                                                                        |
-| flex       | `boolean`              |         | nuova               | Shares the row's free width with the other `flex` cells instead of having a fixed `width`.                                             |
-| minWidth   | `number`               |         | nuova               | The narrowest a `flex` cell, or one with a percentage `width`, gets, in px.                                                            |
-| style      | `StyleProp<ViewStyle>` |         |                     |                                                                                                                                        |
-| textStyle  | `StyleProp<TextStyle>` |         |                     |                                                                                                                                        |
-| width      | `CellWidth`            |         | cambiata            | Width in px, or a percentage of the row (`"30%"`). Defaults to 150. With `flex`, the narrowest the cell gets (unless `minWidth` says). |
+| Prop       | Tipo                   | Default   | Rispetto all'inizio | Descrizione                                                                                                                                        |
+| ---------- | ---------------------- | --------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| children * | `ReactNode`            |           |                     |                                                                                                                                                    |
+| align      | `TableAlign`           | "left"    | nuova               |                                                                                                                                                    |
+| flex       | `boolean`              |           | nuova               | Shares the row's free width with the other `flex` cells instead of having a fixed `width`.                                                         |
+| minWidth   | `number`               |           | nuova               | The narrowest a `flex` cell, or one with a percentage `width`, gets, in px.                                                                        |
+| style      | `StyleProp<ViewStyle>` |           |                     |                                                                                                                                                    |
+| textSize   | `CellTextSize`         | "regular" | nuova               | The size of the text: `"regular"` (`bodyMedium`) or `"compact"`, at the palette's `components.table.compactCellFontSize`. Defaults to `"regular"`. |
+| textStyle  | `StyleProp<TextStyle>` |           |                     |                                                                                                                                                    |
+| width      | `CellWidth`            |           | cambiata            | Width in px, or a percentage of the row (`"30%"`). Defaults to 150. With `flex`, the narrowest the cell gets (unless `minWidth` says).             |
 
 ### TableHeaderCell
 
@@ -2028,13 +2162,14 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 
 ### ToastProvider
 
-`packages/ui/src/providers/ToastProvider.tsx` — prop nuove: `closeLabel`, `duration`, `maxVisible`, `position`
+`packages/ui/src/providers/ToastProvider.tsx` — prop nuove: `closeLabel`, `duration`, `insetStart`, `maxVisible`, `position`
 
 | Prop       | Tipo               | Default         | Rispetto all'inizio | Descrizione                                                                                                                                                                                                         |
 | ---------- | ------------------ | --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | children * | `React.ReactNode`  |                 |                     |                                                                                                                                                                                                                     |
 | closeLabel | `string`           |                 | nuova               | Accessible name of a toast's close button. Defaults to `"Close"`.                                                                                                                                                   |
 | duration   | `number`           |                 | nuova               | Auto-hide delay in ms of a toast that sets none. Defaults to 4000.                                                                                                                                                  |
+| insetStart | `number`           | 0               | nuova               | Pixels at the left of the window the toasts keep clear of, such as a sidebar's width: they lay out, and centre, over the area to its right. Defaults to `0`, the whole window.                                      |
 | maxVisible | `number`           | 1               | nuova               | How many toasts are on screen together. The others wait in the queue and appear, in order, as a slot frees. Defaults to `1`: one at a time. At a given position they stack with a gap, the newest nearest the edge. |
 | position   | `SnackbarPosition` | "bottom-center" | nuova               | Where toasts appear unless one asks for another. Defaults to `"bottom-center"`.                                                                                                                                     |
 
@@ -2237,21 +2372,6 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | label           | `string`                   |         |                     |                                                                                             |
 | labelPosition   | `"left" \| "right"`        | "right" |                     |                                                                                             |
 
-### Collapse
-
-`packages/ui/src/components/Collapse.tsx`
-
-| Prop            | Tipo                   | Default | Rispetto all'inizio | Descrizione                                                         |
-| --------------- | ---------------------- | ------- | ------------------- | ------------------------------------------------------------------- |
-| children *      | `React.ReactNode`      |         |                     |                                                                     |
-| open *          | `boolean`              |         |                     | Whether the content is expanded.                                    |
-| animateOpacity  | `boolean`              | true    |                     | Fades the content along with the height change. Defaults to `true`. |
-| collapsedHeight | `number`               | 0       |                     | Height kept visible while collapsed — a peek/teaser. Defaults to 0. |
-| duration        | `number`               | 200     |                     | Transition length in ms. Defaults to 200.                           |
-| keepMounted     | `boolean`              | false   |                     | Skips unmounting the children while collapsed. Defaults to `false`. |
-| style           | `StyleProp<ViewStyle>` |         |                     |                                                                     |
-| testID          | `string`               |         |                     |                                                                     |
-
 ### Divider
 
 `packages/ui/src/components/Divider.tsx`
@@ -2305,19 +2425,6 @@ Legenda: `*` accanto al nome = prop obbligatoria. «nuova» = non c'era all'iniz
 | testID         | `string`               |          |                     |                                                                          |
 | type           | `HelperTextType`       | "info"   |                     | `error` switches to the error role and shows the alert glyph.            |
 | visible        | `boolean`              | true     |                     | Fades the text out instead of unmounting it, so the field doesn't jump.  |
-
-### Icon
-
-`packages/ui/src/components/Icon.tsx`
-
-| Prop       | Tipo                    | Default | Rispetto all'inizio | Descrizione                                                           |
-| ---------- | ----------------------- | ------- | ------------------- | --------------------------------------------------------------------- |
-| source *   | `IconSource`            |         |                     |                                                                       |
-| color      | `string`                |         |                     |                                                                       |
-| flipForRTL | `boolean`               | false   |                     | Mirror the glyph when the layout direction is RTL (arrows, chevrons). |
-| size       | `number`                | 24      |                     |                                                                       |
-| style      | `StyleProp<ImageStyle>` |         |                     |                                                                       |
-| testID     | `string`                |         |                     |                                                                       |
 
 ### Image
 

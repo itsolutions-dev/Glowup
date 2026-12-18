@@ -109,3 +109,116 @@ describe("indicatorAt", () => {
     expect(indicatorAt(zone, [], 0, "vertical")).toBeNull();
   });
 });
+
+describe("wrapping rows", () => {
+  // Five 100x40 items in a 250-wide area, two to a row with a 20 gap and a 10
+  // gap between rows: 0,1 on y 0..40, 2,3 on 50..90, 4 on 100..140.
+  const FLOW = [
+    [0, 0],
+    [120, 0],
+    [0, 50],
+    [120, 50],
+    [0, 100],
+  ].map(([x, y]) => ({ x, y, width: 100, height: 40 }));
+
+  it.each([
+    [{ x: 160, y: 60 }, 3], // second row, past the first item's middle only
+    [{ x: 10, y: 100 }, 4], // last row, before its only item's middle
+    [{ x: 10, y: 10 }, 0],
+    [{ x: 240, y: 10 }, 2], // past the end of the first row
+    [{ x: 160, y: -30 }, 1], // above the first row
+    [{ x: 240, y: 400 }, 5], // below the last row
+    [{ x: 10, y: 48 }, 2], // in the gap, nearer the second row
+    [{ x: 10, y: 45 }, 0], // in the gap, as near to both: the earlier row
+  ])("at %o lands at %d", (point, index) => {
+    expect(insertionIndex(FLOW, point, "wrap")).toBe(index);
+  });
+
+  it("does not depend on the order the items were registered in", () => {
+    const shuffled = [FLOW[4], FLOW[1], FLOW[3], FLOW[0], FLOW[2]];
+    expect(insertionIndex(shuffled, { x: 160, y: 60 }, "wrap")).toBe(3);
+  });
+
+  it("puts items of different heights on one row", () => {
+    const mixed = [
+      { x: 0, y: 0, width: 100, height: 60 },
+      { x: 120, y: 10, width: 100, height: 40 },
+      { x: 0, y: 70, width: 100, height: 40 },
+    ];
+    expect(insertionIndex(mixed, { x: 10, y: 80 }, "wrap")).toBe(2);
+    expect(insertionIndex(mixed, { x: 200, y: 30 }, "wrap")).toBe(2);
+  });
+
+  it("draws the line in a gap, at a row break and at the end", () => {
+    const zone = { x: 0, y: 0, width: 250, height: 140 };
+    expect(indicatorAt(zone, FLOW, 1, "wrap")).toEqual({
+      x: 109,
+      y: 0,
+      width: 2,
+      height: 40,
+    });
+    expect(indicatorAt(zone, FLOW, 2, "wrap")).toEqual({
+      x: -1,
+      y: 50,
+      width: 2,
+      height: 40,
+    });
+    expect(indicatorAt(zone, FLOW, 5, "wrap")).toEqual({
+      x: 99,
+      y: 100,
+      width: 2,
+      height: 40,
+    });
+  });
+});
+
+describe("wrapping rows with the dragged item's own place", () => {
+  const FLOW = [
+    [0, 0],
+    [120, 0],
+    [0, 50],
+    [120, 50],
+    [0, 100],
+  ].map(([x, y]) => ({ x, y, width: 100, height: 40 }));
+  const zone = { x: 0, y: 0, width: 250, height: 140 };
+  const without = (i: number) => FLOW.filter((_, n) => n !== i);
+
+  it("keeps the index of an item alone on the last row, dropped in place", () => {
+    const rest = without(4);
+    for (const point of [
+      { x: 10, y: 120 },
+      { x: 50, y: 120 },
+      { x: 90, y: 105 },
+    ]) {
+      expect(insertionIndex(rest, point, "wrap", FLOW[4])).toBe(4);
+    }
+    expect(indicatorAt(zone, rest, 4, "wrap", FLOW[4])).toEqual({
+      x: -1,
+      y: 100,
+      width: 2,
+      height: 40,
+    });
+  });
+
+  it("keeps the index of an item alone on a middle row, dropped in place", () => {
+    // Full-width items: 0 on y 0..40, 1 on 50..90, 2 on 100..140.
+    const rows = [0, 50, 100].map((y) => ({ x: 0, y, width: 250, height: 40 }));
+    const rest = [rows[0], rows[2]];
+    for (const x of [10, 125, 240]) {
+      expect(insertionIndex(rest, { x, y: 70 }, "wrap", rows[1])).toBe(1);
+    }
+    expect(indicatorAt(zone, rest, 1, "wrap", rows[1])).toEqual({
+      x: -1,
+      y: 50,
+      width: 2,
+      height: 40,
+    });
+  });
+
+  it("is as it was when the item shares its row, or without it", () => {
+    expect(insertionIndex(without(3), { x: 170, y: 70 }, "wrap", FLOW[3])).toBe(
+      3,
+    );
+    expect(insertionIndex(without(4), { x: 50, y: 120 }, "wrap")).toBe(2);
+  });
+});

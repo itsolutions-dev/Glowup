@@ -108,12 +108,15 @@ export const GridCells = ({
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     none: { pointerEvents: "none" },
+    // Placed like the grid's own items: out of the flow, at left, top and height.
     cell: {
+      position: "absolute",
       backgroundColor: theme.colors.surfaceContainerHigh,
       borderRadius: theme.shape.small,
     },
     // Translucent: the item is drawn dimmed underneath, at its landing cells.
     landing: {
+      position: "absolute",
       backgroundColor: theme.colors.primaryContainer,
       opacity: 0.6,
       borderWidth: 2,

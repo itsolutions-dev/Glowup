@@ -23,7 +23,11 @@ import { FLAT_ORDER } from "../catalogue/categories";
 import { useLayout } from "./breakpoints";
 import { CommandPalette } from "./CommandPalette";
 import { ShortcutsDialog } from "./ShortcutsDialog";
-import { PageShortcutsContext, withPageShortcuts } from "./pageShortcuts";
+import {
+  PageShortcutsContext,
+  SiteDialogOpenContext,
+  withPageShortcuts,
+} from "./pageShortcuts";
 import {
   COMMAND_KEY_LABEL,
   useKeyboardShortcuts,
@@ -256,7 +260,11 @@ export const SiteShell = ({ children }: { children: React.ReactNode }) => {
 
         <View style={styles.content}>
           <PageShortcutsContext.Provider value={setPageShortcuts}>
-            {children}
+            <SiteDialogOpenContext.Provider
+              value={shortcutsOpen || paletteOpen}
+            >
+              {children}
+            </SiteDialogOpenContext.Provider>
           </PageShortcutsContext.Provider>
         </View>
       </View>

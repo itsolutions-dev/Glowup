@@ -48,7 +48,7 @@ jobs:
       # map against the packed files; attw resolves the shipped .d.ts the way a
       # consumer's tsc would (it is what caught the theme.json type import).
       - name: Validate published packages
-        run: npm run validate-package -w @its/glowup-ui -w @its/glowup-notifications -w @its/glowup-device -w @its/glowup-pdf -w @its/glowup-charts -w @its/glowup-pivot -w @its/rfid-honeywell -w @its/scanner-honeywell -w @its/scanner-zebra
+        run: npm run validate-package -w @its/glowup-ui -w @its/glowup-notifications -w @its/glowup-device -w @its/glowup-pdf -w @its/glowup-charts -w @its/glowup-pivot -w @its/glowup-builder -w @its/rfid-honeywell -w @its/scanner-honeywell -w @its/scanner-zebra
 
       - name: Lint
         run: npm run lint
@@ -56,11 +56,13 @@ jobs:
       # The prop tables on the docs site are generated from the library's
       # TypeScript and committed. A prop added, renamed or re-defaulted without
       # regenerating them would ship a reference that disagrees with the code,
-      # and nothing else in CI would notice.
+      # and nothing else in CI would notice. The builder keeps its own copy
+      # (`gen:props`), which it reads at run time.
       - name: Check the generated prop tables are current
         run: |
           npm run docgen -w @its/glowup-playground
-          git diff --exit-code -- apps/playground/docgen/props.generated.json
+          npm run gen:props -w @its/glowup-builder
+          git diff --exit-code -- apps/playground/docgen/props.generated.json packages/builder/src/glowup
 
       # The variant galleries are rewritten from .design-sync/previews and
       # committed. An edited preview that is not regenerated would leave the

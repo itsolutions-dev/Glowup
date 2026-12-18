@@ -20,21 +20,27 @@ import {
 } from "@its/glowup-ui";
 
 import { componentName, exportCode } from "../codegen";
-import { parseLayout, type ImportResult } from "../importJson";
+import {
+  type ImportResult,
+  type LayoutDocument,
+  parseLayout,
+} from "@its/glowup-builder";
 import { DemoErrorBoundary } from "../../site/ErrorBoundary";
 import { compileExample } from "../../site/liveCode";
 import { STAGE_WIDTHS, type StageWidth } from "../../site/stage";
-import type { Editor } from "./useEditor";
 
 const TABS = ["Code", "Preview", "JSON"];
 
 export const ExportPanel = ({
-  editor,
+  doc,
+  onImport,
   device,
   visible,
   onClose,
 }: {
-  editor: Editor;
+  doc: LayoutDocument;
+  /** A layout read from a file or pasted: the editor takes it in as one undo step. */
+  onImport: (doc: LayoutDocument) => void;
   device: StageWidth;
   visible: boolean;
   onClose: () => void;
@@ -45,7 +51,6 @@ export const ExportPanel = ({
   const [pasted, setPasted] = useState("");
   const [result, setResult] = useState<ImportResult | null>(null);
 
-  const { doc } = editor;
   const name = componentName(doc.name);
   // Only while the panel is open: nothing to print for a closed one.
   const code = useMemo(() => (visible ? exportCode(doc) : ""), [doc, visible]);
@@ -62,7 +67,7 @@ export const ExportPanel = ({
   const open = (text: string) => {
     const next = parseLayout(text);
     setResult(next);
-    if (next.ok) editor.apply(next.doc);
+    if (next.ok) onImport(next.doc);
   };
 
   return (

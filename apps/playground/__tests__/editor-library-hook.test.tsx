@@ -1,17 +1,15 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { act, render } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import fixture from "./__fixtures__/editor-document.json";
-import type { LayoutDocument } from "../editor/document";
+import { type LayoutDocument, setText } from "@its/glowup-builder";
 import { addLayout, emptyLibrary, type Library } from "../editor/library";
-import { setText } from "../editor/operations";
 import {
   LIBRARY_KEY,
   useAutosave,
   useLibrary,
 } from "../editor/canvas/useLibrary";
-import { useEditor, type Editor } from "../editor/canvas/useEditor";
 
 // Storage as an in-memory map, the way AsyncStorage behaves on every platform.
 const mockStore = new Map<string, string>();
@@ -27,16 +25,18 @@ const doc = fixture as LayoutDocument;
 const stored = (): Library =>
   JSON.parse(mockStore.get(LIBRARY_KEY) as string) as Library;
 
-let editor: Editor;
+/** The page's part: the open layout's document, which the editor changes. */
+let editor: { doc: LayoutDocument; apply: (doc: LayoutDocument) => void };
 let library: ReturnType<typeof useLibrary>;
 const Editing = ({ lib }: { lib: ReturnType<typeof useLibrary> }) => {
-  const current = useEditor(
-    lib.library.layouts.find((l) => l.id === lib.library.open)?.doc ?? doc,
+  const [current, setCurrent] = useState(
+    () =>
+      lib.library.layouts.find((l) => l.id === lib.library.open)?.doc ?? doc,
   );
   useAutosave(current, lib);
   useEffect(() => {
-    editor = current;
-  });
+    editor = { doc: current, apply: setCurrent };
+  }, [current]);
   return null;
 };
 const Harness = () => {
@@ -77,7 +77,7 @@ describe("the saved layouts", () => {
     await render(<Harness />);
     await settle();
     for (const text of ["A", "AB", "ABC"]) {
-      await act(async () => editor.apply(setText(editor.doc, "n2", text), "t"));
+      await act(async () => editor.apply(setText(editor.doc, "n2", text)));
       await act(async () => {
         jest.advanceTimersByTime(100);
       });
@@ -103,19 +103,6 @@ describe("the saved layouts", () => {
       jest.advanceTimersByTime(500);
     });
     expect(editor.doc.items[0].children?.[0].text).toBe("Ok");
-  });
-
-  it("load starts a fresh history", async () => {
-    seed();
-    await render(<Harness />);
-    await settle();
-    await act(async () => editor.apply(setText(editor.doc, "n2", "A")));
-    await act(async () => editor.select("n2"));
-    const other = { ...doc, name: "Other" };
-    await act(async () => editor.load(other));
-    expect(editor.doc).toBe(other);
-    expect(editor.canUndo).toBe(false);
-    expect(editor.selected).toBeNull();
   });
 });
 

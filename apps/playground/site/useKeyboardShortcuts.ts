@@ -20,6 +20,11 @@ export interface Shortcut {
    * swallow typing.
    */
   whileTyping?: boolean;
+  /**
+   * Listed in the shortcuts dialog but not bound by the shell: the page's
+   * component binds the key itself (the layout editor does).
+   */
+  listOnly?: boolean;
 }
 
 const isTypingTarget = (target: EventTarget | null): boolean => {

@@ -84,14 +84,14 @@ Impostazioni → Accessibilità → VoiceOver; comodo metterlo su tre clic del t
 
 | Sezione                                            | Schede       | Passi | Schede per priorità |
 | -------------------------------------------------- | ------------ | ----- | ------------------- |
-| [Campi e moduli](#campi-e-moduli)                  | 23           | 128   | 1: 6, 2: 13, 3: 4   |
+| [Campi e moduli](#campi-e-moduli)                  | 24           | 132   | 1: 6, 2: 14, 3: 4   |
 | [Azioni](#azioni)                                  | 17           | 85    | 1: 5, 2: 8, 3: 4    |
-| [Visualizzazione](#visualizzazione)                | 39           | 206   | 1: 12, 2: 16, 3: 11 |
+| [Visualizzazione](#visualizzazione)                | 43           | 227   | 1: 12, 2: 20, 3: 11 |
 | [Finestre e navigazione](#finestre-e-navigazione)  | 14           | 75    | 1: 4, 2: 7, 3: 3    |
 | [Drag and drop](#drag-and-drop)                    | 5            | 26    | 2: 4, 3: 1          |
-| [Layout, tema e provider](#layout-tema-e-provider) | 13           | 55    | 1: 2, 2: 1, 3: 10   |
+| [Layout, tema e provider](#layout-tema-e-provider) | 16           | 69    | 1: 3, 2: 2, 3: 11   |
 | [Grafici, PDF e pivot](#grafici-pdf-e-pivot)       | 12           | 67    | 1: 4, 2: 6, 3: 2    |
-| [Device](#device)                                  | 14           | 99    | 1: 14               |
+| [Device](#device)                                  | 14           | 100   | 1: 14               |
 | [Notifiche](#notifiche)                            | 1            | 10    | 1: 1                |
 | [Hook nativi](#hook-nativi)                        | 6            | 28    | 2: 6                |
 | [Editor di layout](#editor-di-layout)              | 1 (Gabriele) | 18    | 2                   |
@@ -515,6 +515,26 @@ libreria, ogni grafico, le pagine del device, le notifiche e gli hook nativi han
 **Da guardare:**
 
 - Il caso "connessione persa" (riga rossa "The connection was lost." e pulsante per riprovare) scatta solo con un file sopra i 2 MB: nell'app non provabile da questa pagina (il file finto è 1.7 MB); su iPhone con Safari sì, scegliendo una foto grande.
+
+### ColorRolePicker
+
+`/templates/editor` · Priorità 2
+
+Non ha una pagina sua: è il campo colore del pannello Properties dell'Editor di layout, per i componenti che hanno una prop di colore.
+
+**Prima di iniziare:** apri `/templates/editor` con il telefono in orizzontale (in verticale l'editor chiede di girarlo).
+
+| ID     | Azione                                                                                     | Atteso                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| CRP-01 | Tocca un pulsante sulla pagina, apri Properties, tab "Appearance" e tocca il campo "Color" | Si apre un riquadro con una fila di tondi colorati, uno per ruolo (primary, secondary…)                                                  |
+| CRP-02 | Tocca il tondo "error"                                                                     | Il riquadro resta aperto con quel tondo cerchiato; il pulsante sulla pagina diventa rosso; il campo mostra "error"                       |
+| CRP-03 | Se il riquadro ha le scelte "Main", "Container" e "Text", tocca "Container" e poi "Text"   | Il colore del componente cambia a ogni scelta: "Main" è l'accento, "Container" il fondo chiaro, "Text" il colore da usare sopra il fondo |
+| CRP-04 | Tocca "No colour" nel riquadro                                                             | Il riquadro si chiude, il campo torna vuoto e il componente ritorna al colore di partenza                                                |
+
+**Da guardare:**
+
+- Il riquadro deve stare tutto sullo schermo, anche con il pannello Properties aperto come foglio.
+- TalkBack e VoiceOver leggono ogni tondo con il nome del suo ruolo e dicono quale è selezionato.
 
 ## Azioni
 
@@ -1435,6 +1455,68 @@ Non hanno una pagina loro: sono i pezzi con cui sono fatte Table e DataGrid. Si 
 - Per cambiare icona usa la lente e non scrivere il nome lettera per lettera: i nomi a metà non sono icone (vedi le note in fondo).
 - "Flip for RTL" si vede solo con il telefono in una lingua da destra a sinistra (arabo, ebraico): non provabile così.
 
+### IconPicker
+
+`/components/Icon` · Priorità 2
+
+Non ha una pagina sua: è il pulsante accanto a ogni campo "icona" del pannello Properties (qui "Source (glyph)").
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                                            | Atteso                                                                                                                                                 |
+| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| IPK-01 | In Properties tocca il pulsante "Search icons for Source (glyph)" | Si apre un pannello con la casella di ricerca (la tastiera si apre), "All", "Contained" e "Outlined", il numero di icone e una griglia con i loro nomi |
+| IPK-02 | Scrivi `heart`                                                    | Il numero scende e la griglia mostra solo icone con "heart" nel nome; "heart" è la prima                                                               |
+| IPK-03 | Tocca "Outlined", poi "All"                                       | Con "Outlined" restano solo i nomi che finiscono per "-outline"; con "All" tornano tutti                                                               |
+| IPK-04 | Tocca "heart" nella griglia                                       | Il pannello si chiude; nell'esempio la nuvola diventa un cuore; il pulsante porta il nome "heart"                                                      |
+| IPK-05 | Riapri il pannello e scrivi `zzzz`                                | Al posto della griglia c'è la scritta "No icon is named like “zzzz”."; il numero è 0                                                                   |
+| IPK-06 | Cancella il testo e tocca "No icon"                               | Il pannello si chiude e il pulsante perde il nome dell'icona; nell'esempio l'icona torna quella di partenza                                            |
+
+**Da guardare:**
+
+- Il pannello deve restare tutto visibile con la tastiera aperta, senza finire sotto di essa; un tocco fuori dal pannello lo chiude senza cambiare l'icona.
+- Scorrendo la griglia con il dito non deve scegliersi nessuna icona.
+
+### IconGrid
+
+`/icons` · Priorità 2
+
+Non ha una pagina sua: è la griglia della pagina Icons (menu ☰, "Icons").
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                          | Atteso                                                                                                                          |
+| ------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| IGD-01 | Apri la pagina Icons e guarda la griglia        | Tante icone, ciascuna con il suo nome sotto; la griglia scorre in verticale e riempie la larghezza dello schermo                |
+| IGD-02 | Scorri la griglia fino in fondo e torna su      | Lo scorrimento è fluido, senza riquadri vuoti che restano a lungo; i nomi non escono dai loro riquadri                          |
+| IGD-03 | Tocca un'icona                                  | Si apre una finestra con l'icona grande, il suo nome e i pulsanti per copiarlo; l'icona toccata resta evidenziata nella griglia |
+| IGD-04 | Chiudi la finestra, scrivi `zzzz` nella ricerca | Al posto della griglia c'è la scritta "No icon is named like “zzzz”."                                                           |
+| IGD-05 | Ruota il telefono                               | Il numero di colonne cambia con la larghezza e la griglia non si taglia                                                         |
+
+**Da guardare:**
+
+- Il carattere delle icone ha circa 7.400 simboli: sui telefoni lenti scorrere in fretta può mostrare per un attimo riquadri vuoti; annota se restano vuoti.
+
+### IconStyleFilter
+
+`/icons` · Priorità 2
+
+Non ha una pagina sua: sono le tre scelte sotto la ricerca della pagina Icons (menu ☰, "Icons"), le stesse del pannello di IconPicker.
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                         | Atteso                                                                                                |
+| ------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| ISF-01 | Apri la pagina Icons e guarda sotto la ricerca | Tre scelte, "All", "Contained" e "Outlined"; "All" è quella attiva e di fianco c'è il numero di icone |
+| ISF-02 | Tocca "Outlined"                               | Restano solo i nomi che finiscono per "-outline"; il numero scende                                    |
+| ISF-03 | Tocca "Contained"                              | Restano solo i nomi senza "-outline"; il numero è diverso da quello di "Outlined"                     |
+| ISF-04 | Tocca di nuovo la scelta già attiva            | Non si spegne: una scelta resta sempre attiva                                                         |
+| ISF-05 | Scrivi `home` nella ricerca, poi tocca "All"   | Il filtro e la ricerca valgono insieme: con "All" compaiono sia "home" sia "home-outline"             |
+
+**Da guardare:**
+
+- Con TalkBack o VoiceOver il gruppo si legge come "Icon style" e la scelta attiva è annunciata come selezionata.
+
 ### Typography
 
 `/components/Typography` · Priorità 2
@@ -2059,6 +2141,60 @@ nelle voci di NavBar e NavigationRail con `href`.
 
 - AlertProvider e AlertProviderWrapper: non provabili da questa app. Nessuna pagina chiama `Alert()`, e su iPhone e Android `Alert()` usa la finestra di sistema, senza il provider; AlertProviderWrapper non fa più niente (è deprecato).
 - Un avviso sopra un dialogo o un pannello aperto non è provabile da queste pagine. Noto (30/10): su iPhone con VoiceOver un avviso sopra un dialogo viene letto, ma il suo pulsante non si raggiunge finché il dialogo è aperto.
+
+### Page
+
+`/components/Page` · Priorità 2
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                                       | Atteso                                                                                                                                            |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PGE-01 | Guarda il riquadro con la pagina "Customers"                 | In cima la scritta piccola "Contacts", il titolo "Customers" e il pulsante "New" a destra; sotto l'elenco dei clienti, con i margini della pagina |
+| PGE-02 | Scorri l'elenco dentro il riquadro                           | Scorre solo il contenuto del riquadro, fino a "Kenji Mori", senza che si muova la pagina del sito                                                 |
+| PGE-03 | In Properties spegni "Scroll"                                | L'elenco non scorre più dentro il riquadro: le righe che non entrano restano tagliate in basso                                                    |
+| PGE-04 | Riaccendi "Scroll" e cambia "Padding" (prima "xs", poi "xl") | Il margine intorno al contenuto è piccolo con "xs" e grande con "xl"; il titolo e l'elenco si spostano con lui                                    |
+
+**Da guardare:**
+
+- Un elenco che scorre con il dito partendo da una riga non deve aprire la riga.
+
+### PageHeader
+
+`/components/PageHeader` · Priorità 1 (CRM)
+
+**Prima di iniziare:** —
+
+| ID     | Azione                                                      | Atteso                                                                                                                                                                       |
+| ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PHD-01 | Guarda l'intestazione "Mario Rossi"                         | Su una scheda in rilievo: la freccia con "Back", la scritta piccola "Customer", il titolo "Mario Rossi" con il suo cerchio e la pillola "Active", i pulsanti "Call" e "Edit" |
+| PHD-02 | Tocca "Edit", poi "Call"                                    | Ogni pulsante risponde al tocco con l'effetto di pressione; il titolo e la scheda non si spostano                                                                            |
+| PHD-03 | Tocca "Practices", poi "Appointments"                       | La scelta toccata prende il fondo colorato e le altre restano con il solo contorno                                                                                           |
+| PHD-04 | Tocca la freccia "Back"                                     | La scelta attiva torna su "Details"                                                                                                                                          |
+| PHD-05 | In Properties spegni "Hero"                                 | La scheda in rilievo sparisce: l'intestazione è piatta, con gli stessi contenuti                                                                                             |
+| PHD-06 | Cambia "Title" con un nome lungo, di quaranta lettere o più | Il titolo va a capo o finisce con "…": non copre i pulsanti e non esce dallo schermo                                                                                         |
+
+**Da guardare:**
+
+- Su un telefono stretto i pulsanti vanno sotto il titolo e non fuori dallo schermo.
+
+### PageTransition
+
+`/components/PageTransition` · Priorità 3
+
+**Prima di iniziare:** il telefono con le animazioni attive (Android: Impostazioni → Accessibilità → Rimuovi animazioni spento; iPhone: Riduci movimento spento).
+
+| ID     | Azione                                                                          | Atteso                                                                                                             |
+| ------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| PTR-01 | Guarda il riquadro: è aperta "Customers" con "Active 1,284"                     | Il titolo e il numero sono nel riquadro, fermi                                                                     |
+| PTR-02 | Tocca "Practices"                                                               | Il contenuto cambia in "Practices", "Open 312", comparendo piano piano e salendo un poco, in meno di mezzo secondo |
+| PTR-03 | Tocca "Campaigns", poi di nuovo "Campaigns"                                     | La prima volta il contenuto cambia con lo stesso movimento; la seconda non si muove nulla                          |
+| PTR-04 | Attiva "Rimuovi animazioni" / "Riduci movimento", torna qui e tocca "Customers" | Il contenuto cambia subito, senza dissolvenza né spostamento                                                       |
+
+**Da guardare:**
+
+- Toccare i pulsanti uno dopo l'altro in fretta non deve lasciare il contenuto a metà trasparente.
+- Rimetti le animazioni come erano, alla fine.
 
 ## Grafici, PDF e pivot
 

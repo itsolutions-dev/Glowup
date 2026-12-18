@@ -5,13 +5,14 @@ import { ThemeProvider } from "@its/glowup-ui";
 
 import fixture from "./__fixtures__/editor-document.json";
 import { exportCode } from "../editor/codegen";
-import { RenderTree } from "../editor/canvas/RenderTree";
-import { createRects, RectsProvider } from "../editor/canvas/rects";
 import {
+  createRects,
+  RectsProvider,
+  RenderTree,
   emptyDocument,
   type LayoutDocument,
   type LayoutNode,
-} from "../editor/document";
+} from "@its/glowup-builder";
 import { STARTERS } from "../editor/starters";
 import { compileExample } from "../site/liveCode";
 

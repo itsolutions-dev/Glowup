@@ -9,6 +9,10 @@ export interface GridLayoutItem {
   y: number;
   w: number;
   h: number;
+  /** As tall as its content; `h` is the least it takes. */
+  auto?: boolean;
+  /** The last one down: it takes the height that is left under it. */
+  fill?: boolean;
 }
 
 /**
@@ -22,7 +26,7 @@ export const clampGridItem = (
   const cols = Math.max(1, Math.round(columns));
   const w = Math.min(Math.max(1, Math.round(item.w)), cols);
   return {
-    id: item.id,
+    ...item,
     x: Math.min(Math.max(0, Math.round(item.x)), cols - w),
     y: Math.max(0, Math.round(item.y)),
     w,
@@ -30,9 +34,9 @@ export const clampGridItem = (
   };
 };
 
-const rowsTop = (y: number, rowHeight: number, gap: number) =>
+export const rowsTop = (y: number, rowHeight: number, gap: number) =>
   y * (rowHeight + gap);
-const rowsHeight = (h: number, rowHeight: number, gap: number) =>
+export const rowsHeight = (h: number, rowHeight: number, gap: number) =>
   h * rowHeight + (h - 1) * gap;
 
 /** The bottom of the lowest item, in dp; 0 for an empty grid. */
@@ -49,6 +53,45 @@ export const gridLayoutHeight = (
       rowsTop(y, rowHeight, gap) + rowsHeight(h, rowHeight, gap),
     );
   }, 0);
+
+/** How many rows an item `height` dp tall takes: `r` rows are `r × rowHeight + (r − 1) × gap`. */
+export const gridRowsFor = (
+  height: number,
+  rowHeight: number,
+  gap: number,
+): number => Math.max(1, Math.ceil((height + gap) / (rowHeight + gap) - 1e-6));
+
+/**
+ * The layout with its `auto` items grown to the rows their content measured
+ * (`h = max(h, measured)`) and what they now cover pushed down: in reading
+ * order, an item that overlaps one above it goes just below that one, along the
+ * chain. It starts from each item's saved `y`, so an item that shrinks lets
+ * the ones it pushed back up, to their saved rows and no further. Same order
+ * out as in.
+ */
+export const settleGridItems = (
+  layout: GridLayoutItem[],
+  measuredRows: Record<string, number>,
+): GridLayoutItem[] => {
+  const grown = layout.map((item) =>
+    item.auto && measuredRows[item.id] > item.h
+      ? { ...item, h: measuredRows[item.id] }
+      : item,
+  );
+  const placed: GridLayoutItem[] = [];
+  const settled = new Map<string, GridLayoutItem>();
+  for (const item of gridReadingOrder(grown)) {
+    let next = item;
+    for (;;) {
+      const above = placed.find((other) => gridItemsOverlap(other, next));
+      if (!above) break;
+      next = { ...next, y: above.y + above.h };
+    }
+    placed.push(next);
+    settled.set(item.id, next);
+  }
+  return grown.map((item) => settled.get(item.id) as GridLayoutItem);
+};
 
 /** The items in reading order: rows top to bottom, then left to right. */
 export const gridReadingOrder = (layout: GridLayoutItem[]): GridLayoutItem[] =>
@@ -144,7 +187,7 @@ export const resizeGridItem = (
     h += y - top;
     y = top;
   }
-  return { id: start.id, x, y, w, h };
+  return { ...start, x, y, w, h };
 };
 
 /** Whether `item` can stand where it is: no other item of `layout` under it. */

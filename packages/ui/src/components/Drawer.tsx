@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme, Theme } from "../providers/ThemeProvider";
+import { useDensity, type Density } from "../providers/Density";
 import Collapse from "./Collapse";
 import Divider from "./Divider";
 import Icon from "./Icon";
@@ -26,15 +27,20 @@ import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 const DRAWER_WIDTH = 360;
 // Top and bottom drawers: the tallest they grow before their content scrolls.
 const DRAWER_HEIGHT = 360;
-const ITEM_HEIGHT = 56;
-const ITEM_INSET = 12;
-// Icons only: the width of a navigation rail.
-const COLLAPSED_WIDTH = 72;
-const LEVEL_INDENT = 16;
+// `dense` packs a long menu for a mouse: a row every 36 px, about 20 in 800 px
+// instead of 12. Its 32 px pill keeps 2 px above and below (`gap`), so a hovered
+// item does not run into the selected one. `rail` is the width when collapsed.
+const SIZES = {
+  normal: { item: 56, gap: 0, inset: 12, indent: 16, icon: 24, rail: 72 },
+  dense: { item: 32, gap: 2, inset: 8, indent: 12, icon: 20, rail: 56 },
+};
 
-// Internal: how deep an item sits, and whether the drawer shows icons only.
+// Internal: how deep an item sits, whether the drawer shows icons only and
+// whether it is dense (the Drawer's resolved density, kept off the global
+// DensityContext so the content of a side sheet does not change with it).
 const LevelContext = createContext(0);
 const CollapsedContext = createContext(false);
+const DenseContext = createContext(false);
 
 export interface DrawerItemProps {
   label: string;
@@ -84,11 +90,13 @@ export const DrawerItem = ({
   const { theme } = useTheme();
   const level = useContext(LevelContext);
   const collapsed = useContext(CollapsedContext);
+  const dense = useContext(DenseContext);
+  const size = SIZES[dense ? "dense" : "normal"];
   const [expanded, setExpanded] = useState(defaultExpanded);
   // Collapsed, the children are hidden: a group is a plain item then, with no
   // open state to flip or announce.
   const isGroup = !collapsed && React.Children.toArray(children).length > 0;
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
   const content = selected
     ? theme.colors.onSecondaryContainer
     : theme.colors.onSurfaceVariant;
@@ -120,7 +128,7 @@ export const DrawerItem = ({
       style={({ hovered, pressed, focused }: PressableState) => [
         styles.item,
         !collapsed &&
-          level > 0 && { paddingStart: theme.spacing.m + level * LEVEL_INDENT },
+          level > 0 && { paddingStart: theme.spacing.m + level * size.indent },
         collapsed && styles.itemCollapsed,
         selected && { backgroundColor: theme.colors.secondaryContainer },
         !selected &&
@@ -132,7 +140,7 @@ export const DrawerItem = ({
       ]}
     >
       {glyph ? (
-        <Icon source={glyph} size={24} color={content} />
+        <Icon source={glyph} size={size.icon} color={content} />
       ) : (
         // Icons only and no icon given: the first letter of the label stands in.
         collapsed && (
@@ -202,7 +210,8 @@ export const DrawerSection = ({
   onToggle,
 }: DrawerSectionProps) => {
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const dense = useContext(DenseContext);
+  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
   const collapsed = useContext(CollapsedContext);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const canCollapse = collapsible && !!title && !collapsed;
@@ -292,6 +301,14 @@ export interface DrawerProps {
    */
   collapsed?: boolean;
   /**
+   * `"dense"` fits a long menu: a row every 36 px instead of 56 (a 32 px
+   * pill with a little space around it, so they do not touch), 20 px icons,
+   * tighter section titles and a 56 px rail when `collapsed`. Sections and
+   * groups still open and close. Defaults to the `ThemeProvider`'s density,
+   * else `"normal"`. A side sheet's header, content and actions do not change.
+   */
+  density?: Density;
+  /**
    * Headline at the top of the drawer. With a close button, a back button or
    * `actions` it is the title of a header row instead, in a larger type.
    */
@@ -339,6 +356,7 @@ const Drawer = ({
   elevation: elevationProp,
   header,
   collapsed = false,
+  density,
   title,
   children,
   footer,
@@ -353,10 +371,11 @@ const Drawer = ({
   testID,
 }: DrawerProps) => {
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const dense = useDensity(density) === "dense";
+  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
   const swipeable = variant === "swipeable";
   const vertical = position === "top" || position === "bottom";
-  const width = collapsed ? COLLAPSED_WIDTH : widthProp;
+  const width = collapsed ? SIZES[dense ? "dense" : "normal"].rail : widthProp;
   const surface = elevationStyle(theme, elevationProp ?? (swipeable ? 1 : 0));
   // A header row or actions make it a sheet of arbitrary content, not a
   // navigation landmark.
@@ -429,7 +448,7 @@ const Drawer = ({
 
   const withContext = (node: React.ReactNode) => (
     <CollapsedContext.Provider value={collapsed}>
-      {node}
+      <DenseContext.Provider value={dense}>{node}</DenseContext.Provider>
     </CollapsedContext.Provider>
   );
 
@@ -468,8 +487,12 @@ const Drawer = ({
 
 export default Drawer;
 
-const makeStyles = (theme: Theme) =>
-  StyleSheet.create({
+const makeStyles = (theme: Theme, dense: boolean) => {
+  const size = SIZES[dense ? "dense" : "normal"];
+  // Section titles and the gaps between sections: half as tall when dense.
+  const titleGap = dense ? theme.spacing.s : theme.spacing.m;
+  const sectionGap = dense ? theme.spacing.xs : theme.spacing.s;
+  return StyleSheet.create({
     static: { alignSelf: "stretch", maxWidth: "100%" },
     // A hairline on the edge that faces the content.
     edge_left: {
@@ -516,43 +539,44 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.l - theme.spacing.xs,
       paddingVertical: theme.spacing.m,
     },
-    header: { paddingHorizontal: ITEM_INSET, paddingTop: ITEM_INSET },
+    header: { paddingHorizontal: size.inset, paddingTop: size.inset },
     scrollCollapsed: { paddingHorizontal: theme.spacing.s },
     scroll: {
-      paddingHorizontal: ITEM_INSET,
-      paddingVertical: ITEM_INSET,
+      paddingHorizontal: size.inset,
+      paddingVertical: size.inset,
     },
     headline: {
       color: theme.colors.onSurfaceVariant,
       paddingHorizontal: theme.spacing.m,
-      paddingVertical: theme.spacing.m,
+      paddingVertical: titleGap,
     },
-    section: { paddingBottom: theme.spacing.s },
+    section: { paddingBottom: sectionGap },
     sectionTitle: {
       color: theme.colors.onSurfaceVariant,
       paddingHorizontal: theme.spacing.m,
-      paddingVertical: theme.spacing.m,
+      paddingVertical: titleGap,
     },
     sectionTitleRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       paddingHorizontal: theme.spacing.m,
-      paddingVertical: theme.spacing.m,
+      paddingVertical: titleGap,
     },
     sectionTitleText: { color: theme.colors.onSurfaceVariant },
     divider: {
       marginHorizontal: theme.spacing.m,
-      marginBottom: theme.spacing.s,
+      marginBottom: sectionGap,
     },
     item: {
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing.s + theme.spacing.xs,
-      minHeight: ITEM_HEIGHT,
+      gap: dense ? theme.spacing.s : theme.spacing.s + theme.spacing.xs,
+      minHeight: size.item,
+      marginVertical: size.gap,
       paddingStart: theme.spacing.m,
-      paddingEnd: theme.spacing.l,
-      borderRadius: ITEM_HEIGHT / 2,
+      paddingEnd: dense ? theme.spacing.m : theme.spacing.l,
+      borderRadius: size.item / 2,
       ...Platform.select({ web: { cursor: "pointer" } }),
     },
     itemLabel: { flex: 1 },
@@ -572,7 +596,8 @@ const makeStyles = (theme: Theme) =>
     }),
     disabled: { opacity: 0.38 },
     footer: {
-      paddingHorizontal: ITEM_INSET,
+      paddingHorizontal: size.inset,
       paddingVertical: theme.spacing.s,
     },
   });
+};

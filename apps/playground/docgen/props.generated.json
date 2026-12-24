@@ -5818,6 +5818,13 @@
           "deprecated": false
         },
         {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` fits a long menu: a row every 36 px instead of 56 (a 32 px\npill with a little space around it, so they do not touch), 20 px icons,\ntighter section titles and a 56 px rail when `collapsed`. Sections and\ngroups still open and close. Defaults to the `ThemeProvider`'s density,\nelse `\"normal\"`. A side sheet's header, content and actions do not change.",
+          "deprecated": false
+        },
+        {
           "name": "elevation",
           "type": "number",
           "required": false,

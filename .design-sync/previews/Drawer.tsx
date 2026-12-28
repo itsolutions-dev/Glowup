@@ -149,6 +149,74 @@ export const NestedItems = () => (
   </div>
 );
 
+/**
+ * `density="dense"`: 36 px items for a long menu, sections and groups still
+ * open and close. It follows the `ThemeProvider`'s density when left out.
+ */
+export const Dense = () => (
+  <div style={tall}>
+    <Drawer density="dense" title="Acme CRM" width={280}>
+      <DrawerSection>
+        <DrawerItem
+          label="Dashboard"
+          icon="view-dashboard-outline"
+          selected
+          onClick={() => {}}
+        />
+        <DrawerItem
+          label="Calendar"
+          icon="calendar-outline"
+          onClick={() => {}}
+        />
+        <DrawerItem
+          label="Inbox"
+          icon="inbox-outline"
+          badge={12}
+          onClick={() => {}}
+        />
+      </DrawerSection>
+      <DrawerSection title="Sales" showDivider collapsible>
+        <DrawerItem
+          label="Customers"
+          icon="account-multiple-outline"
+          onClick={() => {}}
+        />
+        <DrawerItem
+          label="Leads"
+          icon="account-search-outline"
+          onClick={() => {}}
+        />
+        <DrawerItem
+          label="Quotes"
+          icon="file-document-outline"
+          onClick={() => {}}
+        />
+        <DrawerItem label="Orders" icon="cart-outline" defaultExpanded>
+          <DrawerItem label="Open" onClick={() => {}} />
+          <DrawerItem label="Shipped" onClick={() => {}} />
+          <DrawerItem label="Returned" onClick={() => {}} />
+        </DrawerItem>
+      </DrawerSection>
+      <DrawerSection title="Reports" showDivider collapsible>
+        <DrawerItem label="Revenue" icon="chart-line" onClick={() => {}} />
+        <DrawerItem
+          label="Agents"
+          icon="chart-box-outline"
+          onClick={() => {}}
+        />
+      </DrawerSection>
+      <DrawerSection title="Administration" showDivider collapsible>
+        <DrawerItem
+          label="Users"
+          icon="shield-account-outline"
+          onClick={() => {}}
+        />
+        <DrawerItem label="Settings" icon="cog-outline" onClick={() => {}} />
+      </DrawerSection>
+    </Drawer>
+  </div>
+);
+
 /** `collapsed` keeps the icons and drops labels, badges and sub-items: 72 wide. */
 export const Collapsed = () => (
   <div style={rail}>

@@ -3363,7 +3363,8 @@ and a close button, it holds filters, details or a form on any edge of the windo
 is a permanent panel beside the content; `"swipeable"` slides over it on a scrim, and a drag toward
 its edge, the scrim, Android back and Escape close it. A right-hand side sheet is
 `<Drawer variant="swipeable" position="right">`. Presentational and navigator-agnostic. The collapsed
-width is exported as `DRAWER_COLLAPSED_WIDTH` (72), for a layout that keeps clear of the rail.
+width is exported as `DRAWER_COLLAPSED_WIDTH` (72), for a layout that keeps clear of the rail; with
+`density="dense"` the rail is 56 instead.
 
 | Prop            | Type                                     | Default                   | Req | Description                                                                                                                                                                                        |
 | --------------- | ---------------------------------------- | ------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -3380,6 +3381,7 @@ width is exported as `DRAWER_COLLAPSED_WIDTH` (72), for a layout that keeps clea
 | onBack          | () => void                               |                           |     | A back button before the title, for a drawer with sub-pages                                                                                                                                        |
 | collapsed       | boolean                                  | `false`                   |     | Icons only, 72 wide: labels, badges, titles and sub-items are hidden                                                                                                                               |
 | selectedStyle   | `"tonal" \| "brand"`                     | `tonal`                   |     | The selected item: the secondary container, or the palette's `gradient` with its `on` content (tonal when the palette has none)                                                                    |
+| density         | `"normal" \| "dense"`                    | provider's, else `normal` |     | `dense` fits a long menu: 32 px items (56 otherwise), 20 px icons, tighter section titles, a 56 px rail                                                                                            |
 | width           | number                                   | `360`                     |     | Left and right; capped at the window width when swipeable                                                                                                                                          |
 | height          | number                                   | `360`                     |     | Top and bottom: the largest height                                                                                                                                                                 |
 | style / testID  |                                          |                           |     |                                                                                                                                                                                                    |

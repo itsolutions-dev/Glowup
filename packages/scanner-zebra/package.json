@@ -59,7 +59,7 @@
     "react-native": ">=0.86"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@its/glowup-device": "*",
     "@types/jest": "^29.5.14",
     "babel-preset-expo": "~57.0.1",

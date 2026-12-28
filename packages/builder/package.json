@@ -39,7 +39,10 @@
     "./lib/module/glowup/manifest.js",
     "./src/glowup/charts.ts",
     "./lib/commonjs/glowup/charts.js",
-    "./lib/module/glowup/charts.js"
+    "./lib/module/glowup/charts.js",
+    "./src/glowup/pivot.tsx",
+    "./lib/commonjs/glowup/pivot.js",
+    "./lib/module/glowup/pivot.js"
   ],
   "scripts": {
     "build": "bob build && node ../../scripts/strip-declaration-maps.mjs",
@@ -58,6 +61,7 @@
   ],
   "peerDependencies": {
     "@its/glowup-charts": ">=0.1.0",
+    "@its/glowup-pivot": ">=0.1.0",
     "@its/glowup-ui": ">=0.15.0",
     "react": ">=19",
     "react-native": ">=0.86"
@@ -65,6 +69,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@its/glowup-charts": "*",
+    "@its/glowup-pivot": "*",
     "@its/glowup-ui": "*",
     "@react-native/jest-preset": "^0.86.3",
     "@testing-library/react-native": "^14.1.0",

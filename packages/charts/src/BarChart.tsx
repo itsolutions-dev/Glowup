@@ -1,5 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type TextStyle,
+} from "react-native";
 import Svg, { G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import {
   ChartAxes,
@@ -13,7 +19,13 @@ import { ChartFrame } from "./ChartFrame";
 import { ChartTooltip, type TooltipRow } from "./ChartTooltip";
 import { DENSE_BARS, DenseHit } from "./DenseHit";
 import { aggregate } from "./core/aggregate";
-import { Icon, type IconSource } from "@its/glowup-ui";
+import {
+  colorRoleTokens,
+  Icon,
+  type ColorRole,
+  type IconSource,
+  type Theme,
+} from "@its/glowup-ui";
 import {
   barColumns,
   columnSpans,
@@ -70,7 +82,57 @@ export type BarChartProps = ChartCommonProps & {
    * the exact category. Default: on from 400 bars.
    */
   dense?: boolean;
+  /** One colour per category (a bar of the category in every series), or undefined for the series' own colour. Colours come from the app's tokens. */
+  categoryColor?: (datum: ChartDatum, index: number) => string | undefined;
+  /** The value written over (past, when `horizontal`) each bar. Not drawn when dense. Made for values of 0 and more. */
+  valueLabels?: boolean;
+  /** The colour role of a value label, by a rule of the app (success from the average up, error below, say); none: the text colour. */
+  valueTone?: (value: number, index: number) => ColorRole | undefined;
+  /**
+   * A solid line across the chart at `value` with its `label` (default: the value) in the same colour: on the value axis of a
+   * vertical chart, above the line at the top of a horizontal one. Unlike `target` it is a fact of the data (an average), not a goal.
+   */
+  referenceLine?: {
+    value: number;
+    label?: string;
+    /** The line's and its label's colour (a colour of your tokens). Default: the theme's `tertiary`. */
+    color?: string;
+    /** The line's width in pixels. Default 2. */
+    width?: number;
+    /** The label in the bold weight. Default: the label weight. */
+    bold?: boolean;
+  };
+  /**
+   * The least width of a category in pixels (vertical charts, not dense): when the categories do not fit at that width the
+   * bars scroll sideways under the value axis, which stays put.
+   */
+  minBarWidth?: number;
+  /** The widest a bar is drawn, in pixels, centred in its category: a few categories no longer give a few huge bars. Default: the category's width less its gap. */
+  maxBarWidth?: number;
+  /** Rounds the end of each bar away from the base (the top of a vertical bar, the right of a horizontal one) to this radius in pixels. Made for values of 0 and more. Default: a 2 px corner all round. Not when dense. */
+  barRadius?: number;
+  /** The size in pixels and the weight of the value labels. Default: the label size and weight. */
+  valueLabelStyle?: { size?: number; bold?: boolean };
+  /** Value ticks and grid lines every `tickStep` (the axis ends at a multiple of it) instead of at nice values. */
+  tickStep?: number;
+  /** Dashed grid lines, the one at zero stronger. Default: solid lines of one weight. */
+  dashedGrid?: boolean;
 };
+
+/** The theme's bold face for a text, as the large headings set it (a theme that sets its faces by weight gives them their own family; one that does not gets `700`). */
+const boldFace = (theme: Theme) => {
+  const { bodyMedium, headlineSmall } = theme.typography;
+  return {
+    fontFamily: headlineSmall.fontFamily,
+    fontWeight: (headlineSmall.fontFamily === bodyMedium.fontFamily
+      ? "700"
+      : headlineSmall.fontWeight) as TextStyle["fontWeight"],
+  };
+};
+const labelFace = (theme: Theme) => ({
+  fontFamily: theme.typography.labelLarge.fontFamily,
+  fontWeight: theme.typography.labelLarge.fontWeight as TextStyle["fontWeight"],
+});
 
 const BarChart = (props: BarChartProps) => {
   const {
@@ -86,6 +148,16 @@ const BarChart = (props: BarChartProps) => {
     emptyLabel = "No data",
     marker,
     dimmed,
+    categoryColor,
+    valueLabels,
+    valueTone,
+    referenceLine,
+    minBarWidth,
+    maxBarWidth,
+    barRadius,
+    valueLabelStyle,
+    tickStep,
+    dashedGrid,
     testID,
   } = props;
   // A number is one line across the chart; a function gives each category its own.
@@ -171,6 +243,23 @@ const BarChart = (props: BarChartProps) => {
   const drawnTargets = isDense ? [] : targets;
   const drawnMarkers = isDense ? [] : markers;
   const faded = data.map((d, i) => !isDense && !!dimmed?.(d, i));
+  const valueFont =
+    valueLabelStyle?.size ?? theme.typography.labelLarge.fontSize ?? 14;
+  const valueFace = valueLabelStyle?.bold ? boldFace(theme) : labelFace(theme);
+  const showValues = !!valueLabels && !isDense;
+  // Room the value labels take past the longest bar: above it, or on the right of a horizontal chart.
+  const valueRoom = !showValues
+    ? 0
+    : horizontal
+      ? Math.ceil(
+          Math.max(
+            0,
+            ...data.flatMap((d) =>
+              keys.map((k) => labelWidth(format(num(d[k])), valueFont)),
+            ),
+          ),
+        ) + 8
+      : valueFont + 8;
   const markerRoom = drawnMarkers.some(Boolean) ? MARKER + 4 : 0;
 
   const frame = (
@@ -189,6 +278,7 @@ const BarChart = (props: BarChartProps) => {
         const allValues = [
           ...values,
           ...(line != null ? [line] : []),
+          ...(referenceLine ? [referenceLine.value] : []),
           ...drawnTargets.filter((t): t is number => t !== null),
         ];
         const below = fontSize + 14;
@@ -206,22 +296,47 @@ const BarChart = (props: BarChartProps) => {
           );
           left = categoryWidth + 12;
         } else {
-          const rough = valueScale({ values: allValues, range: [1, 0] });
+          const rough = valueScale({
+            values: allValues,
+            range: [1, 0],
+            tickStep,
+          });
           left =
             Math.ceil(
               Math.max(
                 ...rough.ticks.map((t) => labelWidth(format(t), fontSize)),
+                ...(referenceLine
+                  ? [
+                      labelWidth(
+                        referenceLine.label ?? format(referenceLine.value),
+                        fontSize,
+                      ),
+                    ]
+                  : []),
               ),
             ) + 12;
         }
+        const room = Math.max(
+          0,
+          width - left - (horizontal ? 16 + markerRoom + valueRoom : 8),
+        );
+        // Categories that do not fit at their least width scroll sideways, under a value axis that stays.
+        const scrolls =
+          !horizontal &&
+          !isDense &&
+          minBarWidth != null &&
+          data.length * minBarWidth > room;
+        const content = scrolls ? data.length * minBarWidth + 8 : width;
+        // In pixels, what the scrolling part is shifted by from the chart's own coordinates.
+        const shift = scrolls ? left : 0;
         const plot: Plot = {
           left,
-          // Room for the outcome marks past the longest bar: above, or on the right of a horizontal chart.
-          top: 12 + (horizontal ? 0 : markerRoom),
-          width: Math.max(0, width - left - (horizontal ? 16 + markerRoom : 8)),
+          // Room for the outcome marks and the value labels past the longest bar: above, or on the right of a horizontal chart.
+          top: 12 + (horizontal ? 0 : markerRoom + valueRoom),
+          width: scrolls ? data.length * minBarWidth : room,
           height: Math.max(
             0,
-            height - 12 - below - (horizontal ? 0 : markerRoom),
+            height - 12 - below - (horizontal ? 0 : markerRoom + valueRoom),
           ),
         };
         const v = valueScale({
@@ -230,6 +345,7 @@ const BarChart = (props: BarChartProps) => {
             ? [plot.left, plot.left + plot.width]
             : [plot.top + plot.height, plot.top],
           tickCount: horizontal ? Math.max(2, Math.floor(plot.width / 70)) : 5,
+          tickStep,
         });
         const band = bandScale(
           data.length,
@@ -262,8 +378,10 @@ const BarChart = (props: BarChartProps) => {
           const start = Math.min(a, b);
           const length = Math.abs(a - b);
           if (length <= 0) return null;
-          const cross = crossStart(i) + colOf[s] * thickness + inset;
-          const size = Math.max(0, thickness - 2 * inset);
+          const room = Math.max(0, thickness - 2 * inset);
+          const size = maxBarWidth != null ? Math.min(maxBarWidth, room) : room;
+          const cross =
+            crossStart(i) + colOf[s] * thickness + inset + (room - size) / 2;
           return horizontal
             ? { x: start, y: cross, width: length, height: size }
             : { x: cross, y: start, width: size, height: length };
@@ -357,19 +475,25 @@ const BarChart = (props: BarChartProps) => {
               drawOrder(i).map((s) => {
                 const k = keys[s];
                 const r = barRect(i, s);
-                return r ? (
-                  <Rect
+                if (!r) return null;
+                const paint = {
+                  testID: testID ? `${testID}-bar-${i}-${k}` : undefined,
+                  fill: faded[i]
+                    ? theme.colors.outline
+                    : (categoryColor?.(data[i], i) ?? seriesColors[s]),
+                  opacity:
+                    (active === null || active === i ? 1 : 0.45) *
+                    (faded[i] ? 0.5 : 1),
+                };
+                return barRadius != null && barRadius > 0 ? (
+                  <Path
                     key={`${i}-${k}`}
-                    testID={testID ? `${testID}-bar-${i}-${k}` : undefined}
-                    {...r}
-                    rx={2}
-                    fill={faded[i] ? theme.colors.outline : seriesColors[s]}
-                    opacity={
-                      (active === null || active === i ? 1 : 0.45) *
-                      (faded[i] ? 0.5 : 1)
-                    }
+                    {...paint}
+                    d={roundedEnd(r, barRadius, horizontal)}
                   />
-                ) : null;
+                ) : (
+                  <Rect key={`${i}-${k}`} {...paint} {...r} rx={2} />
+                );
               }),
             );
         const activeBand =
@@ -406,7 +530,7 @@ const BarChart = (props: BarChartProps) => {
           if (active === null || active >= data.length) return null;
           const d = data[active];
           const rows: TooltipRow[] = keys.map((k, s) => ({
-            color: seriesColors[s],
+            color: categoryColor?.(d, active) ?? seriesColors[s],
             name: names[s],
             value: format(num(d[k])),
           }));
@@ -421,9 +545,9 @@ const BarChart = (props: BarChartProps) => {
           if (m) rows.push({ color: m.color, value: m.label });
           return (
             <ChartTooltip
-              x={horizontal ? farOf(active) : crossMid(active)}
+              x={(horizontal ? farOf(active) : crossMid(active)) - shift}
               y={horizontal ? crossStart(active) : farOf(active)}
-              containerWidth={width}
+              containerWidth={content}
               title={d.label}
               rows={rows}
               testID={testID ? `${testID}-tooltip` : undefined}
@@ -441,81 +565,170 @@ const BarChart = (props: BarChartProps) => {
           fill: theme.colors.tertiary,
         };
 
-        return (
-          <>
-            <Svg
-              width={width}
-              height={height}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            >
-              <ChartAxes
-                plot={plot}
-                horizontal={horizontal}
-                fontSize={fontSize}
-                categories={categories}
-                valueTicks={v.ticks.map((t) => ({
-                  at: v.at(t),
-                  label: format(t),
-                }))}
-              />
-              <G>
-                {activeBand}
-                {bars}
-              </G>
-              {drawnTargets.map((t, i) => {
-                if (t === null) return null;
-                const at = v.at(t);
-                const from = crossStart(i);
-                const to = from + band.width;
+        const referenceAt = referenceLine ? v.at(referenceLine.value) : 0;
+        const referenceColor = referenceLine?.color ?? theme.colors.tertiary;
+        // The reference line's label takes the place of a value tick that would sit under it: its label is left out (the grid line stays).
+        const valueTicks = v.ticks.map((t) => ({
+          at: v.at(t),
+          base: t === 0,
+          label:
+            referenceLine &&
+            !horizontal &&
+            Math.abs(v.at(t) - referenceAt) < fontSize + 2
+              ? ""
+              : format(t),
+        }));
+        // The reference line's label: on the value axis of a vertical chart (the fixed one, when the bars scroll), above the line of a horizontal one.
+        const referenceText = referenceLine
+          ? (referenceLine.label ?? format(referenceLine.value))
+          : "";
+        const referenceLabel = referenceLine && (
+          <SvgText
+            testID={testID ? `${testID}-reference-label` : undefined}
+            fontSize={fontSize}
+            fontFamily={
+              referenceLine.bold
+                ? boldFace(theme).fontFamily
+                : theme.typography.labelSmall.fontFamily
+            }
+            fontWeight={
+              referenceLine.bold
+                ? boldFace(theme).fontWeight
+                : theme.typography.labelLarge.fontWeight
+            }
+            fill={referenceColor}
+            x={horizontal ? referenceAt + 4 : plot.left - 6}
+            y={horizontal ? plot.top + fontSize : referenceAt + fontSize / 3}
+            textAnchor={horizontal ? "start" : "end"}
+          >
+            {referenceText}
+          </SvgText>
+        );
+        // A value over (past) each bar, in the tone the app's rule gives it.
+        const valueTexts = showValues
+          ? data.flatMap((d, i) =>
+              keys.map((k, s) => {
+                const r = barRect(i, s);
+                const value = num(d[k]);
+                if (!r || value === null) return null;
+                const role = valueTone?.(value, i);
                 return (
-                  <Line
-                    key={i}
-                    testID={testID ? `${testID}-target-${i}` : undefined}
-                    x1={horizontal ? at : from}
-                    x2={horizontal ? at : to}
-                    y1={horizontal ? from : at}
-                    y2={horizontal ? to : at}
-                    stroke={theme.colors.tertiary}
-                    strokeWidth={1.5}
-                    strokeDasharray="6 4"
-                  />
+                  <SvgText
+                    key={`value-${i}-${k}`}
+                    testID={testID ? `${testID}-value-${i}-${k}` : undefined}
+                    fontSize={valueFont}
+                    fontFamily={valueFace.fontFamily}
+                    fontWeight={valueFace.fontWeight}
+                    fill={
+                      role
+                        ? colorRoleTokens(theme, role).main
+                        : theme.colors.onSurface
+                    }
+                    x={horizontal ? r.x + r.width + 4 : r.x + r.width / 2}
+                    y={
+                      horizontal ? r.y + r.height / 2 + valueFont / 3 : r.y - 4
+                    }
+                    textAnchor={horizontal ? "start" : "middle"}
+                  >
+                    {format(value)}
+                  </SvgText>
                 );
-              })}
-              {line != null && (
-                <G>
-                  <Line
-                    x1={horizontal ? targetAt : plot.left}
-                    x2={horizontal ? targetAt : plot.left + plot.width}
-                    y1={horizontal ? plot.top : targetAt}
-                    y2={horizontal ? plot.top + plot.height : targetAt}
-                    stroke={theme.colors.tertiary}
-                    strokeWidth={1.5}
-                    strokeDasharray="6 4"
-                  />
-                  {horizontal ? (
-                    <SvgText
-                      {...textStyle}
-                      // On the right edge of the chart the label goes to the line's left.
-                      x={targetFlips ? targetAt - 4 : targetAt + 4}
-                      y={plot.top + fontSize}
-                      textAnchor={targetFlips ? "end" : "start"}
-                    >
-                      {format(line)}
-                    </SvgText>
-                  ) : (
-                    <SvgText
-                      {...textStyle}
-                      x={plot.left + plot.width}
-                      y={targetAt - 4}
-                      textAnchor="end"
-                    >
-                      {format(line)}
-                    </SvgText>
-                  )}
-                </G>
-              )}
-            </Svg>
+              }),
+            )
+          : null;
+
+        const drawing = (
+          <Svg
+            width={content}
+            height={height}
+            viewBox={scrolls ? `${shift} 0 ${content} ${height}` : undefined}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <ChartAxes
+              plot={plot}
+              horizontal={horizontal}
+              fontSize={fontSize}
+              categories={categories}
+              valueTicks={valueTicks}
+              layer={scrolls ? "scrolling" : "all"}
+              dashedGrid={dashedGrid}
+            />
+            <G>
+              {activeBand}
+              {bars}
+            </G>
+            {valueTexts}
+            {referenceLine && (
+              <>
+                <Line
+                  testID={testID ? `${testID}-reference` : undefined}
+                  x1={horizontal ? referenceAt : plot.left}
+                  x2={horizontal ? referenceAt : plot.left + plot.width}
+                  y1={horizontal ? plot.top : referenceAt}
+                  y2={horizontal ? plot.top + plot.height : referenceAt}
+                  stroke={referenceColor}
+                  strokeWidth={referenceLine.width ?? 2}
+                />
+                {!scrolls && referenceLabel}
+              </>
+            )}
+            {drawnTargets.map((t, i) => {
+              if (t === null) return null;
+              const at = v.at(t);
+              const from = crossStart(i);
+              const to = from + band.width;
+              return (
+                <Line
+                  key={i}
+                  testID={testID ? `${testID}-target-${i}` : undefined}
+                  x1={horizontal ? at : from}
+                  x2={horizontal ? at : to}
+                  y1={horizontal ? from : at}
+                  y2={horizontal ? to : at}
+                  stroke={theme.colors.tertiary}
+                  strokeWidth={1.5}
+                  strokeDasharray="6 4"
+                />
+              );
+            })}
+            {line != null && (
+              <G>
+                <Line
+                  x1={horizontal ? targetAt : plot.left}
+                  x2={horizontal ? targetAt : plot.left + plot.width}
+                  y1={horizontal ? plot.top : targetAt}
+                  y2={horizontal ? plot.top + plot.height : targetAt}
+                  stroke={theme.colors.tertiary}
+                  strokeWidth={1.5}
+                  strokeDasharray="6 4"
+                />
+                {horizontal ? (
+                  <SvgText
+                    {...textStyle}
+                    // On the right edge of the chart the label goes to the line's left.
+                    x={targetFlips ? targetAt - 4 : targetAt + 4}
+                    y={plot.top + fontSize}
+                    textAnchor={targetFlips ? "end" : "start"}
+                  >
+                    {format(line)}
+                  </SvgText>
+                ) : (
+                  <SvgText
+                    {...textStyle}
+                    x={plot.left + plot.width}
+                    y={targetAt - 4}
+                    textAnchor="end"
+                  >
+                    {format(line)}
+                  </SvgText>
+                )}
+              </G>
+            )}
+          </Svg>
+        );
+        const overlay = (
+          <>
             {isDense ? (
               <DenseHit
                 testID={testID ? `${testID}-hit` : undefined}
@@ -550,7 +763,7 @@ const BarChart = (props: BarChartProps) => {
                           }
                         : {
                             position: "absolute",
-                            left: crossStart(i) - pad,
+                            left: crossStart(i) - pad - shift,
                             width: band.step,
                             top: plot.top,
                             height: plot.height,
@@ -574,7 +787,7 @@ const BarChart = (props: BarChartProps) => {
                     position: "absolute",
                     width: size,
                     height: size,
-                    left: horizontal ? far + 4 : crossMid(i) - size / 2,
+                    left: horizontal ? far + 4 : crossMid(i) - size / 2 - shift,
                     top: horizontal ? crossMid(i) - size / 2 : far - 4 - size,
                   }}
                 >
@@ -583,6 +796,40 @@ const BarChart = (props: BarChartProps) => {
               );
             })}
             {tooltip}
+          </>
+        );
+        return scrolls ? (
+          <>
+            <Svg
+              width={left}
+              height={height}
+              style={styles.axis}
+              pointerEvents="none"
+            >
+              <ChartAxes
+                plot={plot}
+                fontSize={fontSize}
+                categories={categories}
+                valueTicks={valueTicks}
+                layer="values"
+              />
+              {referenceLabel}
+            </Svg>
+            <ScrollView
+              horizontal
+              testID={testID ? `${testID}-scroll` : undefined}
+              style={[styles.scroll, { left, width: width - left, height }]}
+            >
+              <View style={{ width: content, height }}>
+                {drawing}
+                {overlay}
+              </View>
+            </ScrollView>
+          </>
+        ) : (
+          <>
+            {drawing}
+            {overlay}
           </>
         );
       }}
@@ -597,6 +844,26 @@ const BarChart = (props: BarChartProps) => {
     frame
   );
 };
+
+/** A bar's outline with the end away from the base rounded to `radius` (never more than half its width or its whole length). */
+const roundedEnd = (
+  r: { x: number; y: number; width: number; height: number },
+  radius: number,
+  horizontal: boolean,
+) => {
+  const { x, y, width: w, height: h } = r;
+  if (horizontal) {
+    const c = Math.min(radius, h / 2, w);
+    return `M${x},${y}H${x + w - c}Q${x + w},${y} ${x + w},${y + c}V${y + h - c}Q${x + w},${y + h} ${x + w - c},${y + h}H${x}Z`;
+  }
+  const c = Math.min(radius, w / 2, h);
+  return `M${x},${y + h}V${y + c}Q${x},${y} ${x + c},${y}H${x + w - c}Q${x + w},${y} ${x + w},${y + c}V${y + h}Z`;
+};
+
+const styles = StyleSheet.create({
+  axis: { position: "absolute", left: 0, top: 0 },
+  scroll: { position: "absolute", top: 0 },
+});
 
 export default BarChart;
 export { BarChart };

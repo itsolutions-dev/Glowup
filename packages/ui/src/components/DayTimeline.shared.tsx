@@ -3,9 +3,11 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
+  TextStyle,
   View,
   ViewStyle,
 } from "react-native";
+import { rgba, shade } from "polished";
 import type { Theme } from "../providers/ThemeProvider";
 import { Draggable } from "./DragDrop";
 import { toneFromColor } from "../providers/toneFrom";
@@ -27,8 +29,15 @@ export const hhmm = (d: Date) =>
 export const timesOf = (event: DayTimelineEvent) =>
   `${hhmm(event.start)} – ${hhmm(event.end)}`;
 
-/** The card's surface, its text and the bar on its start edge. */
-export const eventLook = (event: DayTimelineEvent, theme: Theme) => {
+/**
+ * The card's surface, its text and the bar on its start edge. The calendar look draws the surface as the colour at 12% over
+ * what is behind and, in the light scheme, the text as the colour shaded by a fifth: a paler tint and a truer ink than the kit's.
+ */
+export const eventLook = (
+  event: DayTimelineEvent,
+  theme: Theme,
+  calendar = false,
+) => {
   const color =
     event.color && HEX.test(event.color) ? event.color : theme.colors.primary;
   if (event.canceled)
@@ -37,8 +46,13 @@ export const eventLook = (event: DayTimelineEvent, theme: Theme) => {
       foreground: theme.colors.onSurfaceVariant,
       bar: theme.colors.outline,
     };
+  const tone = toneFromColor(color, theme.isDark ? "dark" : "light");
   return {
-    ...toneFromColor(color, theme.isDark ? "dark" : "light"),
+    ...tone,
+    ...(calendar && {
+      background: rgba(color, 0.12),
+      ...(!theme.isDark && { foreground: shade(0.2, color) }),
+    }),
     bar: color,
   };
 };
@@ -133,6 +147,7 @@ export type LayoutProps = Omit<DayTimelineProps, "layout"> &
   Required<
     Pick<
       DayTimelineProps,
+      | "look"
       | "weekDays"
       | "startHour"
       | "endHour"
@@ -146,3 +161,26 @@ export type LayoutProps = Omit<DayTimelineProps, "layout"> &
   >;
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });
+
+/** A text style of the theme in the regular weight: the size and line of `style`, the face of body text. */
+export const regularFace = (theme: Theme, style: TextStyle): TextStyle => ({
+  ...style,
+  fontFamily: theme.typography.bodyMedium.fontFamily,
+  fontWeight: theme.typography.bodyMedium.fontWeight,
+});
+
+/**
+ * A text style of the theme in the bold weight: the size and line of `style`, the face of the large headings (a theme that
+ * sets its faces by weight gives them their own family; one that does not gets `700`).
+ */
+export const boldFace = (theme: Theme, style: TextStyle): TextStyle => {
+  const { bodyMedium, headlineSmall } = theme.typography;
+  return {
+    ...style,
+    fontFamily: headlineSmall.fontFamily,
+    fontWeight:
+      headlineSmall.fontFamily === bodyMedium.fontFamily
+        ? "700"
+        : headlineSmall.fontWeight,
+  };
+};

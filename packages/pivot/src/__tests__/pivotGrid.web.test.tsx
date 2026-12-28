@@ -1,7 +1,18 @@
-import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import React, { useEffect } from "react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { ThemeProvider } from "@its/glowup-ui";
+import {
+  ThemeProvider,
+  colorRoleTokens,
+  useTheme,
+  type Theme,
+} from "@its/glowup-ui";
 import { PivotEngine } from "../index";
 import { CHEVRON_WIDTH } from "../grid/layout";
 import PivotGrid from "../PivotGrid.web";
@@ -224,5 +235,108 @@ describe("PivotGrid (web)", () => {
     expect(await screen.findByLabelText("Export to Excel")).toBeTruthy();
     expect(screen.getByLabelText("Fullscreen")).toBeTruthy();
     expect(screen.getByLabelText("Reset")).toBeTruthy();
+  });
+});
+
+let theme: Theme;
+const Probe = () => {
+  const current = useTheme().theme;
+  useEffect(() => {
+    theme = current;
+  }, [current]);
+  return null;
+};
+
+describe("PivotGrid (web), look report", () => {
+  const MORE = [
+    { site: "A", cat: "x", flag: "t", n: 5, v: 10 },
+    { site: "A", cat: "y", flag: "f", n: 7, v: 20 },
+    { site: "B", cat: "x", flag: "t", n: 11, v: 30 },
+  ];
+  const reportEngine = () => {
+    const engine = new PivotEngine();
+    engine.setLocale("en-US");
+    engine.setData([
+      { ...META, v: { type: "number", caption: "Value" } },
+      ...MORE,
+    ]);
+    engine.setSlice({
+      rows: [{ uniqueName: "site" }, { uniqueName: "cat" }],
+      columns: [{ uniqueName: "flag" }, { uniqueName: "Measures" }],
+      measures: [
+        { uniqueName: "n", aggregation: "sum" },
+        { uniqueName: "v", aggregation: "sum" },
+      ],
+      filters: [],
+      expands: { expandAll: true },
+    } as never);
+    return engine;
+  };
+  const showLook = (props: object = {}) =>
+    render(
+      <ThemeProvider>
+        <Probe />
+        <PivotGrid engine={reportEngine()} height={320} {...props} />
+      </ThemeProvider>,
+    );
+
+  test("draws the header as bands over the measures and the grand total in the last row", async () => {
+    await showLook({ look: "report" });
+    await screen.findByTestId("pivot-grid");
+    expect(screen.getAllByTestId(/^pivot-band-0-/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("pivot-corner")).toBeTruthy();
+    expect(screen.getByText("Site")).toBeTruthy();
+    const rows = screen.getAllByTestId(/^pivot-row-/);
+    expect(rows[rows.length - 1].props.testID).toMatch(/total|root/i);
+    expect(screen.getAllByText("Grand Total").length).toBeGreaterThan(0);
+  });
+
+  test("a measure column is as wide as measureWidths says, 120 otherwise", async () => {
+    await showLook({ look: "report", measureWidths: { n: 64 } });
+    await screen.findByTestId("pivot-grid");
+    const cell = (index: number) =>
+      StyleSheet.flatten(
+        screen.getAllByTestId(/^pivot-cell-/)[index].props.style,
+      ) as { width?: number };
+    const widths = new Set(
+      screen
+        .getAllByTestId(/^pivot-cell-/)
+        .map((_, i) => cell(i).width)
+        .filter(Boolean),
+    );
+    expect(widths.has(64)).toBe(true);
+    expect(widths.has(120)).toBe(true);
+  });
+
+  test("measureTones colours the figures of that measure in the role, and only that measure", async () => {
+    await showLook({ look: "report", measureTones: { n: "primary" } });
+    await screen.findByTestId("pivot-grid");
+    const primary = colorRoleTokens(theme, "primary").main;
+    const colourOf = (cell: Parameters<typeof within>[0]) =>
+      StyleSheet.flatten(within(cell).getByText(/.+/).props.style).color;
+    const first = screen
+      .getAllByTestId(/^pivot-cell-/)
+      .slice(0, 6)
+      .map(colourOf);
+    // some cells (the count) are in the role, the others (the value) are in the text colour
+    expect(first).toContain(primary);
+    expect(first.some((colour) => colour !== primary)).toBe(true);
+    await screen.unmount();
+    await showLook({ look: "report" });
+    await screen.findByTestId("pivot-grid");
+    const plain = screen
+      .getAllByTestId(/^pivot-cell-/)
+      .slice(0, 6)
+      .map(colourOf);
+    expect(plain).not.toContain(primary);
+  });
+
+  test("the default look has no bands, whatever measureWidths and measureTones say", async () => {
+    await showLook({
+      measureWidths: { n: 64 },
+      measureTones: { n: "primary" },
+    });
+    await screen.findAllByText("Grand Total");
+    expect(screen.queryAllByTestId(/^pivot-band-/)).toHaveLength(0);
   });
 });

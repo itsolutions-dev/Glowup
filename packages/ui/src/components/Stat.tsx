@@ -1,9 +1,17 @@
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  StyleProp,
+  ViewStyle,
+} from "react-native";
 import Icons from "./Glyph";
-import { Theme, useTheme } from "../providers/ThemeProvider";
-import { MaterialCommunityIconsGlyphs } from "./types";
+import { Theme, useTheme, getFocusRing } from "../providers/ThemeProvider";
+import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { resolveColor, type ThemeColor } from "./internal/themeColor";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 
 export interface StatProps {
   /** What the number measures. */
@@ -27,11 +35,28 @@ export interface StatProps {
    */
   valueColor?: ThemeColor;
   /**
+   * The number in a colour role's accent (`"error"` for an overdue count).
+   * `valueColor` wins over it.
+   */
+  tone?: ColorRole;
+  /**
+   * Makes the whole metric one button: a tile that opens the list behind the
+   * number. Left out, it is read only.
+   */
+  onPress?: () => void;
+  /**
    * `"column"` stacks the label over the value. `"row"` puts them on one line,
    * the value after the label, with the delta right behind the value. Defaults
    * to `"column"`.
    */
   direction?: "column" | "row";
+  /**
+   * Draws the label as an overline: small capitals, letter-spaced, for a
+   * metric that heads a block of figures.
+   */
+  overline?: boolean;
+  /** The number in the `headlineSmall` size instead of `headlineMedium`, for a tile in a column of cards. */
+  compact?: boolean;
   /** Extra context under the value. */
   helpText?: string;
   icon?: MaterialCommunityIconsGlyphs;
@@ -56,7 +81,11 @@ const Stat = ({
   trend,
   trendColor: trendColorProp,
   valueColor,
+  tone,
+  onPress,
   direction = "column",
+  overline = false,
+  compact = false,
   helpText,
   icon,
   style,
@@ -81,7 +110,8 @@ const Stat = ({
       )}
       <Text
         style={[
-          theme.typography.labelMedium,
+          overline ? theme.typography.labelSmall : theme.typography.labelMedium,
+          overline && styles.overline,
           { color: theme.colors.onSurfaceVariant },
         ]}
       >
@@ -94,9 +124,15 @@ const Stat = ({
     <View style={[styles.valueRow, row && styles.valueRowInline]}>
       <Text
         style={[
-          theme.typography.headlineMedium,
+          compact
+            ? theme.typography.headlineSmall
+            : theme.typography.headlineMedium,
           {
-            color: resolveColor(theme, valueColor) ?? theme.colors.onSurface,
+            color:
+              resolveColor(theme, valueColor) ??
+              (tone
+                ? colorRoleTokens(theme, tone).main
+                : theme.colors.onSurface),
           },
         ]}
       >
@@ -115,12 +151,9 @@ const Stat = ({
     </View>
   );
 
-  return (
-    <View
-      style={[styles.container, style]}
-      testID={testID}
-      accessibilityLabel={[label, value, delta].filter(Boolean).join(", ")}
-    >
+  const name = [label, value, delta].filter(Boolean).join(", ");
+  const content = (
+    <>
       {row ? (
         <View style={styles.line}>
           {labelNode}
@@ -143,6 +176,34 @@ const Stat = ({
           {helpText}
         </Text>
       )}
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        style={({ hovered, pressed }: PressableState) => [
+          styles.container,
+          style,
+          (hovered || pressed) && getFocusRing(theme),
+        ]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      style={[styles.container, style]}
+      testID={testID}
+      accessibilityLabel={name}
+    >
+      {content}
     </View>
   );
 };
@@ -160,6 +221,7 @@ const makeStyles = (theme: Theme) =>
       columnGap: theme.spacing.m,
       rowGap: theme.spacing.xs,
     },
+    overline: { textTransform: "uppercase", letterSpacing: 0.6 },
     labelRow: {
       flexDirection: "row",
       alignItems: "center",

@@ -224,4 +224,124 @@ describe("DayTimeline grid", () => {
       view.getByTestId("tl-event-1").props.onStartShouldSetResponderCapture,
     ).toBeUndefined();
   });
+
+  it("draws a red line across the column of the current day, at the current time", async () => {
+    const view = await draw({ now: at(2, 10, 30) });
+    // 10:30 is 2.5 hours into a grid that starts at 8, at 48 dp an hour
+    expect(
+      StyleSheet.flatten(view.getByTestId("tl-now").props.style),
+    ).toMatchObject({ top: 120 });
+    expect(view.getByTestId("tl-day-0")).toContainElement(
+      view.getByTestId("tl-now"),
+    );
+    // today is the day of `now`
+    expect(
+      StyleSheet.flatten(view.getByTestId("tl-today-0").props.style),
+    ).toMatchObject({ backgroundColor: expect.any(String) });
+    expect(
+      StyleSheet.flatten(view.getByTestId("tl-today-1").props.style),
+    ).not.toHaveProperty("backgroundColor");
+  });
+
+  it("draws no line when the time is outside the grid's hours", async () => {
+    const view = await draw({ now: at(2, 6) });
+    expect(view.queryByTestId("tl-now")).toBeNull();
+  });
+
+  it("writes the number of events under each day's heading, in the app's words", async () => {
+    const view = await draw({
+      labels: { events: (n) => `${n} eventi` },
+    });
+    expect(view.getByText("2 eventi")).toBeTruthy();
+    expect(view.getByText("1 eventi")).toBeTruthy();
+  });
+
+  it("leaves a heading as it was until `now` or `labels.events` is given: no disc, no count", async () => {
+    const view = await draw();
+    expect(view.queryByTestId("tl-today-0")).toBeNull();
+    expect(view.queryByTestId("tl-today-1")).toBeNull();
+    expect(view.queryByText(/eventi/)).toBeNull();
+    expect(view.getByText("2")).toBeTruthy();
+    expect(view.getByText("3")).toBeTruthy();
+  });
+
+  it("draws the current-time line over the event cards", async () => {
+    const view = await draw({ now: at(2, 9, 10) });
+    const tree = JSON.stringify(view.toJSON());
+    expect(tree.indexOf('"tl-now"')).toBeGreaterThan(
+      tree.indexOf('"tl-slot-1"'),
+    );
+  });
+
+  describe("look calendar", () => {
+    it("labels the closing hour too, draws no half-hour lines and leaves room above and below the hours", async () => {
+      const view = await draw({ look: "calendar", endHour: 19 });
+      expect(view.getByText("08:00")).toBeTruthy();
+      expect(view.getByText("19:00")).toBeTruthy();
+      // 11 hours of 48 dp, 8 above the first and 40 under the last
+      expect(
+        StyleSheet.flatten(view.getByTestId("tl-body").props.style),
+      ).toMatchObject({ height: 11 * 48 + 8 + 40, paddingTop: 8 });
+      // the default look draws a line at each of the 11 hours and at each half; this one at each hour after the first, the closing one included (11)
+      const lines = (tree: object) =>
+        JSON.stringify(tree).match(/"height":0.5|"height":1\b/g)?.length ?? 0;
+      const plain = await draw({ endHour: 19 });
+      expect(lines(plain.toJSON()!) - lines(view.toJSON()!)).toBe(11);
+    });
+
+    it("writes the weekday in capitals over the date, dims a free day's count and does not tint today", async () => {
+      const view = await draw({
+        look: "calendar",
+        now: at(2, 10),
+        labels: { events: (n) => (n ? `${n} eventi` : "libero") },
+        events: [VISIT],
+      });
+      expect(
+        StyleSheet.flatten(view.getByText("lun").props.style),
+      ).toMatchObject({ textTransform: "uppercase" });
+      const free = StyleSheet.flatten(view.getByText("libero").props.style);
+      const busy = StyleSheet.flatten(view.getByText("1 eventi").props.style);
+      expect(free.color).not.toBe(busy.color);
+      expect(
+        StyleSheet.flatten(view.getByTestId("tl-day-0").props.style),
+      ).not.toHaveProperty("backgroundColor");
+    });
+
+    it("tints today's column in the default look and in no other", async () => {
+      const view = await draw({ now: at(2, 10) });
+      expect(
+        StyleSheet.flatten(view.getByTestId("tl-day-0").props.style),
+      ).toHaveProperty("backgroundColor");
+    });
+
+    it("draws a card's detail where the default look draws its times, with a real dot for a completed event", async () => {
+      const view = await draw({
+        look: "calendar",
+        events: [
+          {
+            ...VISIT,
+            end: at(2, 10),
+            completed: true,
+            detail: "Visita in cantina",
+          },
+        ],
+        endHour: 19,
+      });
+      expect(view.getByText("Visita in cantina")).toBeTruthy();
+      expect(view.queryByText(/09:00 – 09:30/)).toBeNull();
+      expect(view.queryByText(/\u25CF/)).toBeNull();
+    });
+
+    it("keeps a short event at least 24 dp tall, where the default look keeps 20", async () => {
+      const short = { ...LATER, id: 9, end: at(3, 14, 5) };
+      const calendar = await draw({ look: "calendar", events: [short] });
+      expect(
+        StyleSheet.flatten(calendar.getByTestId("tl-slot-9").props.style),
+      ).toMatchObject({ height: 24 });
+      const plain = await draw({ events: [short] });
+      expect(
+        StyleSheet.flatten(plain.getAllByTestId("tl-slot-9")[0].props.style),
+      ).toMatchObject({ height: 20 });
+    });
+  });
 });

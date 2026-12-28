@@ -36,9 +36,11 @@ export interface AccordionProps {
   icon?: MaterialCommunityIconsGlyphs | Exclude<React.ReactNode, string>;
   /**
    * `"outlined"` is a bordered panel on the surface, `"contained"` a filled
-   * tonal one without a border. Defaults to `"outlined"`.
+   * tonal one without a border, `"plain"` no panel at all: a row of body text
+   * (12 above and below, 8 at the sides) whose chevron points right while shut
+   * and down while open, over a list. Defaults to `"outlined"`.
    */
-  variant?: "outlined" | "contained";
+  variant?: "outlined" | "contained" | "plain";
   style?: StyleProp<ViewStyle>;
   titleStyle?: StyleProp<TextStyle>;
 }
@@ -80,9 +82,10 @@ const Accordion = ({
     }).start();
   }, [expanded, motion, turn]);
 
+  const plain = variant === "plain";
   const rotate = turn.interpolate({
     inputRange: [0, 1],
-    outputRange: ["0deg", "180deg"],
+    outputRange: plain ? ["-90deg", "0deg"] : ["0deg", "180deg"],
   });
 
   const toggleExpand = () => {
@@ -100,7 +103,9 @@ const Accordion = ({
               borderWidth: 1,
               borderColor: theme.colors.outlineVariant,
             }
-          : { backgroundColor: theme.colors.surfaceContainerLow },
+          : plain
+            ? styles.plainContainer
+            : { backgroundColor: theme.colors.surfaceContainerLow },
         style,
       ]}
     >
@@ -111,11 +116,17 @@ const Accordion = ({
         {...a11yState("button", { expanded })}
         style={({ hovered }: PressableState) => [
           styles.header,
+          plain && styles.plainHeader,
           hovered && getFocusRing(theme),
         ]}
       >
         <Text
-          style={[styles.title, { color: theme.colors.onSurface }, titleStyle]}
+          style={[
+            styles.title,
+            plain && theme.typography.bodyLarge,
+            { color: theme.colors.onSurface },
+            titleStyle,
+          ]}
         >
           {title}
         </Text>
@@ -141,7 +152,7 @@ const Accordion = ({
       {/* Collapse animates this panel alone; LayoutAnimation, used before,
           animated the next layout pass of the whole app. */}
       <Collapse open={expanded} duration={motion.duration("medium2")}>
-        <View style={styles.content}>
+        <View style={[styles.content, plain && styles.plainContent]}>
           {typeof children === "string" ? (
             <Text
               style={[
@@ -184,4 +195,12 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: 16,
       paddingBottom: 16,
     },
+    plainContainer: { marginVertical: 0, borderRadius: theme.shape.small / 2 },
+    plainHeader: {
+      minHeight: 0,
+      paddingVertical: theme.spacing.m - theme.spacing.xs,
+      paddingHorizontal: theme.spacing.s,
+      gap: theme.spacing.s,
+    },
+    plainContent: { paddingHorizontal: 0, paddingBottom: theme.spacing.s },
   });

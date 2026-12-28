@@ -1,5 +1,14 @@
 import { useMemo, useState } from "react";
-import { Pressable, Text, StyleSheet, View, Platform } from "react-native";
+import {
+  Pressable,
+  Text,
+  StyleSheet,
+  View,
+  Platform,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
+import { rgba } from "polished";
 import Icons from "./Glyph";
 
 import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
@@ -10,7 +19,22 @@ import { useStateLayer } from "./TouchableRipple";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
 
-const HEIGHTS = { small: 24, medium: 32, large: 40 } as const;
+const DOT_ROLES: string[] = [
+  "primary",
+  "secondary",
+  "tertiary",
+  "error",
+  "success",
+  "warning",
+  "info",
+  "neutral",
+];
+
+/** A dot's colour: a role's accent, or the colour string it was given. */
+const dotColor = (theme: Theme, dot: string): string =>
+  DOT_ROLES.includes(dot) ? colorRoleTokens(theme, dot as ColorRole).main : dot;
+
+const HEIGHTS = { xs: 16, small: 24, medium: 32, large: 40 } as const;
 
 export interface ChipProps {
   label: string;
@@ -26,8 +50,67 @@ export interface ChipProps {
    * the neutral secondary look. `toneFrom` wins over it.
    */
   color?: ColorRole;
-  /** "small" renders a compact 24px chip, "large" a 40px one. */
-  size?: "small" | "medium" | "large";
+  /**
+   * `"small"` renders a compact 24px chip, `"large"` a 40px one. `"xs"` is a
+   * 16px tag pill: the label alone, in the small label type, with no icon,
+   * check, close button, dot or count.
+   */
+  size?: "xs" | "small" | "medium" | "large";
+  /**
+   * A second, quieter text after the label, in the small label type and the body's regular weight, in the label's colour
+   * at 70% (the tag of a recipient: `supervisore`). Not drawn by `xs`.
+   */
+  note?: string;
+  /**
+   * A count in a small pill after the label (a tally on a filter chip). Neutral
+   * on the chip; filled `primary` when the chip is `selected`. `0` is shown.
+   */
+  count?: number;
+  /**
+   * How `count` is drawn: a `"pill"` (the default) or `"plain"`, the number alone in the small label type, faint until
+   * the chip is `selected`, then in the accent colour. For a filter chip whose tally reads as a caption.
+   */
+  countLook?: "pill" | "plain";
+  /**
+   * Paints the `"pill"` count in a colour of its own: a colour role draws it as that role's container
+   * with its `on` text (an urgent tally on a chip at rest), `"inverse"` as a veil of the chip's own text
+   * colour over its fill (the count of a solid chip, which the selected `primary` pill would lose). Left
+   * out, the count is neutral, and `primary` once the chip is `selected`.
+   */
+  countTone?: ColorRole | "inverse";
+  /**
+   * A dot before the label, in the role's accent: a status or a category. A colour string
+   * (`#RRGGBB`) is drawn as it is, for a category that carries a colour of its own.
+   */
+  dot?: ColorRole | (string & {});
+  /**
+   * Draws the check of a `selected` chip. `false` leaves it out: the selected look is then the tone
+   * and the count alone, for a filter chip that reads as on without a tick. Defaults to `true`.
+   */
+  showCheck?: boolean;
+  /**
+   * A soft tint: the role's container behind, its `on` container colour for the
+   * label. Works in any variant (an `outlined` chip keeps its outline), and
+   * wins over `color`; `toneFrom` wins over it.
+   */
+  tone?: ColorRole;
+  /**
+   * How much of the `tone` container shows, from 0 to 1: the container colour is
+   * drawn at this opacity over what is behind, a paler tint than the container
+   * itself. The label keeps the role's `on` container colour. Without `tone` it
+   * does nothing.
+   */
+  toneOpacity?: number;
+  /**
+   * How much of a `filled` chip's `color` shows, from 0 to 1: the accent is drawn at this opacity over what is behind,
+   * a lighter solid; the label keeps its `on` colour. Without `color` (or on another variant) it does nothing.
+   */
+  fillOpacity?: number;
+  /**
+   * How much of an `outlined` chip's outline shows, from 0 to 1: the outline is drawn at this opacity over what is behind, a paler line;
+   * the label keeps its colour. On another variant it does nothing.
+   */
+  outlineOpacity?: number;
   /**
    * Corner shape: `"rounded"` (the default), `"squared"` for square corners,
    * `"circular"` for a pill.
@@ -45,6 +128,8 @@ export interface ChipProps {
    */
   accessibilityRole?: "button" | "radio" | "checkbox";
   style?: object;
+  /** Overrides the label's text style (a regular weight in place of the small label's medium). */
+  labelStyle?: StyleProp<TextStyle>;
   /**
    * Report presses: a `"checkbox"` chip toggles, a `"radio"` one selects to `ThemeProvider`'s `onInteractionFeedback` (haptics).
    * Defaults to true.
@@ -67,10 +152,21 @@ const Chip = ({
   variant = "filled",
   color,
   size = "medium",
+  note,
+  count,
+  countLook = "pill",
+  countTone,
+  dot,
+  tone,
+  toneOpacity,
+  fillOpacity,
+  outlineOpacity,
+  showCheck = true,
   border: borderShape = "rounded",
   toneFrom,
   accessibilityRole,
   style = {},
+  labelStyle,
   feedback = true,
   testID,
 }: ChipProps) => {
@@ -84,7 +180,9 @@ const Chip = ({
     switch (variant) {
       case "filled":
         backgroundColor = role
-          ? role.main
+          ? fillOpacity === undefined
+            ? role.main
+            : rgba(role.main, fillOpacity)
           : selected
             ? theme.colors.tertiaryContainer
             : theme.colors.secondaryContainer;
@@ -106,12 +204,24 @@ const Chip = ({
         backgroundColor = "transparent";
         onColor = role ? role.main : theme.colors.secondary;
         borderColor = role ? role.main : theme.colors.outlineVariant;
+        if (outlineOpacity !== undefined) {
+          borderColor = rgba(borderColor, outlineOpacity);
+        }
         androidRippleColor = role ? role.main : theme.colors.primary;
         break;
       default: // Fallback for any unexpected variant, though TypeScript should prevent this
         backgroundColor = theme.colors.surface;
         onColor = theme.colors.onSurface;
         androidRippleColor = theme.colors.primary;
+    }
+    if (tone) {
+      const soft = colorRoleTokens(theme, tone);
+      backgroundColor =
+        toneOpacity === undefined
+          ? soft.container
+          : rgba(soft.container, toneOpacity);
+      onColor = soft.onContainer;
+      androidRippleColor = soft.onContainer;
     }
     if (toneFrom && (variant === "filled" || variant === "tonal")) {
       const tint = resolveTone(toneFrom, theme.isDark ? "dark" : "light");
@@ -125,7 +235,32 @@ const Chip = ({
       border: borderColor,
       rippleColor: androidRippleColor,
     };
-  }, [variant, color, selected, theme, toneFrom]);
+  }, [
+    variant,
+    color,
+    tone,
+    toneOpacity,
+    fillOpacity,
+    outlineOpacity,
+    selected,
+    theme,
+    toneFrom,
+  ]);
+
+  // The count pill's fill and text.
+  const countColors = (() => {
+    if (countTone === "inverse") return { bg: rgba(on, 0.28), text: on };
+    if (countTone) {
+      const soft = colorRoleTokens(theme, countTone);
+      return { bg: soft.container, text: soft.onContainer };
+    }
+    return selected
+      ? { bg: theme.colors.primary, text: theme.colors.onPrimary }
+      : {
+          bg: theme.colors.surfaceContainerHighest,
+          text: theme.colors.onSurfaceVariant,
+        };
+  })();
 
   const [bodyHovered, setBodyHovered] = useState(false);
   const [bodyPressed, setBodyPressed] = useState(false);
@@ -149,6 +284,7 @@ const Chip = ({
   };
 
   // Icon tokens, not corner radii: a palette's `shape` must not resize them.
+  const xs = size === "xs";
   const iconSize =
     size === "small"
       ? theme.iconSize.small - theme.spacing.xs
@@ -169,7 +305,7 @@ const Chip = ({
     <View
       style={[
         styles.container,
-        size === "small" && styles.containerSmall,
+        (size === "small" || xs) && styles.containerSmall,
         size === "large" && styles.containerLarge,
         style,
         {
@@ -214,7 +350,12 @@ const Chip = ({
           android_ripple: { color: rippleColor },
         })}
       >
-        {!!icon && (
+        {!!dot && !xs && (
+          <View
+            style={[styles.dot, { backgroundColor: dotColor(theme, dot) }]}
+          />
+        )}
+        {!!icon && !xs && (
           <Icons
             name={icon}
             size={iconSize}
@@ -225,13 +366,51 @@ const Chip = ({
         <Text
           style={[
             styles.label,
-            size === "small" && styles.labelSmall,
+            (size === "small" || xs) && styles.labelSmall,
+            // A soft tint reads in its own container colour, not the accent; a
+            // chip painted from a colour role, in the colour that sits on it.
+            (!!tone || !!color) && { color: on },
             disabled && styles.disabledText,
+            labelStyle,
           ]}
         >
           {label}
         </Text>
-        {selected && (
+        {!!note && !xs && (
+          <Text
+            style={[
+              theme.typography.labelSmall,
+              styles.note,
+              { color: on },
+              disabled && styles.disabledText,
+            ]}
+          >
+            {note}
+          </Text>
+        )}
+        {count !== undefined && !xs && countLook === "plain" && (
+          <Text
+            style={[
+              theme.typography.labelSmall,
+              styles.countPlain,
+              {
+                color: selected ? theme.colors.primary : theme.colors.outline,
+              },
+            ]}
+          >
+            {count}
+          </Text>
+        )}
+        {count !== undefined && !xs && countLook === "pill" && (
+          <View style={[styles.count, { backgroundColor: countColors.bg }]}>
+            <Text
+              style={[theme.typography.labelSmall, { color: countColors.text }]}
+            >
+              {count}
+            </Text>
+          </View>
+        )}
+        {selected && showCheck && !xs && (
           <Icons
             name="check"
             size={iconSize}
@@ -240,7 +419,7 @@ const Chip = ({
           />
         )}
       </Pressable>
-      {onClose && (
+      {onClose && !xs && (
         <Pressable
           testID={testID && `${testID}-close`}
           onPress={() => {
@@ -313,6 +492,34 @@ const makeStyles = (theme: Theme) =>
     closeIcon: {
       marginLeft: theme.spacing.xs,
       color: theme.colors.primary,
+    },
+    dot: {
+      width: theme.spacing.s,
+      height: theme.spacing.s,
+      borderRadius: theme.spacing.s / 2,
+      marginRight: theme.spacing.s,
+    },
+    // The label's colour, fainter, in the body's regular face: the note is a caption, not a second label.
+    note: {
+      marginLeft: theme.spacing.s,
+      opacity: 0.7,
+      fontFamily: theme.typography.bodySmall.fontFamily,
+      fontWeight: theme.typography.bodySmall.fontWeight,
+    },
+    // The label type in the body's regular face: the count is a caption, not a second label.
+    countPlain: {
+      marginLeft: theme.spacing.s,
+      fontFamily: theme.typography.bodySmall.fontFamily,
+      fontWeight: theme.typography.bodySmall.fontWeight,
+    },
+    count: {
+      minWidth: theme.spacing.m,
+      height: theme.spacing.m,
+      paddingHorizontal: theme.spacing.xs,
+      marginLeft: theme.spacing.s,
+      borderRadius: theme.spacing.s,
+      alignItems: "center",
+      justifyContent: "center",
     },
     disabledText: {
       color: theme.colors.onSurfaceVariant, // "#79747E",

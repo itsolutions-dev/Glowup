@@ -36,8 +36,13 @@ const usePickerController = (props: DateTimePickerProps) => {
     relativeLabels,
     validRange,
     isDateDisabled,
-    inputEnabled = true,
+    inputEnabled: inputAllowed = true,
+    showIcon = true,
+    dateFormat = "text",
   } = props;
+  // The icon is what opens a field you type in; without it the whole row opens
+  // the picker, so the field is not typed in.
+  const inputEnabled = inputAllowed && showIcon;
 
   const locale = localeProp ?? getDeviceLocale();
   const labels = useLabels(labelOverrides);
@@ -68,12 +73,13 @@ const usePickerController = (props: DateTimePickerProps) => {
     if (selectionMode === "range") {
       const { startDate, endDate } = range;
       if (!startDate && !endDate) return "";
-      const start = startDate
-        ? formatDateTime(startDate, "date", locale, relativeLabels)
-        : labels.startDate;
-      const end = endDate
-        ? formatDateTime(endDate, "date", locale, relativeLabels)
-        : labels.endDate;
+      // `dateFormat="numeric"` writes the two ends as digits, as it does a single date.
+      const write = (date: Date) =>
+        dateFormat === "numeric"
+          ? formatDateInput(date, locale)
+          : formatDateTime(date, "date", locale, relativeLabels);
+      const start = startDate ? write(startDate) : labels.startDate;
+      const end = endDate ? write(endDate) : labels.endDate;
       return `${start} – ${end}`;
     }
     if (selectionMode === "multiple") {
@@ -86,10 +92,15 @@ const usePickerController = (props: DateTimePickerProps) => {
       }
       return labels.selectedCount.replace("{{count}}", String(dates.length));
     }
-    return single.value
-      ? formatDateTime(single.value, mode, locale, relativeLabels)
-      : "";
+    if (!single.value) return "";
+    if (dateFormat === "numeric" && mode === "date")
+      return formatDateInput(single.value, locale);
+    // A date and a time: the day as digits, then the time as the picker writes it.
+    if (dateFormat === "numeric" && mode === "datetime")
+      return `${formatDateInput(single.value, locale)} ${formatDateTime(single.value, "time", locale, relativeLabels)}`;
+    return formatDateTime(single.value, mode, locale, relativeLabels);
   }, [
+    dateFormat,
     selectionMode,
     range,
     dates,
@@ -212,6 +223,8 @@ export const usePickerParts = (props: DateTimePickerProps) => {
   const {
     label,
     placeholder,
+    density,
+    showIcon = true,
     fieldVariant,
     mode = "date",
     disabled,
@@ -253,7 +266,12 @@ export const usePickerParts = (props: DateTimePickerProps) => {
     required,
     displayValue: controller.displayValue,
     placeholder,
-    icon: mode === "time" ? "clock-outline" : "calendar-blank-outline",
+    density,
+    icon: showIcon
+      ? mode === "time"
+        ? "clock-outline"
+        : "calendar-blank-outline"
+      : undefined,
     active: open,
     disabled,
     error: error ?? controller.inputError,

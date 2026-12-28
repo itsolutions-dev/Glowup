@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { StyleProp, ViewStyle } from "react-native";
+import type { Density } from "../providers/Density";
 
 /** What the picker collects: a calendar date, a time of day, or both. */
 export type DateTimePickerMode = "date" | "datetime" | "time";
@@ -169,6 +170,28 @@ export interface DateTimePickerCommonProps {
    */
   fieldVariant?: "outlined" | "filled";
   label?: string;
+  /**
+   * `"dense"` draws the field 40 px high instead of 52, as a dense `Input`
+   * does. Only this prop sets it: the `ThemeProvider`'s density does not reach
+   * the picker. Does nothing for `variant="static"`, which has no field.
+   * Defaults to `"normal"`.
+   */
+  density?: Density;
+  /**
+   * `false` draws the field without its calendar or clock icon. The icon is what
+   * opens a field you can type in, so without it the field is not typed in
+   * (`inputEnabled` is ignored) and a press anywhere on it opens the picker.
+   * Does nothing for `variant="static"`. Defaults to `true`.
+   */
+  showIcon?: boolean;
+  /**
+   * How the closed field writes a single date (`mode="date"`), a date and time
+   * (`mode="datetime"`, the time after the digits: "27/08/2026 09:00") or the two ends
+   * of a range: `"text"` is the locale's words ("27 Aug 2026"), `"numeric"` digits in
+   * the locale's field order ("27/08/2026"), as a typed field shows it.
+   * Defaults to `"text"`.
+   */
+  dateFormat?: "text" | "numeric";
   /**
    * Shown while the field has no value. Left out, a field you can type a date
    * in shows the locale's typing hint ("GG/MM/AAAA" in Italian).

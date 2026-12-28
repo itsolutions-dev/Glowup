@@ -76,8 +76,8 @@ Tutto il resto è identico all'originale, salvo lo stile (Prettier: doppi apici,
     viaggia come `data` del `Draggable`; `dropTarget` (nuovo) converte l'indice di rilascio della libreria nell'indice di chip che
     `applyZoneDrop` riceve. `FieldPanel.tsx` riscrive `FieldList.tsx` sulla libreria: tutti i campi (le parti di una data sotto la data),
     le quattro zone, aggregazione e «nascondi» di un valore, «Mostra totali» per riga o colonna, Applica/Annulla; un tocco su un campo o
-    su una chip apre un menu con gli stessi spostamenti. Lasciati fuori: campi calcolati, rinomina, formati data, colonne del
-    drill-through. `FilterBar.tsx` riscrive `FilterBar/FilterBar.tsx` (stesse modalità per tipo; l'elenco dei valori è
+    su una chip apre un menu con gli stessi spostamenti. Lasciati fuori: rinomina, formati data, colonne del
+    drill-through (i campi calcolati: punto 14). `FilterBar.tsx` riscrive `FilterBar/FilterBar.tsx` (stesse modalità per tipo; l'elenco dei valori è
     `shared/MemberChecklist.tsx` rifatto con `SearchBar` e `Checkbox`; le date con il `DatePicker`). Le voci dei dizionari sono quelle
     dell'originale (`fieldsList`, `filterBar`, `filterEditor`). Test: `fields/sliceEdits.test.ts`, `__tests__/pivotFields.test.tsx`.
 12. **Le didascalie date dai metadati alle parti di una data restano** (26/11, `core/data/DateHierarchyExpander.ts`): l'originale
@@ -91,6 +91,17 @@ Tutto il resto è identico all'originale, salvo lo stile (Prettier: doppi apici,
     complessivo si chiama `grid.grandTotal` («Totale complessivo»), non `grid.total`, con i valori in colonna e con un solo
     valore in riga (`grid/model.ts`); con più valori in riga porta le loro didascalie.
     Test: `__tests__/pivotToolbar.test.tsx`, `grid/model.test.ts`.
+14. **Valori calcolati nel pannello, configurazioni salvate e voci proprie nella barra** (non dal core, salvo `formulaError`):
+    `core/matrix/MatrixComputer.ts` esporta `formulaError(formula, campi)` (il messaggio che una cella mostrerebbe, o null), usato dal
+    pannello per rifiutare una formula rotta. `FieldPanel.tsx` aggiunge, con le voci `calculatedField` dell'originale, «Aggiungi valore
+    calcolato», modifica e rimozione sulla riga del campo calcolato e la chip con l'icona `function-variant`; il valore va al motore al
+    salvataggio del suo dialogo, non con Applica. `grid/ConfigurationBar.tsx` (nuovo, sezione `configurations` dei dizionari, nostra):
+    il select delle configurazioni con «Crea nuova», Rinomina, Elimina e Salva, per `PivotGridProps.configurations`; `toolbar` può
+    essere `{ leading }`. Test: `__tests__/pivotConfigurations.test.tsx`, `__tests__/pivotFields.test.tsx`.
+
+15. **L'ordine dei membri come nei dati** (`core/slice/TreeBuilder.ts`, nel core): un campo con `fieldSort: { mode: 'source' }` non
+    riordina i suoi membri per ordine alfabetico, che restano nell'ordine in cui compaiono nei dati (di default l'originale li ordina,
+    qui come prima). Serve a un report le cui righe sono già in un ordine scelto (squadre, pipeline, listini). Test: `grid/model.test.ts`.
 
 Una prova (`src/__tests__/no-web-apis.test.ts`) fallisce se `exceljs`, `document.` o `navigator` rientrano nel core.
 

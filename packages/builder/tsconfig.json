@@ -9,7 +9,8 @@
     // read its source instead, as the playground does.
     "paths": {
       "@its/glowup-ui": ["../ui/src/index.ts"],
-      "@its/glowup-charts": ["../charts/src/index.ts"]
+      "@its/glowup-charts": ["../charts/src/index.ts"],
+      "@its/glowup-pivot": ["../pivot/src/index.ts"]
     }
   },
   "include": ["src"]

@@ -456,7 +456,7 @@ describe("a prepared subtree", () => {
     expect(findNode(out, id)?.layout?.w).toBe(6);
   });
 
-  it("keeps auto and fill through a move and a width resize, one fill per grid", () => {
+  it("keeps auto and fill through a move and a width resize", () => {
     const flagged = structuredClone(doc) as LayoutDocument;
     const [paper, panel] = flagged.items;
     panel.layout = { ...panel.layout!, fill: true };
@@ -483,22 +483,39 @@ describe("a prepared subtree", () => {
       moveNode(flagged, "n2", { slot: PAGE, cell: { x: 0, y: 10 } }),
     );
     expect(findNode(out, "n2")?.layout?.auto).toBe(true);
-    // A fill moved onto a grid that has one is a fill no more.
+    // A fill moved onto a grid that has one fills too: their columns are apart.
     const second = sound(
       moveNode(flagged, "n4", { slot: PAGE, cell: { x: 0, y: 10 } }),
     );
-    expect(findNode(second, "n4")?.layout?.fill).toBeUndefined();
+    expect(findNode(second, "n4")?.layout?.fill).toBe(true);
+    expect(findNode(second, "n3")?.layout?.fill).toBe(true);
   });
 
-  it("keeps one fill per grid", () => {
+  it("keeps a fill in each of two sets of columns, the lower one in a column", () => {
+    const empty: LayoutDocument = { ...doc, items: [] };
     const table: LayoutNode = {
       ...widget([]),
       layout: { x: 0, y: 0, w: 6, h: 2, fill: true },
     };
-    const first = insertTree(doc, table, { slot: PAGE, index: 0 });
+    const first = insertTree(empty, table, { slot: PAGE, index: 0 });
     expect(findNode(first.doc, first.id)?.layout?.fill).toBe(true);
-    const second = insertTree(first.doc, table, { slot: PAGE, index: 0 });
-    expect(findNode(second.doc, second.id)?.layout?.fill).toBeUndefined();
+    // Another under it, in its columns: only the lower fills.
+    const under = insertTree(first.doc, table, {
+      slot: PAGE,
+      cell: { x: 0, y: 2 },
+    });
+    sound(under.doc);
+    expect(findNode(under.doc, under.id)?.layout?.fill).toBe(true);
+    expect(findNode(under.doc, first.id)?.layout?.fill).toBeUndefined();
+    // Beside it, in columns of its own, it fills too.
+    const beside = insertTree(
+      first.doc,
+      { ...table, layout: { x: 6, y: 0, w: 6, h: 2, fill: true } },
+      { slot: PAGE, cell: { x: 6, y: 0 } },
+    );
+    sound(beside.doc);
+    expect(findNode(beside.doc, beside.id)?.layout?.fill).toBe(true);
+    expect(findNode(beside.doc, first.id)?.layout?.fill).toBe(true);
   });
 });
 
@@ -547,7 +564,7 @@ describe("fill, the last one down", () => {
     expect(findNode(sound(over.doc), over.id)?.layout?.fill).toBeUndefined();
   });
 
-  it("is checked: one per grid, nothing under it", () => {
+  it("is checked: nothing under it in its columns, several side by side", () => {
     const covered = structuredClone(list) as LayoutDocument;
     covered.items.push({
       id: "n3",
@@ -563,7 +580,15 @@ describe("fill, the last one down", () => {
       props: {},
       layout: { x: 8, y: 2, w: 4, h: 6, fill: true },
     });
-    expect(checkDocument(twice)).toEqual(["n3: a second fill in its grid"]);
+    expect(checkDocument(twice)).toEqual([]);
+    const stacked = structuredClone(list) as LayoutDocument;
+    stacked.items.push({
+      id: "n3",
+      type: "DataGrid",
+      props: {},
+      layout: { x: 0, y: 8, w: 8, h: 3, fill: true },
+    });
+    expect(checkDocument(stacked)).toEqual(["n2: fills, with a node under it"]);
   });
 
   it("never grows an auto or fill node into the document", () => {

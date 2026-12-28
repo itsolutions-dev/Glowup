@@ -9,10 +9,19 @@ export interface GridLayoutItem {
   y: number;
   w: number;
   h: number;
-  /** As tall as its content; `h` is the least it takes. */
+  /** As tall as its content, measured; `h` is what it shows before the measure. */
   auto?: boolean;
-  /** The last one down: it takes the height that is left under it. */
+  /**
+   * The last one down in its columns: it reaches the bottom of the grid, and
+   * is bounded like a `bounded` item. Items in columns that do not touch may
+   * each be one.
+   */
   fill?: boolean;
+  /**
+   * Exactly its rows tall, clipped, and never scrolled by the grid: the child
+   * is given the height and scrolls on its own (a list, a table).
+   */
+  bounded?: boolean;
 }
 
 /**
@@ -91,6 +100,127 @@ export const settleGridItems = (
     settled.set(item.id, next);
   }
   return grown.map((item) => settled.get(item.id) as GridLayoutItem);
+};
+
+/** Where an item stands once its neighbours are measured: `top` and `height` in dp. */
+export interface SettledGridItem {
+  id: string;
+  top: number;
+  height: number;
+}
+
+/**
+ * The items placed in dp, not in whole rows. An `auto` item is as tall as the
+ * `heights` entry measured for it, any other as tall as its rows; each moves
+ * by how far the items above it in its columns ended up from where their rows
+ * put them (`real bottom − saved bottom`, the largest of them), so a content a
+ * few dp taller pushes what is under it by those dp, and one shorter gives the
+ * space back. A hidden `auto` item (`heights[id] = 0`) takes no height and no
+ * gap: what is under it rises into its place. Same order out as in.
+ */
+export const settleGridPixels = (
+  items: GridLayoutItem[],
+  heights: Record<string, number>,
+  rowHeight: number,
+  gap: number,
+): SettledGridItem[] => {
+  const placed: { item: GridLayoutItem; drift: number }[] = [];
+  const settled = new Map<string, SettledGridItem>();
+  for (const item of gridReadingOrder(items)) {
+    const rows = Math.max(1, item.h);
+    let drift = -Infinity;
+    for (const above of placed) {
+      const clear = above.item.y + Math.max(1, above.item.h) <= item.y;
+      const sameColumns =
+        above.item.x < item.x + item.w && item.x < above.item.x + above.item.w;
+      if (clear && sameColumns) drift = Math.max(drift, above.drift);
+    }
+    const top =
+      rowsTop(item.y, rowHeight, gap) + (drift === -Infinity ? 0 : drift);
+    const measured = item.auto ? heights[item.id] : undefined;
+    const height = measured ?? rowsHeight(rows, rowHeight, gap);
+    const bottom = measured === 0 ? top - gap : top + height;
+    placed.push({
+      item,
+      drift:
+        bottom -
+        (rowsTop(item.y, rowHeight, gap) + rowsHeight(rows, rowHeight, gap)),
+    });
+    settled.set(item.id, { id: item.id, top, height });
+  }
+  return items.map((item) => settled.get(item.id) as SettledGridItem);
+};
+
+/** The bottom of the lowest settled item, in dp; a hidden one ends where the gap above it starts. */
+export const settledGridHeight = (
+  settled: SettledGridItem[],
+  gap: number,
+): number =>
+  settled.reduce(
+    (bottom, { top, height }) =>
+      Math.max(bottom, height === 0 ? top - gap : top + height),
+    0,
+  );
+
+/**
+ * The ids of the items that fill: marked `fill`, with nothing under them in
+ * their columns. Of two `fill` items that share a column only the lower one
+ * fills; the other is drawn as any item. Give it clamped items.
+ */
+export const gridFillIds = (items: GridLayoutItem[]): Set<string> =>
+  new Set(
+    items
+      .filter(
+        (item) =>
+          item.fill &&
+          !items.some(
+            (other) =>
+              other.id !== item.id &&
+              other.y >= item.y + Math.max(1, item.h) &&
+              other.x < item.x + item.w &&
+              item.x < other.x + other.w,
+          ),
+      )
+      .map((item) => item.id),
+  );
+
+/**
+ * The settled items with every filling one reaching the bottom of the grid:
+ * the lowest bottom there is, or `available` when that is more. It is never
+ * shorter than its own rows.
+ */
+export const stretchGridFills = (
+  items: GridLayoutItem[],
+  settled: SettledGridItem[],
+  available: number,
+  gap: number,
+): SettledGridItem[] => {
+  const fills = gridFillIds(items);
+  if (fills.size === 0) return settled;
+  const bottom = Math.max(settledGridHeight(settled, gap), available);
+  return settled.map((one) =>
+    fills.has(one.id)
+      ? { ...one, height: Math.max(one.height, bottom - one.top) }
+      : one,
+  );
+};
+
+/**
+ * How tall a row stands when `fitRows` of them, with their gaps, divide
+ * `available` dp: whole dp, rounded down, and never under `minRowHeight`. With
+ * nothing measured yet (`available` 0) it is `minRowHeight`.
+ */
+export const fitRowHeight = (
+  available: number,
+  fitRows: number,
+  minRowHeight: number,
+  gap: number,
+): number => {
+  const rows = Math.max(1, Math.round(fitRows));
+  return Math.max(
+    minRowHeight,
+    Math.floor((available - gap * (rows - 1)) / rows),
+  );
 };
 
 /** The items in reading order: rows top to bottom, then left to right. */

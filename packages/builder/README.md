@@ -1,7 +1,7 @@
 # @its/glowup-builder
 
 A layout builder for Expo apps on iOS, Android and the web, built on [`@its/glowup-ui`](https://www.npmjs.com/package/@its/glowup-ui)
-and [`@its/glowup-charts`](https://www.npmjs.com/package/@its/glowup-charts): one grid document, edited by drag and drop and drawn
+and [`@its/glowup-charts`](https://www.npmjs.com/package/@its/glowup-charts) (and `@its/glowup-pivot`, for the pivot grid): one grid document, edited by drag and drop and drawn
 by the same components.
 
 > Version 0.x: the API may still change between minor versions.
@@ -9,7 +9,7 @@ by the same components.
 ## Install
 
 ```bash
-npx expo install @its/glowup-builder @its/glowup-ui @its/glowup-charts
+npx expo install @its/glowup-builder @its/glowup-ui @its/glowup-charts @its/glowup-pivot
 ```
 
 Requires React Native 0.86 and React 19.
@@ -23,7 +23,12 @@ the checker and the importer (`parseLayout`, `migrateDocument`, which reads vers
   laid out for the window: three columns from 1400 dp, side sheets from 600 dp, a phone's arrangement below.
 - **`LayoutView`**: the same document drawn live in an app, with the host's data, actions and library widgets.
 - **The Glowup components**, registered when the package is imported (`Button`, `Input`, `Paper`, `Form`, `TabbedPanel`, the
-  `Chart` of `@its/glowup-charts`…), each with the props the inspector edits.
+  `Chart` of `@its/glowup-charts`, the `PivotGrid` of `@its/glowup-pivot`…), each with the props the inspector edits.
+  `PageHeader` holds its `actions` (`{ label, icon?, variant?, action }[]`) and its `backAction` as data and shows each one only while
+  the host can run it, so an action the host does not have is not drawn and the header keeps the others. `PivotGrid` draws the
+  `PivotEngine` the host binds to its `engine` (nothing without one), as tall as its cells. A `TabbedPanel` takes a `badge` on each
+  tab (a text, a number or a binding, written in the document) and a `trailing` prop (a binding to the host's node, drawn at the end of
+  the tab bar).
 - **`registerComponent`** for the app's own, and **`BuilderHost`** for what the app resolves: bindings, actions, library widgets.
 
 ## The document
@@ -48,13 +53,15 @@ A layout is plain JSON. Every node names a component by `type`, keeps its `props
 }
 ```
 
-A cell may be `auto`, as tall as its content (`h` is the least it takes), or `fill`, the height left under it: at most one per grid,
-with nothing under it in its columns (a node placed there takes the fill away). A node with `float: { corner }` sits over its grid at
-that corner. A text may be bound (`"text": { "$bind": {...} }`), and `rules` colour or hide a node when the host says their `when` holds.
+A cell may be `auto`, as tall as its content (`h` is the least it takes), or `fill`, the height left under it: the last one down in its
+columns, so several fill a grid while their columns do not overlap (a node placed under a fill takes the fill away). A grid's
+`fitRows` (1 to 48) divides the height the page fills into that many rows in a view: `rowHeight` is the least a row gets. A cell's `yieldTo` says where its cells go when a view does not draw it: `"above"` (the default) to the nodes above it, which grow down into them, or `"left"` to the nodes just left of it within its rows, which grow wider. A node with `float: { corner }` sits over its grid at
+that corner. `FAB` and `SpeedDial` can only float: the palette and a drop place them floating, a flow container refuses them, the
+importer sets a float on one that has none, and `checkDocument` reports one placed in a cell. A text may be bound (`"text": { "$bind": {...} }`), and `rules` colour or hide a node when the host says their `when` holds.
 
 `emptyDocument(name)` starts one; `parseLayout(text)` reads a file and keeps all of the above (and brings a version 1 document to 2
 with `migrateDocument`); `checkDocument` lists what is wrong with a document (cells that overlap, a child its container does not
-accept, a second fill…), empty when it is sound.
+accept, a fill with a node under it, a `fitRows` out of range…), empty when it is sound.
 
 ## Register a component
 
@@ -112,6 +119,8 @@ registerComponent({
 | `props`                                  | One `PropDescriptor` per prop the inspector edits: `name`, `label`, `control` (`"text"`, `"number"`, `"boolean"`, `"select"`, `"color"`, `"icon"`, `"binding"`, `"action"`, `"json"`), `group` (`"data"`, `"look"`, `"actions"`), `options`, `default`, `appliesWhen`, `bindable`, `type`. |
 | `render`                                 | The component drawn; left out, the one of the same name in `@its/glowup-ui`.                                                                                                                                                                                                               |
 | `fits`                                   | The surfaces (`"page"`, `"list"`, `"header"`…) the palette offers it on; left out, all of them. It is matched against the `fits` of the `LayoutEditor`.                                                                                                                                    |
+| `hasContent(props, host)`                | In a view, whether the node has anything to show given its resolved props: `false` and it is not drawn, and a container whose children are all undrawn is not either. The canvas draws every node and never asks. Left out, always drawn.                                                  |
+| `bounded`                                | The node is exactly its rows tall and clipped, and never scrolled by the grid: it is given the height and scrolls on its own (a list, a table).                                                                                                                                            |
 | `mock`                                   | Sample props for the canvas, where the real ones need data the editor does not have. A view never uses them.                                                                                                                                                                               |
 | `inspector`                              | A component of its own in place of the generic prop list.                                                                                                                                                                                                                                  |
 
@@ -171,8 +180,10 @@ import { LayoutView } from "@its/glowup-builder";
 ```
 
 `fillHeight` is the height, in dp, the page fills: the node marked `fill` takes what is left of it under the rows above it; left out,
-the height the parent gives. A tab is picked by the reader, a field outside a form keeps its own value, and a node that is not drawn
-leaves the others where they are on a grid (its cells stay empty); in a stack the rest close up. A node that throws while it is drawn
+the height the parent gives. `document.grid.fitRows` divides that height into rows. A tab is picked by the reader and a field outside a form keeps its own value.
+A node that is not drawn (the host hides it, an action is not available, `hasContent` is `false`) gives its cells back on a grid: a
+fixed neighbour grows into the rows it left free beneath it, a hidden `auto` node takes no height and what is under it rises, and a
+hidden node with `yieldTo: "left"` gives its columns to the nodes just left of it within its rows (`reclaimHidden`); in a stack the rest close up. A node that throws while it is drawn
 (a component given a value it cannot take) is not drawn either, and the rest of the page stays; `onError(node, error)` is told, for
 the app's log. On the canvas such a node is a placeholder named by its type, still selected and edited.
 

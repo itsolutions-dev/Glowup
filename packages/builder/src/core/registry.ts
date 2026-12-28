@@ -6,6 +6,7 @@
 // `registerComponent`.
 
 import type { ComponentType } from "react";
+import type { BuilderHost } from "../BuilderHost";
 import type { LayoutNode } from "./document";
 import type { PropDescriptor } from "./props";
 
@@ -55,8 +56,26 @@ export interface ManifestEntry {
   render?: ComponentType<any>;
   /** Replaces the generic prop list in the inspector. */
   inspector?: ComponentType<InspectorProps>;
+  /**
+   * In a view, whether the node has anything to show given its resolved
+   * props: `false` and it is not drawn, and the space it held goes to its
+   * neighbours (`reclaimHidden`). Left out, it is always drawn. The canvas
+   * draws every node, so it never asks.
+   */
+  hasContent?: (props: Record<string, unknown>, host: BuilderHost) => boolean;
+  /**
+   * The node is exactly its rows tall and clipped, and never scrolled by the
+   * grid: it is given the height and scrolls on its own (a list, a table).
+   */
+  bounded?: true;
   /** Sample props for the canvas, where the real ones need data. */
   mock?: () => Record<string, unknown>;
+  /**
+   * Floats over its grid at a corner and has no cell of its own (a FAB, a
+   * speed dial): the palette and a drop place it floating, a flow container
+   * refuses it, and `checkDocument` holds it to a `float`.
+   */
+  floating?: true;
   /** The surfaces (`"page"`, `"list"`, `"header"`...) the palette offers it on; left out, all. */
   fits?: string[];
 }

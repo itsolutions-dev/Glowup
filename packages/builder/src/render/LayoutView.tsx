@@ -1,8 +1,9 @@
 // A saved layout drawn in an app (spec §11.1): the same document the canvas
 // draws inert, here live. The host resolves what the nodes are bound to, runs
 // their actions and finds their library widgets. A node it cannot serve is
-// not drawn: on a grid the others keep their rows, so its cells stay empty
-// (an `auto` one too); in a flow container the rest close up. A node that
+// not drawn: on a grid its cells go to the others (a fixed neighbour grows
+// into them, what is under an `auto` one rises); in a flow container the rest
+// close up. A node that
 // throws while it is drawn is not drawn either, and the rest of the page stays.
 
 import React, {
@@ -14,6 +15,7 @@ import React, {
   useRef,
   useState,
   type ComponentType,
+  type ReactNode,
 } from "react";
 import { StyleSheet, View } from "react-native";
 import {
@@ -21,15 +23,22 @@ import {
   TabContent,
   Tabs,
   useTheme,
+  type GridLayoutItem,
   type Theme,
 } from "@its/glowup-ui";
 
-import { BuilderHostProvider, type BuilderHost } from "../BuilderHost";
+import {
+  BuilderHostProvider,
+  useBuilderHost,
+  type BuilderHost,
+} from "../BuilderHost";
 import type {
   GridSettings,
   LayoutDocument,
   LayoutNode,
 } from "../core/document";
+import { reclaimHidden } from "../core/reclaim";
+import { badgeOf } from "../core/values";
 import { entryFor } from "../core/registry";
 import { BuilderModeProvider } from "./mode";
 import { NodeBoundary } from "./NodeBoundary";
@@ -79,10 +88,36 @@ const rememberDraw = (host: BuilderHost, theme: Theme): Draw => {
   };
 };
 
+/**
+ * What the node is drawn as, or `null` when it is not drawn: nothing to draw
+ * (`drawNode`), or a container none of whose children is drawn (one with no
+ * children at all is drawn: it is an empty box on purpose).
+ */
+const drawnAs = (
+  node: LayoutNode,
+  draw: Draw,
+  refs: readonly string[],
+): Drawn | null => {
+  const drawn = draw(node, refs);
+  if (!drawn || "error" in drawn) return drawn;
+  const { node: shown } = drawn;
+  const kind = entryFor(shown.type)?.kind;
+  const children =
+    kind === "grid" || kind === "flow"
+      ? (shown.children ?? [])
+      : kind === "tabs"
+        ? (shown.tabs ?? []).flatMap((panel) => panel.children)
+        : [];
+  if (children.length === 0) return drawn;
+  return children.some((child) => drawnAs(child, draw, drawn.refs))
+    ? drawn
+    : null;
+};
+
 /** The nodes to draw, each with what it is drawn as; the ones nothing is drawn for are left out. */
 const drawable = (nodes: LayoutNode[], draw: Draw, refs: readonly string[]) =>
   nodes.flatMap((node) => {
-    const drawn = draw(node, refs);
+    const drawn = drawnAs(node, draw, refs);
     return drawn ? [{ node, drawn }] : [];
   });
 
@@ -121,25 +156,44 @@ const ViewGrid = ({
   nodes,
   columns,
   fillHeight,
+  fitRows,
   testID,
 }: {
   nodes: LayoutNode[];
   columns: number;
   fillHeight?: number;
+  fitRows?: number;
   testID?: string;
 }) => {
   const { draw, grid } = useContext(ViewContext) as ViewState;
   const refs = useContext(LibraryRefs);
-  const shown = drawable(
-    nodes.filter((node) => node.layout || node.float),
-    draw,
-    refs,
-  );
+  const cells = nodes.filter((node) => node.layout || node.float);
+  const shown = drawable(cells, draw, refs);
   const placed = shown.filter(({ node }) => !node.float);
   const floating = shown.filter(({ node }) => node.float);
+
+  // A node not drawn gives its cells back: a fixed one to its neighbours
+  // (`reclaimHidden`), an `auto` one by measuring 0 dp, so what is under it
+  // rises into its place. A floating one leaves nothing behind.
+  const drawnIds = new Set(shown.map(({ node }) => node.id));
+  const left = cells.filter(
+    (node) => !node.float && node.layout && !drawnIds.has(node.id),
+  );
+  const items: GridLayoutItem[] = cells.flatMap((node) => {
+    if (node.float || !node.layout) return [];
+    const drawn = placed.find((one) => one.node.id === node.id)?.drawn;
+    const bounded = entryFor((drawn?.node ?? node).type)?.bounded;
+    return [{ id: node.id, ...node.layout, ...(bounded ? { bounded } : {}) }];
+  });
+  const fixedHidden = new Set(
+    left.filter((node) => !node.layout!.auto).map((node) => node.id),
+  );
+  const layout = reclaimHidden(items, fixedHidden);
+  const collapsed = left.filter((node) => node.layout!.auto);
+
   return (
     <GridLayout
-      layout={placed.map(({ node }) => ({ id: node.id, ...node.layout! }))}
+      layout={layout}
       floating={floating.map(({ node }) => ({
         id: node.id,
         corner: node.float!.corner,
@@ -148,18 +202,29 @@ const ViewGrid = ({
       rowHeight={grid.rowHeight}
       gap={grid.gap}
       fillHeight={fillHeight}
+      fitRows={fitRows}
       testID={testID}
     >
       {[...placed, ...floating].map(({ node, drawn }) => (
         <ViewNode key={node.id} drawn={drawn} />
+      ))}
+      {collapsed.map((node) => (
+        <View key={node.id} />
       ))}
     </GridLayout>
   );
 };
 
 /** A TabbedPanel: the reader picks the panel. */
-const ViewTabs = ({ node }: { node: LayoutNode }) => {
+const ViewTabs = ({
+  node,
+  trailing,
+}: {
+  node: LayoutNode;
+  trailing?: ReactNode;
+}) => {
   const { grid } = useContext(ViewContext) as ViewState;
+  const host = useBuilderHost();
   const panels = node.tabs ?? [];
   const [picked, setPicked] = useState(0);
   const shown = Math.min(picked, Math.max(0, panels.length - 1));
@@ -167,9 +232,13 @@ const ViewTabs = ({ node }: { node: LayoutNode }) => {
   return (
     <View style={styles.fill}>
       <Tabs
-        tabs={panels.map((tab) => tab.label)}
+        tabs={panels.map((tab) => ({
+          label: tab.label,
+          badge: badgeOf(tab.badge, host),
+        }))}
         activeTab={shown}
         onChange={setPicked}
+        trailing={trailing}
       />
       {panel ? (
         <TabContent activeTab={0}>
@@ -189,7 +258,9 @@ const ViewBody = ({ drawn }: { drawn: Drawn }) => {
   if ("error" in drawn) throw drawn.error;
   const { node, props, text } = drawn;
   const entry = entryFor(node.type);
-  if (entry?.kind === "tabs") return <ViewTabs node={node} />;
+  if (entry?.kind === "tabs") {
+    return <ViewTabs node={node} trailing={props.trailing as ReactNode} />;
+  }
 
   const Component = entry?.render ?? COMPONENTS[node.type];
   if (!Component) return null;
@@ -302,6 +373,7 @@ export const LayoutView = ({
             nodes={document.items}
             columns={document.grid.columns}
             fillHeight={fillHeight}
+            fitRows={document.grid.fitRows}
             testID={testID}
           />
         </ViewContext.Provider>

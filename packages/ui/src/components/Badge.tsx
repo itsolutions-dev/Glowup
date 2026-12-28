@@ -20,6 +20,11 @@ export interface BadgeProps {
    * positions it.
    */
   position?: "top-right" | "bottom-right" | "top-left" | "bottom-left";
+  /**
+   * Drawn in the flow of its parent, beside what it marks (a dot before an amount), instead of being
+   * absolutely placed. Without `position`.
+   */
+  inline?: boolean;
   style?: any;
 }
 
@@ -31,6 +36,7 @@ const Badge = ({
   showZero = false,
   color = "error",
   position,
+  inline = false,
   style,
 }: BadgeProps) => {
   const { theme } = useTheme();
@@ -53,6 +59,7 @@ const Badge = ({
         { backgroundColor: role.main },
         isDot ? styles.dot : styles.large,
         position && styles[position],
+        inline && styles.inline,
         style,
       ]}
     >
@@ -73,6 +80,7 @@ const makeStyles = (theme: Theme) =>
       position: "absolute",
       zIndex: 1,
     },
+    inline: { position: "relative", zIndex: 0 },
     dot: {
       width: 6,
       height: 6,

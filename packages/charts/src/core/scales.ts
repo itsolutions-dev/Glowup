@@ -15,6 +15,8 @@ type ValueScaleOptions = {
   tickCount?: number;
   /** Keep 0 inside the domain: bars and areas need it, a line may not. Default true. */
   zero?: boolean;
+  /** Ticks every `tickStep` (the domain rounded out to a multiple of it) instead of at nice values chosen from `tickCount`. */
+  tickStep?: number;
 };
 
 const finite = (v: number | null | undefined): v is number =>
@@ -29,6 +31,7 @@ export const valueScale = ({
   range,
   tickCount = 5,
   zero = true,
+  tickStep,
 }: ValueScaleOptions): ValueScale => {
   const nums = values.filter(finite);
   let min = nums.length ? Math.min(...nums) : 0;
@@ -43,6 +46,17 @@ export const valueScale = ({
       min -= 1;
       max += 1;
     }
+  }
+  if (tickStep != null && tickStep > 0) {
+    const lo = Math.floor(min / tickStep) * tickStep;
+    const hi = Math.ceil(max / tickStep) * tickStep;
+    const stepped = scaleLinear().domain([lo, hi]).range(range);
+    const count = Math.round((hi - lo) / tickStep);
+    return {
+      at: (value) => stepped(value),
+      domain: [lo, hi],
+      ticks: Array.from({ length: count + 1 }, (_, i) => lo + i * tickStep),
+    };
   }
   const scale = scaleLinear().domain([min, max]).range(range).nice(tickCount);
   const [d0, d1] = scale.domain();

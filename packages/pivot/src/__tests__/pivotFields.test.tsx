@@ -149,4 +149,45 @@ describe("PivotGrid field panel", () => {
     );
     expect(filterSummary({ uniqueName: "a", value: "x" })).toBe("= x");
   });
+
+  test("a calculated value written in the panel joins Values and is applied; a broken formula is refused", async () => {
+    const engine = engineFor();
+    await show(engine);
+    await fireEvent.press(await screen.findByLabelText("Fields"));
+    await fireEvent.press(await screen.findByTestId("pivot-calc-add"));
+    const dialog = await screen.findByTestId("pivot-calc");
+    await fireEvent.changeText(
+      within(dialog).getByLabelText("Field name"),
+      "Double",
+    );
+    await fireEvent.changeText(
+      within(dialog).getByLabelText("Formula"),
+      'sum("n") +',
+    );
+    await fireEvent.press(screen.getByTestId("pivot-calc-save"));
+    expect(await screen.findByText(/Invalid formula/)).toBeTruthy();
+    expect(engine.getCalculatedFields()).toHaveLength(0);
+
+    await fireEvent.changeText(
+      within(dialog).getByLabelText("Formula"),
+      'sum("n") * 2',
+    );
+    await fireEvent.press(screen.getByTestId("pivot-calc-save"));
+    expect(engine.getCalculatedFields()).toEqual([
+      { uniqueName: "calc_double", caption: "Double", formula: 'sum("n") * 2' },
+    ]);
+    // It is a chip in Values, with no aggregation after its name.
+    expect(
+      within(await screen.findByTestId("pivot-zone-measures")).getByText(
+        "Double",
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("pivot-fields-apply"));
+    expect(
+      engine.getSlice().measures.map((m) => [m.uniqueName, m.aggregation]),
+    ).toEqual([
+      ["n", "sum"],
+      ["calc_double", "formula"],
+    ]);
+  });
 });

@@ -84,6 +84,11 @@ export interface InputAreaProps {
   inputRef?: React.Ref<TextInput>;
   /** Control density: `"dense"` is 14 px text and less padding, for desktop forms. */
   density?: Density;
+  /**
+   * `"small"` draws the text in `bodySmall` (12/16) in place of the density's
+   * 16 (or 14 when dense): the note of a compact card. Defaults to `"regular"`.
+   */
+  textSize?: "regular" | "small";
   style?: StyleProp<ViewStyle>;
 }
 
@@ -129,15 +134,17 @@ const InputArea = ({
   inputProps,
   inputRef,
   density,
+  textSize = "regular",
   style,
 }: InputAreaProps) => {
   const { theme } = useTheme();
   const dense = useDensity(density) === "dense";
-  const { paddingVertical, lineHeight } = fieldText(
-    theme,
-    dense,
-    labelPlacement === "inside",
-  );
+  const text = fieldText(theme, dense, labelPlacement === "inside");
+  const { paddingVertical } = text;
+  const small = textSize === "small";
+  const lineHeight = small
+    ? (theme.typography.bodySmall.lineHeight ?? 16)
+    : text.lineHeight;
   const isWeb = Platform.OS === "web";
 
   // `rows` wins; with no `minRows` / `maxRows` either the field is 4 lines.
@@ -206,7 +213,11 @@ const InputArea = ({
           numberOfLines={fixed ? lines : undefined}
           readOnly={readonly}
           maxLength={maxLength}
-          style={[field.style, { height, textAlignVertical: "top" }]}
+          style={[
+            field.style,
+            small && theme.typography.bodySmall,
+            { height, textAlignVertical: "top" },
+          ]}
           placeholder={placeholder}
           placeholderTextColor={theme.colors.onSurfaceVariant}
           value={value}

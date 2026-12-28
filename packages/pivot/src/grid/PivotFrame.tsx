@@ -22,6 +22,7 @@ import usePivotMatrix from "../hooks/usePivotMatrix";
 import { gridToXlsx, xlsxName } from "../export/xlsx";
 import type { LocalizationDictionary } from "../localization/types";
 import { caption } from "./caption";
+import ConfigurationBar from "./ConfigurationBar";
 import FieldPanel from "../fields/FieldPanel";
 import FormatPanel from "../fields/FormatPanel";
 import FilterBar, { FILTER_BAR_HEIGHT } from "../fields/FilterBar";
@@ -101,6 +102,8 @@ const Buttons = ({
 
 type PivotFrameProps = Omit<PivotGridProps, "toolbar"> & {
   Grid: React.ComponentType<PivotGridProps>;
+  /** The app's own controls, before the configurations and the Fields button. */
+  leading?: React.ReactNode;
 };
 
 const PivotFrame = ({
@@ -110,7 +113,14 @@ const PivotFrame = ({
   height = DEFAULT_HEIGHT,
   fileName,
   onReset,
+  leading: own,
+  configurations,
+  look,
+  measureWidths,
+  measureTones,
 }: PivotFrameProps) => {
+  // What only the grid reads: how it is drawn.
+  const looks = { look, measureWidths, measureTones };
   const { theme } = useTheme();
   const window = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -189,6 +199,13 @@ const PivotFrame = ({
   const formatLabel = caption(localization, "toolbar", "format", "Format");
   const leading = (
     <View style={styles.buttons}>
+      {own}
+      {configurations && (
+        <ConfigurationBar
+          configurations={configurations}
+          localization={localization}
+        />
+      )}
       <IconButton
         icon="table-pivot"
         accessibilityLabel={fieldsLabel}
@@ -231,6 +248,7 @@ const PivotFrame = ({
         </View>
         <FilterBar engine={engine} localization={localization} />
         <Grid
+          {...looks}
           engine={engine}
           localization={localization}
           height={height - TOOLBAR_HEIGHT - filterBar}
@@ -253,6 +271,7 @@ const PivotFrame = ({
         {errorText}
         <FilterBar engine={engine} localization={localization} />
         <Grid
+          {...looks}
           engine={engine}
           localization={localization}
           height={Math.max(

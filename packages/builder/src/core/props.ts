@@ -32,6 +32,11 @@ export interface PropDescriptor {
   appliesWhen?: Record<string, unknown[]>;
   /** Accepts a `$bind` to a field or an aggregate instead of a literal. */
   bindable?: boolean;
+  /**
+   * An `action` prop the component can do without: when the host cannot run
+   * it the prop is left out and the node is still drawn, instead of being hidden.
+   */
+  optional?: boolean;
   /** The type as written in the component's props (`"filled" | "tonal"`), when known. */
   type?: string;
 }

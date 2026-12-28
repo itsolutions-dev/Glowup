@@ -1,6 +1,6 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { DayTimeline, PortalHost, ThemeProvider } from "..";
 import type { DayTimelineEvent, DayTimelineProps } from "..";
 
@@ -122,6 +122,64 @@ describe("DayTimeline month", () => {
     expect(onEventChange).toHaveBeenCalledWith(EVENTS[1], {
       start: at(5, 9),
       end: at(5, 9, 30),
+    });
+  });
+
+  it("takes today from `now` in look calendar: its number is the one on the primary disc, not the device's day", async () => {
+    const view = await draw({ look: "calendar", now: at(5, 10) });
+    const colour = (day: string, label: string) =>
+      StyleSheet.flatten(
+        within(view.getByTestId(`m-day-2026-11-${day}`)).getByText(label).props
+          .style,
+      ).color;
+    expect(colour("5", "5")).not.toBe(colour("4", "4"));
+    const fixed = await draw({ look: "calendar", now: at(4, 10) });
+    expect(
+      StyleSheet.flatten(
+        within(fixed.getAllByTestId("m-day-2026-11-4")[0]).getByText("4").props
+          .style,
+      ).color,
+    ).not.toBe(colour("4", "4"));
+  });
+
+  it("ignores `now` in the default look: today is the device's day", async () => {
+    const view = await draw({ now: at(5, 10) });
+    const colour = (day: string, label: string) =>
+      StyleSheet.flatten(
+        within(view.getByTestId(`m-day-2026-11-${day}`)).getByText(label).props
+          .style,
+      ).color;
+    expect(colour("5", "5")).toBe(colour("4", "4"));
+  });
+
+  describe("look calendar", () => {
+    it("lets the days share the height instead of keeping a minimum, and tints the weekend", async () => {
+      const calendar = await draw({ look: "calendar" });
+      const plain = await draw();
+      const style = (view: typeof calendar, id: string) =>
+        StyleSheet.flatten(view.getAllByTestId(id)[0].props.style);
+      expect(style(calendar, "m-day-2026-11-4")).toMatchObject({
+        minHeight: 0,
+      });
+      expect(style(plain, "m-day-2026-11-4")).toMatchObject({ minHeight: 112 });
+      // 2026-11-7 is a Saturday, the 4th a Wednesday
+      expect(style(calendar, "m-day-2026-11-7")).toHaveProperty(
+        "backgroundColor",
+      );
+      expect(style(calendar, "m-day-2026-11-4")).not.toHaveProperty(
+        "backgroundColor",
+      );
+    });
+
+    it("writes an event's time and title without the completed dot, and the weekdays in capitals", async () => {
+      const view = await draw({
+        look: "calendar",
+        events: [{ ...event(1, 4, 9), completed: true }],
+      });
+      expect(view.getByText("09:00 Cliente 1")).toBeTruthy();
+      expect(
+        StyleSheet.flatten(view.getByText("lun").props.style),
+      ).toMatchObject({ textTransform: "uppercase" });
     });
   });
 });

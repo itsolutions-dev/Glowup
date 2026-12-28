@@ -14,6 +14,8 @@ import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { a11yState } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
+import { mix } from "polished";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 
 /**
  * How a pointer moves the value: `"drag"` only by dragging the thumb,
@@ -35,6 +37,14 @@ export interface SliderProps {
   step?: number;
   label?: string;
   showValueLabel?: boolean;
+  /**
+   * The value bubble over the thumb: `"drag"` shows it while the thumb is
+   * dragged, `"always"` keeps it on screen. Left out, the bubble is drawn
+   * while dragging when `showValueLabel` is set, and not otherwise.
+   */
+  valueLabel?: "drag" | "always";
+  /** The colour role of the filled track and the thumb. Defaults to `"primary"`. */
+  color?: ColorRole;
   /** Draw a tick at every step (requires step > 0). */
   marks?: boolean;
   /**
@@ -45,6 +55,12 @@ export interface SliderProps {
    * `"both"`.
    */
   interaction?: SliderInteraction;
+  /**
+   * `"soft"` is the quiet slider: the filled track in the role's container colour, a white thumb ringed in
+   * the role's colour, and a value bubble in the container colour drawn as a drop pointing at the thumb.
+   * Defaults to `"default"`.
+   */
+  look?: "default" | "soft";
   /** Blocks the pointer, the keyboard and assistive actions, and dims the slider. */
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -60,6 +76,10 @@ const THUMB_SIZE = 20;
 /** Room for the value bubble above the thumb: a few digits at labelSmall. */
 const VALUE_BOX = 96;
 const TRACK_HEIGHT = 4;
+/** The soft look: a thinner thumb on a thicker track, drawn in the role's container deepened towards its colour (this share of the container). */
+const SOFT_THUMB = 16;
+const SOFT_TRACK = 8;
+const SOFT_FILL = 0.65;
 
 const Slider = ({
   value,
@@ -70,6 +90,9 @@ const Slider = ({
   step,
   label,
   showValueLabel = false,
+  valueLabel,
+  color = "primary",
+  look = "default",
   marks = false,
   interaction = "both",
   disabled,
@@ -79,6 +102,9 @@ const Slider = ({
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const role = useMemo(() => colorRoleTokens(theme, color), [theme, color]);
+  const soft = look === "soft";
+  const softFill = mix(SOFT_FILL, role.container, role.main);
 
   // The track's width: the touch area minus the half thumb kept free at each end.
   const [trackWidth, setTrackWidth] = useState(0);
@@ -263,6 +289,9 @@ const Slider = ({
         };
 
   const thumbLeft = ratio * trackWidth;
+  const bubbleShown =
+    valueLabel === "always" ||
+    (dragging && (showValueLabel || valueLabel === "drag"));
 
   const markRatios = useMemo(() => {
     if (!marks || !step || step <= 0 || max <= min) return [];
@@ -320,9 +349,21 @@ const Slider = ({
         <View
           pointerEvents="none"
           onLayout={onTrackLayout}
-          style={styles.track}
+          style={[
+            styles.track,
+            soft && { height: SOFT_TRACK, borderRadius: SOFT_TRACK / 2 },
+          ]}
         >
-          <View style={[styles.activeTrack, { width: `${ratio * 100}%` }]} />
+          <View
+            style={[
+              styles.activeTrack,
+              {
+                width: `${ratio * 100}%`,
+                backgroundColor: soft ? softFill : role.main,
+              },
+              soft && { height: SOFT_TRACK, borderRadius: SOFT_TRACK / 2 },
+            ]}
+          />
           {markRatios.map((r, i) => (
             <View
               key={i}
@@ -331,9 +372,7 @@ const Slider = ({
                 {
                   left: `${r * 100}%`,
                   backgroundColor:
-                    r <= ratio
-                      ? theme.colors.onPrimary
-                      : theme.colors.onSurfaceVariant,
+                    r <= ratio ? role.onMain : theme.colors.onSurfaceVariant,
                 },
               ]}
             />
@@ -344,18 +383,37 @@ const Slider = ({
           pointerEvents="none"
           style={[
             styles.thumb,
-            { left: thumbLeft },
+            { left: thumbLeft, backgroundColor: role.main },
+            soft && {
+              width: SOFT_THUMB,
+              height: SOFT_THUMB,
+              borderRadius: SOFT_THUMB / 2,
+              marginLeft: (THUMB_SIZE - SOFT_THUMB) / 2,
+              backgroundColor: theme.colors.surface,
+              borderWidth: 2,
+              borderColor: softFill,
+            },
             dragging && styles.thumbActive,
             focusVisible(focused) && getFocusRing(theme),
           ]}
         >
-          {dragging && showValueLabel && (
-            <View style={styles.valueBubbleBox}>
-              <View style={styles.valueBubble}>
+          {bubbleShown && (
+            <View style={[styles.valueBubbleBox, soft && styles.valueDropBox]}>
+              <View
+                style={[
+                  styles.valueBubble,
+                  soft && [styles.valueDrop, { backgroundColor: softFill }],
+                ]}
+              >
                 <Text
                   style={[
                     theme.typography.labelSmall,
-                    { color: theme.colors.surface },
+                    {
+                      color: soft
+                        ? theme.colors.onSurface
+                        : theme.colors.surface,
+                    },
+                    soft && styles.valueDropText,
                   ]}
                 >
                   {clamp(value)}
@@ -450,6 +508,22 @@ const makeStyles = (theme: Theme) =>
       left: (THUMB_SIZE - VALUE_BOX) / 2,
       alignItems: "center",
     },
+    // A drop: a circle with one square corner, turned so that the corner points at the thumb.
+    valueDrop: {
+      width: 24,
+      height: 24,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
+      borderRadius: 12,
+      borderBottomRightRadius: 0,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 4,
+      transform: [{ rotate: "45deg" }],
+    },
+    // The drop is 24 + 4 tall and its point rests on the thumb: it sits 4 px lower than the bar.
+    valueDropBox: { top: -28 },
+    valueDropText: { transform: [{ rotate: "-45deg" }] },
     valueBubble: {
       paddingHorizontal: 8,
       paddingVertical: 4,

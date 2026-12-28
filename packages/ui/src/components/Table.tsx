@@ -1,4 +1,10 @@
-import React, { ReactNode, useMemo, useState } from "react";
+import React, {
+  createContext,
+  ReactNode,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import {
   View,
   Text,
@@ -22,6 +28,14 @@ import { a11yState } from "./internal/a11yState";
 // and it is only their container, for a table whose rows the caller lays out
 // itself. They carry the table/row/columnheader/cell roles, so a screen reader
 // on web can navigate them as a table; DataGrid is assembled from them.
+
+/**
+ * `"outlined"` is a table in its own frame: a rounded outline and a rule between the columns. `"plain"` has neither, to sit
+ * inside a card or a page that frames it: only the rules between the rows stay.
+ */
+export type TableVariant = "outlined" | "plain";
+
+const TableVariantContext = createContext<TableVariant>("outlined");
 
 /** Horizontal alignment of a column's content: numbers read best on the right. */
 export type TableAlign = "left" | "center" | "right";
@@ -69,6 +83,8 @@ export interface TableProps {
    * stays in place; without it the table is as tall as its rows.
    */
   height?: DimensionValue;
+  /** The frame: see `TableVariant`. Defaults to `"outlined"`. */
+  variant?: TableVariant;
   style?: StyleProp<ViewStyle>;
   /**
    * The columns. Giving them makes the table data driven: it draws `data`
@@ -111,24 +127,36 @@ const NO_ROWS: TableRowData[] = [];
 const isEmptyCell = (value: unknown) =>
   value === null || value === undefined || value === "" || value === false;
 
-const Table = ({ children, style, columns, ...rest }: TableProps) => {
+const Table = ({
+  children,
+  style,
+  columns,
+  variant = "outlined",
+  ...rest
+}: TableProps) => {
   const { theme } = useTheme();
-  if (columns) return <DataTable columns={columns} style={style} {...rest} />;
+  if (columns)
+    return (
+      <DataTable columns={columns} style={style} variant={variant} {...rest} />
+    );
   return (
-    <View
-      role="table"
-      testID={rest.testID}
-      style={[
-        styles.table,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outlineVariant,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <TableVariantContext.Provider value={variant}>
+      <View
+        role="table"
+        testID={rest.testID}
+        style={[
+          styles.table,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.outlineVariant,
+          },
+          variant === "plain" && styles.plain,
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </TableVariantContext.Provider>
   );
 };
 
@@ -144,6 +172,7 @@ const DataTable = ({
   selected,
   emptyMessage = "No data",
   onClick,
+  variant = "outlined",
   testID,
 }: TableProps) => {
   const { theme } = useTheme();
@@ -230,93 +259,98 @@ const DataTable = ({
     );
 
   return (
-    <View
-      role="table"
-      aria-label={tableTitle}
-      testID={testID}
-      style={[
-        styles.table,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outlineVariant,
-        },
-        width !== undefined && { width },
-        height !== undefined && { height },
-        style,
-      ]}
-    >
-      {!!tableTitle && (
-        <View
-          style={[
-            styles.title,
-            { borderBottomColor: theme.colors.outlineVariant },
-          ]}
-        >
-          <Text
-            accessibilityRole="header"
+    <TableVariantContext.Provider value={variant}>
+      <View
+        role="table"
+        aria-label={tableTitle}
+        testID={testID}
+        style={[
+          styles.table,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.outlineVariant,
+          },
+          variant === "plain" && styles.plain,
+          width !== undefined && { width },
+          height !== undefined && { height },
+          style,
+        ]}
+      >
+        {!!tableTitle && (
+          <View
             style={[
-              theme.typography.titleMedium,
-              { color: theme.colors.onSurface },
+              styles.title,
+              { borderBottomColor: theme.colors.outlineVariant },
             ]}
           >
-            {tableTitle}
-          </Text>
-        </View>
-      )}
-
-      <ScrollView
-        horizontal
-        nestedScrollEnabled
-        style={scrolls ? styles.fill : undefined}
-        contentContainerStyle={styles.grow}
-      >
-        <View style={[styles.grow, { minWidth }]}>
-          <TableHead>
-            <TableRow>
-              {columns.map((column, c) => (
-                <TableHeaderCell
-                  key={column.id}
-                  {...cellProps(column, c)}
-                  style={c === columns.length - 1 ? styles.lastCell : undefined}
-                >
-                  {column.label}
-                </TableHeaderCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          {scrolls ? (
-            // No scrollbar: on web it would take width from the rows and not
-            // from the header above them, and the columns would not line up.
-            <ScrollView
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={false}
-              style={styles.fill}
-              role="rowgroup"
+            <Text
+              accessibilityRole="header"
+              style={[
+                theme.typography.titleMedium,
+                { color: theme.colors.onSurface },
+              ]}
             >
-              {body}
-            </ScrollView>
-          ) : (
-            <View role="rowgroup">{body}</View>
-          )}
-        </View>
-      </ScrollView>
+              {tableTitle}
+            </Text>
+          </View>
+        )}
 
-      {paged && data.length > 0 && (
-        <View
-          style={[
-            styles.footer,
-            { borderTopColor: theme.colors.outlineVariant },
-          ]}
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          style={scrolls ? styles.fill : undefined}
+          contentContainerStyle={styles.grow}
         >
-          <Pagination
-            activePage={current}
-            totalPages={totalPages}
-            onChange={setPage}
-            size="sm"
-          />
-        </View>
-      )}
-    </View>
+          <View style={[styles.grow, { minWidth }]}>
+            <TableHead>
+              <TableRow>
+                {columns.map((column, c) => (
+                  <TableHeaderCell
+                    key={column.id}
+                    {...cellProps(column, c)}
+                    style={
+                      c === columns.length - 1 ? styles.lastCell : undefined
+                    }
+                  >
+                    {column.label}
+                  </TableHeaderCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            {scrolls ? (
+              // No scrollbar: on web it would take width from the rows and not
+              // from the header above them, and the columns would not line up.
+              <ScrollView
+                nestedScrollEnabled
+                showsVerticalScrollIndicator={false}
+                style={styles.fill}
+                role="rowgroup"
+              >
+                {body}
+              </ScrollView>
+            ) : (
+              <View role="rowgroup">{body}</View>
+            )}
+          </View>
+        </ScrollView>
+
+        {paged && data.length > 0 && (
+          <View
+            style={[
+              styles.footer,
+              { borderTopColor: theme.colors.outlineVariant },
+            ]}
+          >
+            <Pagination
+              activePage={current}
+              totalPages={totalPages}
+              onChange={setPage}
+              size="sm"
+            />
+          </View>
+        )}
+      </View>
+    </TableVariantContext.Provider>
   );
 };
 
@@ -451,13 +485,16 @@ export type CellWidth = number | `${number}%`;
  */
 const cellSize = (
   width: CellWidth | undefined,
-  flex: boolean | undefined,
+  flex: boolean | number | undefined,
   minWidth: number | undefined,
 ) =>
   typeof width === "string"
     ? { width, minWidth }
     : flex
-      ? { flex: 1, minWidth: minWidth ?? width ?? CELL_WIDTH }
+      ? {
+          flex: flex === true ? 1 : flex,
+          minWidth: minWidth ?? width ?? CELL_WIDTH,
+        }
       : { width: width || CELL_WIDTH };
 
 export interface TableHeaderCellProps {
@@ -469,8 +506,8 @@ export interface TableHeaderCellProps {
    * `flex`, the narrowest the cell gets (unless `minWidth` says).
    */
   width?: CellWidth;
-  /** Shares the row's free width with the other `flex` cells instead of having a fixed `width`. */
-  flex?: boolean;
+  /** Shares the row's free width with the other `flex` cells instead of having a fixed `width`; a number is its weight (`2` takes twice the share of `1`, as `2fr` does). */
+  flex?: boolean | number;
   /** The narrowest a `flex` cell, or one with a percentage `width`, gets, in px. */
   minWidth?: number;
   /** Called when a `sortable` header is pressed. */
@@ -479,6 +516,10 @@ export interface TableHeaderCellProps {
   sortDirection?: "asc" | "desc" | null;
   onMoveLeft?: () => void;
   onMoveRight?: () => void;
+  /** Pushes the label this many px further from the start, inside the cell, so the cell's own width is not changed. */
+  inset?: number;
+  /** The label's horizontal padding in px, on both sides (default 12); a `DataGrid` with `cellPadding` passes its own. */
+  padding?: number;
 }
 export const TableHeaderCell = ({
   children,
@@ -492,15 +533,19 @@ export const TableHeaderCell = ({
   sortDirection,
   onMoveLeft,
   onMoveRight,
+  inset,
+  padding = 12,
 }: TableHeaderCellProps) => {
   const { theme } = useTheme();
+  const plain = useContext(TableVariantContext) === "plain";
   const { headerTypography } = theme.components.table;
   const interactive = !!onClick && !!sortable;
   const contentStyle = {
     justifyContent: FLEX[align],
     // Room for the reorder arrows only when they are there, so a
     // right-aligned header lines up with its cells.
-    paddingRight: onMoveLeft || onMoveRight ? 40 : 12,
+    paddingRight: onMoveLeft || onMoveRight ? 40 : padding,
+    paddingLeft: padding + (inset ?? 0),
   };
   const content = (
     <>
@@ -561,6 +606,7 @@ export const TableHeaderCell = ({
         styles.th,
         cellSize(width, flex, minWidth),
         { borderRightColor: theme.colors.outlineVariant },
+        plain && styles.lastCell,
         style,
       ]}
     >
@@ -629,8 +675,8 @@ export interface TableCellProps {
    * `flex`, the narrowest the cell gets (unless `minWidth` says).
    */
   width?: CellWidth;
-  /** Shares the row's free width with the other `flex` cells instead of having a fixed `width`. */
-  flex?: boolean;
+  /** Shares the row's free width with the other `flex` cells instead of having a fixed `width`; a number is its weight (`2` takes twice the share of `1`, as `2fr` does). */
+  flex?: boolean | number;
   /** The narrowest a `flex` cell, or one with a percentage `width`, gets, in px. */
   minWidth?: number;
   /**
@@ -650,6 +696,7 @@ export const TableCell = ({
   textSize = "regular",
 }: TableCellProps) => {
   const { theme } = useTheme();
+  const plain = useContext(TableVariantContext) === "plain";
   return (
     <View
       role="cell"
@@ -660,6 +707,7 @@ export const TableCell = ({
           borderRightColor: theme.colors.outlineVariant,
           alignItems: FLEX[align],
         },
+        plain && styles.lastCell,
         style,
       ]}
     >
@@ -716,6 +764,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     overflow: "hidden",
+  },
+  plain: {
+    borderWidth: 0,
+    borderRadius: 0,
   },
   title: {
     paddingHorizontal: 16,

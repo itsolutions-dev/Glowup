@@ -13,6 +13,7 @@ import { Theme, useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import HelperText from "./HelperText";
 import { filledField } from "./internal/fieldVariant";
+import type { Density } from "../providers/Density";
 import { a11yState } from "./internal/a11yState";
 
 export interface PickerFieldProps {
@@ -23,7 +24,10 @@ export interface PickerFieldProps {
   /** Formatted value; falls back to `placeholder` when empty. */
   displayValue: string;
   placeholder?: string;
-  icon: MaterialCommunityIconsGlyphs;
+  /** `"dense"` draws the box 40 px high instead of 52. */
+  density?: Density;
+  /** The trailing icon; left out, the field has none and opens from its whole row. */
+  icon?: MaterialCommunityIconsGlyphs;
   /** Renders the field in its open/focused state. */
   active?: boolean;
   disabled?: boolean;
@@ -67,6 +71,7 @@ const PickerField = forwardRef<View, PickerFieldProps>(
       required,
       displayValue,
       placeholder,
+      density,
       icon,
       active,
       disabled,
@@ -111,7 +116,7 @@ const PickerField = forwardRef<View, PickerFieldProps>(
         ]}
       >
         <Icons
-          name={icon}
+          name={icon as MaterialCommunityIconsGlyphs}
           size={20}
           color={error ? theme.colors.error : theme.colors.onSurfaceVariant}
         />
@@ -178,6 +183,7 @@ const PickerField = forwardRef<View, PickerFieldProps>(
 
     const containerStyle = [
       styles.container,
+      density === "dense" && styles.containerDense,
       getGlowStyles(theme, highlighted, error),
       variant === "filled" && filledField(theme, highlighted, error),
       disabled && styles.disabled,
@@ -207,7 +213,7 @@ const PickerField = forwardRef<View, PickerFieldProps>(
           <View ref={ref} style={containerStyle}>
             {body}
             {clearButton}
-            {openButton}
+            {!!icon && openButton}
             {children}
           </View>
         ) : (
@@ -225,13 +231,15 @@ const PickerField = forwardRef<View, PickerFieldProps>(
               style={styles.trigger}
             >
               {body}
-              <Icons
-                name={icon}
-                size={20}
-                color={
-                  error ? theme.colors.error : theme.colors.onSurfaceVariant
-                }
-              />
+              {!!icon && (
+                <Icons
+                  name={icon}
+                  size={20}
+                  color={
+                    error ? theme.colors.error : theme.colors.onSurfaceVariant
+                  }
+                />
+              )}
             </Pressable>
             {clearButton}
             {children}
@@ -265,6 +273,7 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.m,
       backgroundColor: theme.colors.surface,
     },
+    containerDense: { minHeight: 40 },
     trigger: {
       flex: 1,
       flexDirection: "row",

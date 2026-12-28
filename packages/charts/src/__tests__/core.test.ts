@@ -546,3 +546,19 @@ describe("columns", () => {
     ).toBe(0);
   });
 });
+
+describe("valueScale with a tickStep", () => {
+  it("ticks every step and ends the domain at a multiple of it, nice ticks without", () => {
+    const stepped = valueScale({
+      values: [3, 47],
+      range: [100, 0],
+      tickStep: 20,
+    });
+    expect(stepped.domain).toEqual([0, 60]);
+    expect(stepped.ticks).toEqual([0, 20, 40, 60]);
+    expect(stepped.at(60)).toBe(0);
+    expect(stepped.at(0)).toBe(100);
+    const nice = valueScale({ values: [3, 47], range: [100, 0] });
+    expect(nice.ticks).not.toEqual(stepped.ticks);
+  });
+});

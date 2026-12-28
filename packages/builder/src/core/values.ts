@@ -5,7 +5,7 @@
 
 import { colorOf, type ColorRef, type Theme } from "@its/glowup-ui";
 import type { BuilderHost } from "../BuilderHost";
-import type { ActionRef, Binding, LayoutNode } from "./document";
+import type { ActionRef, Binding, LayoutNode, TabPanel } from "./document";
 import { takesRoleName, type PropDescriptor } from "./props";
 import { entryFor } from "./registry";
 
@@ -152,6 +152,24 @@ const ask = (host: BuilderHost, binding: Binding["$bind"]): unknown => {
   }
 };
 
+/**
+ * A tab's badge as the tab shows it: the written one, or the host's answer to
+ * its binding (a text or a number; anything else is none). `placeholder`
+ * stands in for a binding on the canvas, which asks the host for nothing.
+ */
+export const badgeOf = (
+  badge: TabPanel["badge"],
+  host: BuilderHost,
+  placeholder?: string,
+): string | number | undefined => {
+  if (!isBinding(badge)) {
+    return isText(badge) ? badge : undefined;
+  }
+  if (placeholder !== undefined) return placeholder;
+  const resolved = ask(host, badge.$bind);
+  return isText(resolved) ? resolved : undefined;
+};
+
 /** Whether the host can run the action; one that throws cannot. */
 const available = (host: BuilderHost, ref: ActionRef["$action"]): boolean => {
   try {
@@ -194,7 +212,7 @@ export const resolveProps = (
     } else if (isActionRef(value)) {
       const ref = value.$action;
       if (available(host, ref)) props[name] = () => host.runAction(ref);
-      else hidden = true;
+      else if (!descriptor(name)?.optional) hidden = true;
     } else if (isColorRef(value)) {
       props[name] = colorForProp(theme, value, descriptor(name));
     } else {

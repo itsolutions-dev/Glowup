@@ -22,6 +22,11 @@ export interface AvatarProps {
    * tooltip on hover (web) or long press (native).
    */
   name?: string;
+  /**
+   * The text drawn when there is no `source`, in place of the initials worked out from `name` (one letter where
+   * two would crowd a small circle). `name` still names the avatar, its tooltip and its accessible label.
+   */
+  initials?: string;
   /** A size in pixels, or `"small"` (32), `"medium"` (40) or `"large"` (56). Defaults to `"medium"`. */
   size?: number | "large" | "medium" | "small";
   onClick?: () => void;
@@ -29,6 +34,12 @@ export interface AvatarProps {
   backgroundColor?: string;
   textColor?: string;
   status?: "online" | "offline" | "busy" | "away" | null;
+  /**
+   * An empty slot: a dashed `outline` ring on no fill, with a dash instead of
+   * the picture, the initials or the icon. For an unassigned owner. The `name`
+   * tooltip still shows.
+   */
+  placeholder?: boolean;
   /** Shape: full circle, rounded corners, or square. */
   variant?: "circular" | "rounded" | "square";
 }
@@ -36,6 +47,7 @@ export interface AvatarProps {
 const Avatar = ({
   source,
   name,
+  initials: initialsProp,
   size: sizeProp = "medium",
   onClick,
   icon = "account",
@@ -43,6 +55,7 @@ const Avatar = ({
   textColor,
   status,
   variant = "circular",
+  placeholder = false,
 }: AvatarProps) => {
   const getInitials = (fullName: string | undefined | null) => {
     if (!fullName || typeof fullName !== "string" || fullName.trim() === "")
@@ -56,7 +69,7 @@ const Avatar = ({
   };
 
   const size = typeof sizeProp === "number" ? sizeProp : SIZES[sizeProp];
-  const initials = getInitials(name);
+  const initials = initialsProp ?? getInitials(name);
   const fontSize = size * 0.4;
 
   const { theme } = useTheme();
@@ -94,12 +107,24 @@ const Avatar = ({
             width: size,
             height: size,
             borderRadius,
-            backgroundColor: backgroundColor || theme.colors.primaryContainer,
+            backgroundColor: placeholder
+              ? "transparent"
+              : backgroundColor || theme.colors.primaryContainer,
           },
+          placeholder && styles.placeholder,
           onClick && (hovered || pressed) && getFocusRing(theme),
         ]}
       >
-        {source ? (
+        {placeholder ? (
+          <Text
+            style={[
+              styles.initials,
+              { fontSize, color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            –
+          </Text>
+        ) : source ? (
           <Image
             source={source}
             style={{
@@ -182,6 +207,11 @@ const makeStyles = (theme: Theme) =>
       fontFamily: theme.typography.labelLarge.fontFamily,
       fontWeight: theme.typography.labelLarge.fontWeight,
       letterSpacing: 0.1,
+    },
+    placeholder: {
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: theme.colors.outline,
     },
     statusDot: {
       position: "absolute",

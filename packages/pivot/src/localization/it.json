@@ -344,5 +344,18 @@
     "quarterLabel": "Trimestre",
     "quarterShortPrefix": "T",
     "weekLabel": "Settimana"
+  },
+  "configurations": {
+    "label": "Configurazione",
+    "createNew": "Crea nuova",
+    "create": "Crea",
+    "rename": "Rinomina",
+    "delete": "Elimina",
+    "save": "Salva",
+    "nameLabel": "Nome",
+    "createTitle": "Nuova configurazione",
+    "renameTitle": "Rinomina configurazione",
+    "deleteTitle": "Elimina configurazione",
+    "deleteMessage": "Eliminare {name}?"
   }
 }

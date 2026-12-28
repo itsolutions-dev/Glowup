@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   View,
   Text,
@@ -7,11 +13,16 @@ import {
   StyleSheet,
   Animated,
 } from "react-native";
-import type { DimensionValue, LayoutChangeEvent } from "react-native";
+import type {
+  DimensionValue,
+  LayoutChangeEvent,
+  TextStyle,
+} from "react-native";
 import Icons from "../Glyph";
 import { useTheme, Theme } from "../../providers/ThemeProvider";
 import { colorRoleTokens } from "../internal/colorRole";
 import type { ColorRole } from "../internal/colorRole";
+import { elevationStyle } from "../internal/elevation";
 import { useReduceMotion } from "../internal/useReduceMotion";
 import { MaterialCommunityIconsGlyphs, PressableState } from "../types";
 import { a11yState } from "../internal/a11yState";
@@ -24,6 +35,17 @@ export interface TabItem {
   key?: string;
   /** Greys the tab out and ignores presses. */
   disabled?: boolean;
+  /**
+   * A count (or short text) in a small pill after the label: how many records
+   * the tab holds. `0` is a count too.
+   */
+  badge?: number | string;
+  /**
+   * The role the badge is tinted in (its container and the `on` colour of it), active or not, for a count
+   * that carries a meaning of its own (all done: `"success"`). Left out, the badge follows the tab: the
+   * bar's role when active, neutral otherwise.
+   */
+  badgeColor?: ColorRole;
 }
 
 export interface TabProps {
@@ -44,6 +66,12 @@ export interface TabProps {
    * around the track. Defaults to `false`.
    */
   showBorders?: boolean;
+  /**
+   * The look of the active tab in the `"rounded"` variant. `"solid"` fills it with the colour role and writes its label in the
+   * role's `on` colour; `"raised"` lifts a surface-coloured pill off the track with a shadow and writes the label in the role's
+   * colour. Defaults to `"solid"`.
+   */
+  pill?: "solid" | "raised";
   /** The height and the type of the tabs. Defaults to `"md"`. */
   size?: "sm" | "md" | "lg";
   /**
@@ -58,6 +86,18 @@ export interface TabProps {
   width?: number | string;
   /** The colour role of the indicator and of the selected tab. Defaults to `"primary"`. */
   color?: ColorRole;
+  /**
+   * Drawn at the end of the bar, after the tabs, which share the room it
+   * leaves: a total, a button, a menu.
+   */
+  trailing?: ReactNode;
+  /**
+   * A style for the label of every tab, over the size's own: a bar of large headings (18 px) where the
+   * size's type is too small. The colour stays the tab's.
+   */
+  labelStyle?: TextStyle;
+  /** A further style for the label of the active tab only, over `labelStyle`: its weight (bold on the one that is open). */
+  activeLabelStyle?: TextStyle;
   testID?: string;
 }
 
@@ -105,11 +145,15 @@ const Tabs = ({
   onChange,
   variant = "standard",
   showBorders = false,
+  pill = "solid",
   size = "md",
   fullWidth = true,
   height,
   width,
   color = "primary",
+  trailing,
+  labelStyle,
+  activeLabelStyle,
   testID,
 }: TabProps) => {
   const { theme } = useTheme();
@@ -117,6 +161,7 @@ const Tabs = ({
   const reduceMotion = useReduceMotion();
   const role = colorRoleTokens(theme, color);
   const rounded = variant === "rounded";
+  const raised = rounded && pill === "raised";
   const dims = SIZES[size];
   const list = tabs as (TabItem | string)[];
 
@@ -188,6 +233,11 @@ const Tabs = ({
           opacity: target ? 1 : 0,
           backgroundColor: role.main,
         },
+        rounded &&
+          raised && {
+            ...elevationStyle(theme, 2),
+            backgroundColor: theme.colors.surface,
+          },
       ]}
     />
   );
@@ -209,10 +259,28 @@ const Tabs = ({
       index < list.length - 1 &&
       !(rounded && (isActive || activeIndex === index + 1));
     const labelColor = isActive
-      ? rounded
+      ? rounded && !raised
         ? role.onMain
         : role.main
       : theme.colors.onSurfaceVariant;
+    const badge = typeof tab === "string" ? undefined : tab.badge;
+    const badgeRole =
+      typeof tab === "string" || !tab.badgeColor
+        ? undefined
+        : colorRoleTokens(theme, tab.badgeColor);
+    const labelText = (
+      <Text
+        style={[
+          theme.typography[stacked ? dims.stacked : dims.label],
+          labelStyle,
+          isActive && activeLabelStyle,
+          { color: labelColor },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    );
 
     return (
       <Pressable
@@ -267,15 +335,40 @@ const Tabs = ({
             color={labelColor}
           />
         )}
-        <Text
-          style={[
-            theme.typography[stacked ? dims.stacked : dims.label],
-            { color: labelColor },
-          ]}
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
+        {badge !== undefined ? (
+          <View style={styles.labelRow}>
+            {labelText}
+            <View
+              style={[
+                styles.badge,
+                {
+                  backgroundColor: badgeRole
+                    ? badgeRole.container
+                    : isActive
+                      ? role.container
+                      : theme.colors.surfaceContainerHighest,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.labelSmall,
+                  {
+                    color: badgeRole
+                      ? badgeRole.onContainer
+                      : isActive
+                        ? role.onContainer
+                        : theme.colors.onSurfaceVariant,
+                  },
+                ]}
+              >
+                {badge}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          labelText
+        )}
         {divider && (
           <View
             style={styles.divider}
@@ -287,6 +380,24 @@ const Tabs = ({
   });
 
   const row = [styles.row, rounded && styles.rowRounded];
+  const strip = fullWidth ? (
+    <View style={row}>
+      {rounded && indicator}
+      {items}
+      {!rounded && indicator}
+    </View>
+  ) : (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={row}
+      testID={testID ? `${testID}-scroll` : undefined}
+    >
+      {rounded && indicator}
+      {items}
+      {!rounded && indicator}
+    </ScrollView>
+  );
   return (
     <View
       testID={testID}
@@ -302,23 +413,18 @@ const Tabs = ({
         },
       ]}
     >
-      {fullWidth ? (
-        <View style={row}>
-          {rounded && indicator}
-          {items}
-          {!rounded && indicator}
+      {trailing != null ? (
+        <View style={styles.withTrailing}>
+          <View style={styles.strip}>{strip}</View>
+          <View
+            style={styles.trailing}
+            testID={testID ? `${testID}-trailing` : undefined}
+          >
+            {trailing}
+          </View>
         </View>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={row}
-          testID={testID ? `${testID}-scroll` : undefined}
-        >
-          {rounded && indicator}
-          {items}
-          {!rounded && indicator}
-        </ScrollView>
+        strip
       )}
     </View>
   );
@@ -346,6 +452,28 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.outlineVariant,
     },
     row: { flexDirection: "row", flexGrow: 1 },
+    withTrailing: { flex: 1, flexDirection: "row", alignItems: "center" },
+    // The tabs share what the trailing content leaves.
+    strip: { flex: 1, minWidth: 0, alignSelf: "stretch" },
+    trailing: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.s,
+      paddingHorizontal: theme.spacing.s,
+    },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.s,
+    },
+    badge: {
+      minWidth: theme.spacing.m,
+      height: theme.spacing.m,
+      paddingHorizontal: theme.spacing.xs,
+      borderRadius: theme.spacing.s,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     rowRounded: { padding: TRACK_PADDING },
     disabled: { opacity: 0.38 },
     tabItem: {

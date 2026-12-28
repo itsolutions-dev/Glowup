@@ -267,3 +267,105 @@ describe("buildGridModel", () => {
     expect(modelOf(engineFor(NESTED)).empty).toBe(false);
   });
 });
+
+describe("buildGridModel, as the report look asks", () => {
+  const TWO_LEVELS = {
+    rows: [{ uniqueName: "site" }],
+    columns: [{ uniqueName: "flag" }, { uniqueName: "cat" }],
+    measures: [N_SUM],
+  };
+  const withOptions = (engine: PivotEngine, extra: object) =>
+    buildGridModel({
+      matrix: engine.processMatrix(),
+      slice: engine.getSlice(),
+      format: engine.getFormat(),
+      metadata: engine.getMetadata(),
+      locale: "en-US",
+      ...extra,
+    });
+
+  test("without bands the model is the one it was: no bands, no corner, no measure on a column", () => {
+    const model = modelOf(engineFor(TWO_LEVELS));
+    expect(model.bands).toBeUndefined();
+    expect(model.corner).toBeUndefined();
+    expect(model.columns.every((c) => c.measure === undefined)).toBe(true);
+    expect(model.rows[0].isGrandTotal).toBe(true);
+  });
+
+  test("bands are one row of cells for each field of the columns, each over the columns it covers", () => {
+    const model = withOptions(engineFor(TWO_LEVELS), { bands: true });
+    expect(model.corner).toBe("Site");
+    expect(model.bands).toHaveLength(2);
+    const [outer, inner] = model.bands!;
+    expect(outer.map((c) => c.label)).toEqual(["Grand Total", "f", "t"]);
+    // the spans add up to the columns, whatever the grouping
+    expect(outer.reduce((n, c) => n + c.span, 0)).toBe(model.columns.length);
+    expect(inner.reduce((n, c) => n + c.span, 0)).toBe(model.columns.length);
+    // the grand total has its caption on the first band and nothing under it
+    expect(outer[0].kind).toBe("total");
+    expect(inner[0].kind).toBe("blank");
+    // a group opens and closes on its own cell
+    expect(outer[1]).toMatchObject({ kind: "member", canToggle: true });
+  });
+
+  test("a group total says so under its own band, and its columns are marked", () => {
+    const model = withOptions(engineFor(TWO_LEVELS), { bands: true });
+    const totals = model.bands![1].filter((c) => c.kind === "total");
+    expect(totals.length).toBeGreaterThan(0);
+    expect(model.columns.some((c) => c.isGroupTotal)).toBe(true);
+  });
+
+  test("a column carries its measure when the measures are on the columns", () => {
+    const model = withOptions(
+      engineFor({
+        rows: [{ uniqueName: "site" }],
+        columns: [{ uniqueName: "flag" }, { uniqueName: "Measures" }],
+        measures: [N_SUM, V_SUM],
+      }),
+      { bands: true },
+    );
+    expect(model.bands).toHaveLength(1);
+    const measures = model.columns.map((c) => c.measure);
+    expect(measures).toEqual(expect.arrayContaining(["n", "v"]));
+    expect(model.columns[0].measureCaption).toBeTruthy();
+  });
+
+  test("grandTotal bottom puts the grand-total row last, top (the default) leaves it first", () => {
+    const top = withOptions(engineFor(NESTED), {});
+    expect(top.rows[0].isGrandTotal).toBe(true);
+    const bottom = withOptions(engineFor(NESTED), { grandTotal: "bottom" });
+    expect(bottom.rows.map((r) => r.label)).toEqual([
+      "A",
+      "x",
+      "y",
+      "B",
+      "x",
+      "Grand Total",
+    ]);
+  });
+});
+
+describe("fieldSort mode source", () => {
+  const unsorted = [
+    { site: "B", cat: "x", flag: "t", n: 1, v: 1 },
+    { site: "A", cat: "x", flag: "t", n: 1, v: 1 },
+    { site: "C", cat: "x", flag: "t", n: 1, v: 1 },
+  ];
+  const labels = (fieldSort?: object) =>
+    modelOf(
+      engineFor(
+        {
+          rows: [{ uniqueName: "site", ...(fieldSort ? { fieldSort } : null) }],
+          columns: [],
+          measures: [N_SUM],
+        },
+        undefined,
+        unsorted,
+      ),
+    ).rows.map((r) => r.label);
+
+  test("keeps the members in the order the data gives them; the default sorts them", () => {
+    expect(labels({ mode: "source" })).toEqual(["Grand Total", "B", "A", "C"]);
+    expect(labels()).toEqual(["Grand Total", "A", "B", "C"]);
+  });
+});

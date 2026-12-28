@@ -17,6 +17,16 @@ export interface EmptyStateProps {
   title: string;
   description?: string;
   action?: EmptyStateAction;
+  /**
+   * `"plain"` is the quiet state of a list that is empty because of its filters: the bare icon with no disc,
+   * the message in `onSurfaceVariant` and an outlined action. Defaults to `"default"`.
+   */
+  variant?: "default" | "plain";
+  /**
+   * `"large"` is the invitation that fills a pane: a 90 px icon, the message
+   * in `bodyLarge`, 16 between them. Defaults to `"default"`.
+   */
+  size?: "default" | "large";
 }
 
 const EmptyState = ({
@@ -24,17 +34,37 @@ const EmptyState = ({
   title,
   description,
   action,
+  variant = "default",
+  size = "default",
 }: EmptyStateProps) => {
+  const large = size === "large";
+  const plain = variant === "plain";
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.iconCircle}>
-        <Icons name={icon} size={40} color={theme.colors.onSurfaceVariant} />
+      <View
+        style={
+          plain
+            ? [styles.iconBare, large && { marginBottom: theme.spacing.m }]
+            : styles.iconCircle
+        }
+      >
+        <Icons
+          name={icon}
+          size={large ? 90 : 40}
+          color={plain ? theme.colors.outline : theme.colors.onSurfaceVariant}
+        />
       </View>
 
-      <Typography variant="titleMedium" style={styles.title}>
+      <Typography
+        variant={large ? "bodyLarge" : plain ? "bodyMedium" : "titleMedium"}
+        style={[
+          styles.title,
+          plain && { color: theme.colors.onSurfaceVariant },
+        ]}
+      >
         {title}
       </Typography>
 
@@ -46,7 +76,7 @@ const EmptyState = ({
 
       {action && (
         <Button
-          variant="tonal"
+          variant={plain ? "outlined" : "tonal"}
           onClick={action.onPress}
           iconName={action.iconName}
           style={styles.actionButton}
@@ -77,6 +107,9 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "center",
       backgroundColor: theme.colors.surfaceContainerHigh,
       marginBottom: theme.spacing.m,
+    },
+    iconBare: {
+      marginBottom: theme.spacing.s,
     },
     title: {
       color: theme.colors.onSurface,

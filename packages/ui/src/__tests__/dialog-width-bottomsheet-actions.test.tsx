@@ -25,6 +25,33 @@ describe("Dialog width", () => {
   });
 });
 
+describe("Dialog width full", () => {
+  it("fills the window in width and height, and still takes a height of its own", async () => {
+    const full = JSON.stringify(
+      (
+        await draw(
+          <Dialog visible title="T" width="full">
+            Body
+          </Dialog>,
+        )
+      ).toJSON(),
+    );
+    expect(full).toContain('"width":"100%"');
+    expect(full).toContain('"maxWidth":"100%"');
+    expect(full).toContain('"height":"100%"');
+    const fixed = JSON.stringify(
+      (
+        await draw(
+          <Dialog visible title="T" width="full" height={300}>
+            Body
+          </Dialog>,
+        )
+      ).toJSON(),
+    );
+    expect(fixed).toContain('"height":300');
+  });
+});
+
 describe("BottomSheet", () => {
   it("draws the title, the content and the fixed actions", async () => {
     const { getByText } = await draw(

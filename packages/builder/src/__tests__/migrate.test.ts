@@ -120,3 +120,76 @@ describe("parseLayout, version 2", () => {
     expect(result.doc).toEqual(listPage);
   });
 });
+
+describe("parseLayout, fitRows and fills", () => {
+  const withGrid = (grid: Record<string, unknown>): string =>
+    JSON.stringify({ ...listPage, grid: { ...listPage.grid, ...grid } });
+
+  it("keeps a grid's fitRows, and drops one that is not a whole number 1 to 48", () => {
+    const kept = parseLayout(withGrid({ fitRows: 15 }));
+    if (!kept.ok) throw new Error(kept.error);
+    expect(kept.doc.grid.fitRows).toBe(15);
+    expect(kept.notes).toEqual([]);
+    for (const fitRows of [0, 49, 2.5, "15"]) {
+      const dropped = parseLayout(withGrid({ fitRows }));
+      if (!dropped.ok) throw new Error(dropped.error);
+      expect(dropped.doc.grid).not.toHaveProperty("fitRows");
+      expect(dropped.notes).toEqual([
+        "Removed the grid's fitRows: not a whole number 1 to 48",
+      ]);
+    }
+  });
+
+  it("keeps a node's yieldTo, and drops one that is not above or left", () => {
+    const item = (yieldTo: string) => ({
+      id: "n1",
+      type: "DataGrid",
+      props: {},
+      layout: { x: 0, y: 0, w: 6, h: 4, yieldTo },
+    });
+    const kept = parseLayout(
+      JSON.stringify({ ...listPage, items: [item("left")] }),
+    );
+    if (!kept.ok) throw new Error(kept.error);
+    expect(kept.doc.items[0].layout?.yieldTo).toBe("left");
+    const dropped = parseLayout(
+      JSON.stringify({ ...listPage, items: [item("right")] }),
+    );
+    if (!dropped.ok) throw new Error(dropped.error);
+    expect(dropped.doc.items[0].layout).not.toHaveProperty("yieldTo");
+  });
+
+  it("keeps several fills whose columns are apart, and drops the one with a node under it", () => {
+    const text = JSON.stringify({
+      ...listPage,
+      items: [
+        {
+          id: "n1",
+          type: "DataGrid",
+          props: {},
+          layout: { x: 0, y: 0, w: 6, h: 4, fill: true },
+        },
+        {
+          id: "n2",
+          type: "DataGrid",
+          props: {},
+          layout: { x: 6, y: 0, w: 6, h: 4, fill: true },
+        },
+        {
+          id: "n3",
+          type: "DataGrid",
+          props: {},
+          layout: { x: 6, y: 4, w: 6, h: 2 },
+        },
+      ],
+    });
+    const result = parseLayout(text);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.doc.items.map((node) => !!node.layout?.fill)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(result.notes).toEqual(["Removed n2's fill: a node sits under it"]);
+  });
+});

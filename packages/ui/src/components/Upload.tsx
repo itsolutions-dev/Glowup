@@ -89,6 +89,19 @@ export interface UploadProps {
    * without `multiple`).
    */
   prompt?: string;
+  /**
+   * `"large"` is a roomier dropzone for a dialog of its own: a 48 px primary icon, a body-large prompt,
+   * 32 px of padding, a quiet outline on a tinted surface. Defaults to `"default"`.
+   */
+  size?: "default" | "large";
+  /** The dropzone's glyph. Defaults to `cloud-upload-outline`. */
+  icon?: MaterialCommunityIconsGlyphs;
+  /** A line of its own inside the dropzone, after the prompt: the formats it takes. Replaces the size limits it would write. */
+  hint?: string;
+  /** With `browseLabel`: the word between the prompt and the button (`or`). */
+  orLabel?: string;
+  /** An outlined button drawn in the dropzone, in capitals, that opens the picker like the rest of the zone. */
+  browseLabel?: string;
   /** Supporting text below the field; hidden while an error is shown. */
   helperText?: string;
   /** An error message under the field, in the error colour. */
@@ -153,6 +166,11 @@ const Upload = ({
   onPick,
   label,
   prompt,
+  size = "default",
+  icon = "cloud-upload-outline",
+  hint,
+  orLabel,
+  browseLabel,
   helperText,
   error,
   style,
@@ -300,6 +318,7 @@ const Upload = ({
   const canPick = web || !!onPick;
   if (!canPick && !files.length) return null;
 
+  const large = size === "large";
   const single = !multiple;
   const text =
     prompt ??
@@ -349,27 +368,48 @@ const Upload = ({
           styles.zone,
           (hovered || pressed || focused) && styles.zoneHover,
           dragging && styles.zoneActive,
+          large && styles.zoneLarge,
           !!problem && styles.zoneError,
           disabled && styles.disabled,
         ]}
       >
         <Icons
-          name="cloud-upload-outline"
-          size={32}
+          name={icon}
+          size={large ? 48 : 32}
           color={
-            dragging ? theme.colors.primary : theme.colors.onSurfaceVariant
+            dragging || large
+              ? theme.colors.primary
+              : theme.colors.onSurfaceVariant
           }
         />
-        <Typography variant="titleSmall" align="center">
+        <Typography variant={large ? "bodyLarge" : "titleSmall"} align="center">
           {text}
         </Typography>
-        {!!limits && (
+        {!!browseLabel && (
+          <>
+            {!!orLabel && (
+              <Typography
+                variant="bodySmall"
+                color="onSurfaceVariant"
+                align="center"
+              >
+                {orLabel}
+              </Typography>
+            )}
+            <View style={styles.browse}>
+              <Typography variant="labelLarge" color="primary">
+                {browseLabel.toUpperCase()}
+              </Typography>
+            </View>
+          </>
+        )}
+        {!!(hint ?? limits) && (
           <Typography
             variant="bodySmall"
             color="onSurfaceVariant"
             align="center"
           >
-            {limits}
+            {hint ?? limits}
           </Typography>
         )}
       </Pressable>
@@ -544,6 +584,21 @@ const makeStyles = (theme: Theme) =>
     zoneActive: {
       borderColor: theme.colors.primary,
       backgroundColor: theme.colors.primaryContainer,
+    },
+    zoneLarge: {
+      gap: theme.spacing.s + theme.spacing.xs,
+      paddingVertical: theme.spacing.xl,
+      paddingHorizontal: theme.spacing.l,
+      borderRadius: theme.shape.medium,
+      borderColor: theme.colors.outlineVariant,
+      backgroundColor: theme.colors.surfaceContainerLow,
+    },
+    browse: {
+      paddingVertical: theme.spacing.s - theme.spacing.xs,
+      paddingHorizontal: theme.spacing.m,
+      borderRadius: theme.shape.small,
+      borderWidth: 1,
+      borderColor: theme.colors.outline,
     },
     zoneError: { borderColor: theme.colors.error },
     disabled: { opacity: 0.38 },

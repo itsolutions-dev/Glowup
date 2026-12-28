@@ -81,10 +81,11 @@ export const firstFreeCell = (
 };
 
 /**
- * Whether the item `id` may fill its grid (spec §4: at most one, the last one
- * down): no other item sits under it in a column it spans. A fill is drawn
- * down to the grid's bottom, over whatever is there. `items` are the grid's
- * placed items, its floating ones left out.
+ * Whether the item `id` may fill its grid (spec §4: the last one down in its
+ * columns): no other item sits under it in a column it spans. Several items
+ * may fill while their columns do not overlap, as GridLayout draws them; a
+ * fill is drawn down to the grid's bottom, over whatever is there. `items`
+ * are the grid's placed items, its floating ones left out.
  */
 export const isLastDown = (items: Placed[], id: string): boolean => {
   const item = items.find((one) => one.id === id);
@@ -99,6 +100,10 @@ export const isLastDown = (items: Placed[], id: string): boolean => {
     )
   );
 };
+
+/** A grid's `fitRows`: a whole number from 1 to 48. */
+export const isFitRows = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 48;
 
 /** The fewest rows, at least one, whose height holds `height` dp. */
 export const rowsFor = (height: number, rowHeight: number, gap: number) =>

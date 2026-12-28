@@ -10,6 +10,8 @@ export type ChartLegendProps = {
   hidden?: string[];
   /** An item was tapped. Without it the legend is only a key to the colours. */
   onToggle?: (key: string) => void;
+  /** The labels in the small regular size and the quiet `onSurfaceVariant` colour, for a key that sits under a chart without competing with it. */
+  muted?: boolean;
   testID?: string;
 };
 
@@ -21,6 +23,7 @@ export const ChartLegend = ({
   items,
   hidden = [],
   onToggle,
+  muted = false,
   testID,
 }: ChartLegendProps) => {
   const { theme } = useTheme();
@@ -41,11 +44,14 @@ export const ChartLegend = ({
             />
             <Text
               style={[
-                theme.typography.labelMedium,
+                muted
+                  ? theme.typography.bodySmall
+                  : theme.typography.labelMedium,
                 {
-                  color: off
-                    ? theme.colors.onSurfaceVariant
-                    : theme.colors.onSurface,
+                  color:
+                    off || muted
+                      ? theme.colors.onSurfaceVariant
+                      : theme.colors.onSurface,
                   textDecorationLine: off ? "line-through" : "none",
                 },
               ]}

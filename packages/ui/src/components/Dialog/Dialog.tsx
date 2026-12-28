@@ -17,6 +17,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getGlowStyles } from "../../providers/ThemeProvider";
 import { ToastLayer } from "../internal/ToastLayer";
 import KeyboardFrame from "../internal/KeyboardFrame";
+import Portal from "../Portal";
 import { useOverlayTransition } from "../internal/useOverlayTransition";
 
 import Button from "../Button";
@@ -37,15 +38,28 @@ const MAX_WIDTHS = {
   xl: 1100,
 } as const;
 
+/** `width="full"`: the card spans the window inside the overlay's padding, and is as tall. */
+const FULL = "full";
+
 /** The size of the close control, which the title makes room for. */
 const CLOSE_SIZE = 40;
 
-export type DialogWidth = keyof typeof MAX_WIDTHS;
+export type DialogWidth = keyof typeof MAX_WIDTHS | typeof FULL;
+
+/** Where a dialog is drawn: the middle of the window, or a card in its bottom end corner. */
+export type DialogPosition = "center" | "bottomEnd";
+
+/** The scrim behind a dialog: the theme's `scrim` role at 32% (`"normal"`), at 16%, or none. */
+export type DialogScrim = "normal" | "light" | "none";
+
+const SCRIM_OPACITY = { normal: 0.32, light: 0.16 } as const;
 
 /** Style overrides for the parts of a `Dialog`, applied after its own styles. */
 export interface DialogSlotStyles {
   /** The scrim behind the dialog (not drawn by `fullScreen`). */
   backdrop?: StyleProp<ViewStyle>;
+  /** The layer that holds the card over the window, whose padding is the card's room from the window's edges (16 px; a corner card pinned 28 px off). */
+  overlay?: StyleProp<ViewStyle>;
   /** The dialog card (the whole window in a `fullScreen` dialog). */
   container?: StyleProp<ViewStyle>;
   /** The header: hero icon, title and close control. */
@@ -66,7 +80,25 @@ export interface DialogProps {
    * a step). Not drawn by `fullScreen`.
    */
   overline?: string;
-  /** Hero glyph above the title (M3 dialog icon). Centres the header. */
+  /**
+   * A line under the title: text is drawn `bodyMedium` in `onSurfaceVariant`,
+   * any other node as it is. Not drawn by `fullScreen`.
+   */
+  subtitle?: React.ReactNode;
+  /** An element beside the title, on its row (a status chip); drawn with `compactHeader` only. */
+  titleAccessory?: React.ReactNode;
+  /**
+   * Controls in the header, before the close icon (a menu, a toggle). The
+   * title makes room for them. Not drawn by `fullScreen`.
+   */
+  headerActions?: React.ReactNode;
+  /**
+   * Where `headerActions` sit: `"end"` (the default) before the close icon, at the far end of the header;
+   * `"start"` right after the title block, vertically centred on it, with the close icon still at the end
+   * (a confidence chip and what matched, beside the title of a comparison).
+   */
+  headerActionsAlign?: "end" | "start";
+  /** Hero glyph above the title (M3 dialog icon). Centres the header; with `compactHeader`, a glyph before the title. */
   icon?: IconSource;
   /**
    * How the dialog comes and goes, on the theme's motion tokens: `"fade"`
@@ -104,16 +136,71 @@ export interface DialogProps {
   disableBackdropClick?: boolean;
   /**
    * How wide the dialog may grow on a wide window: `"xs"` 360, `"sm"` 480,
-   * `"md"` 560, `"lg"` 800, `"xl"` 1100. Defaults to `"md"`. Ignored by
+   * `"md"` 560, `"lg"` 800, `"xl"` 1100. `"full"` fills the window inside the
+   * overlay's 16 px padding, in width and in height (`height` still wins), for
+   * a view that wants the whole page. Defaults to `"md"`. Ignored by
    * `fullScreen`.
    */
   width?: DialogWidth;
   /**
+   * A compact, start-aligned header, as a form dialog of a dense app has it:
+   * the overline in capitals (`labelSmall`, spaced), the title in
+   * `titleSmall` on one line and the subtitle, all at the start instead of
+   * centred; an `icon` sits before the title block instead of above it, at 20
+   * px in `primary` (give an element to draw your own, a tinted disc). A dialog
+   * with no close icon and no `actions` draws no fallback Close button: put the
+   * close control in `headerActions`. Defaults to `false`: the centred
+   * `headlineMedium` title.
+   */
+  compactHeader?: boolean;
+  /**
+   * The size of the title with `compactHeader`: `"small"` is `titleSmall`,
+   * `"medium"` `titleMedium` (16/24) and `"large"` `titleMedium`'s weight at
+   * `headlineSmall`'s size (24/32). Ignored without `compactHeader`. Defaults to
+   * `"small"`.
+   */
+  titleSize?: "small" | "medium" | "large";
+  /**
+   * The size of the overline with `compactHeader`: `"small"` is `labelSmall`, `"medium"`
+   * `labelLarge` (14/20), for a header whose title is `"large"`. Ignored without
+   * `compactHeader`. Defaults to `"small"`.
+   */
+  overlineSize?: "small" | "medium";
+  /**
+   * The rule under the header, with the room above it. `false` draws the header
+   * as a band of the card with nothing under it (a card whose body follows
+   * straight on). Ignored by `fullScreen`. Defaults to `true`.
+   */
+  headerRule?: boolean;
+  /** A width limit in px, in place of `width`'s: `720` for a form of two columns. Ignored by `fullScreen`. */
+  maxWidth?: number;
+  /**
+   * `"center"` (default) is the modal dialog. `"bottomEnd"` is a card
+   * in the bottom end corner that is not modal: it is not a `Modal`, so it
+   * traps no focus, and answers neither Escape nor Android back. It is drawn
+   * in the `PortalHost` (inline, over its parent, without one). Ignored by
+   * `fullScreen`.
+   */
+  position?: DialogPosition;
+  /**
+   * The layer behind the dialog. `"none"` draws none: with `position="bottomEnd"`
+   * the page stays usable around the card. Defaults to `"normal"`. Ignored by
+   * `fullScreen`.
+   */
+  scrim?: DialogScrim;
+  /**
    * A fixed height for the dialog card, in px or as a percentage of the
    * window (`"60%"`). The body scrolls when the content is taller. The card
-   * never grows past 90% of the window. Ignored by `fullScreen`.
+   * never grows past `maxHeight` (90% by default). Ignored by `fullScreen`.
    */
   height?: number | `${number}%`;
+  /**
+   * The most the card may grow, in px or as a percentage of the room inside
+   * the overlay: a form that wants more of a short window than the default
+   * 90% (`window height - 48`, a 24 px margin each side). Ignored by
+   * `fullScreen`. Defaults to 90%.
+   */
+  maxHeight?: number | `${number}%`;
   /** Scrolls the body when the content is taller than the dialog. */
   scrollable?: boolean;
   /**
@@ -146,6 +233,19 @@ export interface DialogProps {
    * a scrolling body. Defaults to `false`.
    */
   fullScreen?: boolean;
+  /**
+   * With `fullScreen`: `"primary"` draws the header as a bar in the primary
+   * colour, the `icon` before the title, the title and the close icon in
+   * `onPrimary`, and the close control at the end of the bar. Defaults to
+   * `"surface"`, the plain header with the close control first.
+   */
+  headerTone?: "surface" | "primary";
+  /**
+   * With `fullScreen`: `"fill"` leaves the body unpadded and unscrolled, the
+   * children filling the room under the header (an editor of panes that
+   * scroll on their own). Defaults to `"scroll"`.
+   */
+  bodyLayout?: "scroll" | "fill";
   /**
    * The ARIA role of the card, for the web and for screen readers elsewhere.
    * `"alertdialog"` marks a dialog that interrupts to ask for an answer (see
@@ -235,6 +335,10 @@ function Dialog({
   children,
   title,
   overline,
+  subtitle,
+  titleAccessory,
+  headerActions,
+  headerActionsAlign = "end",
   icon,
   visible,
   animationType = "fade",
@@ -245,7 +349,15 @@ function Dialog({
   disableEscapeKeyDown = false,
   disableBackdropClick = false,
   width = "md",
+  compactHeader = false,
+  titleSize = "small",
+  overlineSize = "small",
+  headerRule = true,
+  maxWidth,
+  position = "center",
+  scrim = "normal",
   height,
+  maxHeight,
   scrollable = false,
   form = false,
   onSubmit,
@@ -253,6 +365,8 @@ function Dialog({
   leadingActions,
   dividers = false,
   fullScreen = false,
+  headerTone = "surface",
+  bodyLayout = "scroll",
   role,
   describedBy,
   initialFocus = "auto",
@@ -323,27 +437,63 @@ function Dialog({
     );
 
   if (fullScreen) {
+    const bar = headerTone === "primary";
+    const onBar = theme.colors.onPrimary;
+    // On the bar the close control is the glyph in `onPrimary`, in the same 40 px circle.
+    const barClose = () =>
+      closable ? (
+        <CloseControl
+          icon={
+            typeof closeIcon === "string" ? (
+              <Icon source={closeIcon} size={24} color={onBar} />
+            ) : (
+              closeIcon
+            )
+          }
+          label={closeText}
+          onClick={onClose}
+          testID={`${testID}-close`}
+        />
+      ) : null;
     const screen = (
       <>
-        <View style={[styles.fullScreenHeader, slotStyles?.header]}>
-          {closeControl()}
+        <View
+          style={[
+            styles.fullScreenHeader,
+            bar && styles.fullScreenBar,
+            slotStyles?.header,
+          ]}
+        >
+          {!bar && closeControl()}
+          {bar && !!icon && <Icon source={icon} size={24} color={onBar} />}
           <Title
             variant="titleLarge"
             numberOfLines={1}
             accessibilityRole="header"
             {...titleProps}
-            style={[styles.fullScreenTitle, slotStyles?.title]}
+            style={[
+              styles.fullScreenTitle,
+              bar && styles.fullScreenBarTitle,
+              slotStyles?.title,
+            ]}
           >
             {title ?? ""}
           </Title>
           {actions}
+          {bar && barClose()}
         </View>
-        <ScrollView
-          style={[styles.fullScreenScroll, slotStyles?.content]}
-          contentContainerStyle={styles.fullScreenBody}
-        >
-          {content}
-        </ScrollView>
+        {bodyLayout === "fill" ? (
+          <View style={[styles.fullScreenFill, slotStyles?.content]}>
+            {content}
+          </View>
+        ) : (
+          <ScrollView
+            style={[styles.fullScreenScroll, slotStyles?.content]}
+            contentContainerStyle={styles.fullScreenBody}
+          >
+            {content}
+          </ScrollView>
+        )}
       </>
     );
 
@@ -421,7 +571,8 @@ function Dialog({
     ) : (
       // The text button stands in for the close icon, not next to it.
       !!onClose &&
-      closeIcon === false && <Button onClick={onClose}>{closeText}</Button>
+      closeIcon === false &&
+      !compactHeader && <Button onClick={onClose}>{closeText}</Button>
     );
 
   const divider = (edge: "top" | "bottom") =>
@@ -444,6 +595,243 @@ function Dialog({
     </>
   );
 
+  const corner = position === "bottomEnd";
+  const hasCorner = closable || !!headerActions;
+  const full = width === FULL;
+  // The close icon over the end corner: the title keeps clear of it. With
+  // `headerActions` the header is a row instead, so nothing overlaps.
+  // A compact header sits at the start: only its end keeps clear of the close icon.
+  const titleInset =
+    !headerActions &&
+    closable &&
+    (compactHeader ? styles.titleInsetEnd : styles.titleInset);
+
+  const scrimStyle = [
+    StyleSheet.absoluteFill,
+    styles.scrim,
+    scrim === "light" && styles.scrimLight,
+    slotStyles?.backdrop,
+  ];
+  // The scrim is a sibling *behind* the dialog, not its parent: as a
+  // parent it would need a no-op press handler on the dialog to stop the
+  // dismiss from firing through it. Hidden from assistive tech, which
+  // should reach the dialog, not a full-screen button.
+  const scrimLayer =
+    scrim === "none" ? null : disableBackdropClick || !onClose ? (
+      // A scrim that does nothing is not a control: as a Pressable it
+      // took focus on a click (and was the focus trap's first stop),
+      // which left Escape and the keyboard on an inert full-screen layer.
+      <View
+        testID={`${testID}-scrim`}
+        style={scrimStyle}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+      />
+    ) : (
+      <Pressable
+        testID={`${testID}-scrim`}
+        style={scrimStyle}
+        onPress={onClose}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+      />
+    );
+
+  const startIcon = compactHeader && !!icon;
+  const titleText = !!title && (
+    <Title
+      variant={compactHeader ? "titleSmall" : "headlineMedium"}
+      accessibilityRole="header"
+      {...titleProps}
+      numberOfLines={compactHeader ? 1 : undefined}
+      style={[
+        styles.modalTitleText,
+        compactHeader && styles.titleCompact,
+        compactHeader &&
+          titleSize !== "small" &&
+          styles[
+            titleSize === "large" ? "titleCompactLarge" : "titleCompactMedium"
+          ],
+        !!titleAccessory && styles.titleShrink,
+        titleInset,
+        slotStyles?.title,
+      ]}
+    >
+      {title}
+    </Title>
+  );
+  const titleBlock = (
+    <>
+      {!!overline && (
+        <Text
+          style={[
+            styles.overline,
+            compactHeader && styles.overlineCompact,
+            compactHeader &&
+              overlineSize === "medium" &&
+              styles.overlineCompactMedium,
+            titleInset,
+          ]}
+        >
+          {compactHeader ? overline.toLocaleUpperCase() : overline}
+        </Text>
+      )}
+      {!!title &&
+        (compactHeader && titleAccessory ? (
+          <View style={styles.titleWithAccessory}>
+            {titleText}
+            {titleAccessory}
+          </View>
+        ) : (
+          titleText
+        ))}
+      {typeof subtitle === "string" || typeof subtitle === "number" ? (
+        <Text
+          style={[
+            styles.subtitle,
+            compactHeader && styles.startAligned,
+            titleInset,
+          ]}
+        >
+          {subtitle}
+        </Text>
+      ) : (
+        subtitle
+      )}
+    </>
+  );
+
+  // A compact header puts its icon before the title block, in the one row.
+  const heading = startIcon ? (
+    <View style={styles.startIconRow}>
+      <Icon source={icon} size={20} color={theme.colors.primary} />
+      <View
+        style={
+          headerActions && headerActionsAlign === "start"
+            ? styles.titleMainFit
+            : styles.titleMain
+        }
+      >
+        {titleBlock}
+      </View>
+    </View>
+  ) : (
+    titleBlock
+  );
+
+  const card = (
+    <Animated.View
+      accessibilityViewIsModal={!corner}
+      {...roleProps}
+      style={[
+        styles.modalContent,
+        full
+          ? styles.cardFull
+          : {
+              maxWidth:
+                maxWidth ?? MAX_WIDTHS[width as keyof typeof MAX_WIDTHS],
+            },
+        (height != null || full) && { height: height ?? "100%" },
+        maxHeight != null && !full && { maxHeight },
+        getGlowStyles(theme, true),
+        motion === "fade" && { transform: [{ scale: transition.scale }] },
+        slotStyles?.container,
+      ]}
+    >
+      {(!!icon || !!title || !!overline || !!subtitle || hasCorner) && (
+        <View
+          style={[
+            styles.header,
+            hasCorner && styles.headerClosable,
+            slotStyles?.header,
+          ]}
+        >
+          {!headerActions && closeControl(styles.closeCorner)}
+
+          {!!icon && !compactHeader && (
+            <View style={styles.iconRow}>
+              <Icon source={icon} size={24} color={theme.colors.secondary} />
+            </View>
+          )}
+
+          {headerActions ? (
+            <View
+              style={[
+                styles.modalTitleContainer,
+                !headerRule && styles.noHeaderRule,
+                styles.titleRow,
+              ]}
+            >
+              <View
+                style={[
+                  styles.titleMain,
+                  headerActionsAlign === "start" && styles.titleMainFit,
+                ]}
+              >
+                {heading}
+              </View>
+              {headerActionsAlign === "start" && (
+                <>
+                  <View style={styles.titleAfter}>{headerActions}</View>
+                  <View style={styles.titleGap} />
+                </>
+              )}
+              <View style={styles.titleEnd}>
+                {headerActionsAlign !== "start" && headerActions}
+                {closeControl()}
+              </View>
+            </View>
+          ) : (
+            (!!title || !!overline || !!subtitle) && (
+              <View
+                style={[
+                  styles.modalTitleContainer,
+                  !headerRule && styles.noHeaderRule,
+                  compactHeader && closable && styles.headCentred,
+                ]}
+              >
+                {heading}
+              </View>
+            )
+          )}
+        </View>
+      )}
+
+      {form ? (
+        <Form
+          onSubmit={onSubmit}
+          style={[styles.form, height != null && styles.formFill]}
+          testID={`${testID}-form`}
+        >
+          {main}
+        </Form>
+      ) : (
+        main
+      )}
+    </Animated.View>
+  );
+
+  // Not a Modal: nothing traps focus or sits over the page but the scrim.
+  if (corner) {
+    return transition.mounted ? (
+      <Portal>
+        <Animated.View
+          testID={testID}
+          pointerEvents={transition.closing ? "none" : "box-none"}
+          style={[
+            styles.overlay,
+            styles.overlayCorner,
+            rootMotion,
+            slotStyles?.overlay,
+          ]}
+        >
+          {scrimLayer}
+          {card}
+        </Animated.View>
+      </Portal>
+    ) : null;
+  }
+
   return (
     <NativeModal
       animationType="none"
@@ -456,114 +844,10 @@ function Dialog({
         <Animated.View
           testID={testID}
           pointerEvents={transition.closing ? "none" : "auto"}
-          style={[styles.overlay, rootMotion]}
+          style={[styles.overlay, rootMotion, slotStyles?.overlay]}
         >
-          {/*
-          The scrim is a sibling *behind* the dialog, not its parent: as a
-          parent it would need a no-op press handler on the dialog to stop the
-          dismiss from firing through it. Hidden from assistive tech, which
-          should reach the dialog, not a full-screen button.
-        */}
-          {disableBackdropClick || !onClose ? (
-            // A scrim that does nothing is not a control: as a Pressable it
-            // took focus on a click (and was the focus trap's first stop),
-            // which left Escape and the keyboard on an inert full-screen layer.
-            <View
-              testID={`${testID}-scrim`}
-              style={[
-                StyleSheet.absoluteFill,
-                styles.scrim,
-                slotStyles?.backdrop,
-              ]}
-              importantForAccessibility="no"
-              accessibilityElementsHidden
-            />
-          ) : (
-            <Pressable
-              testID={`${testID}-scrim`}
-              style={[
-                StyleSheet.absoluteFill,
-                styles.scrim,
-                slotStyles?.backdrop,
-              ]}
-              onPress={onClose}
-              importantForAccessibility="no"
-              accessibilityElementsHidden
-            />
-          )}
-
-          <Animated.View
-            accessibilityViewIsModal
-            {...roleProps}
-            style={[
-              styles.modalContent,
-              { maxWidth: MAX_WIDTHS[width] },
-              height != null && { height },
-              getGlowStyles(theme, true),
-              motion === "fade" && { transform: [{ scale: transition.scale }] },
-              slotStyles?.container,
-            ]}
-          >
-            {(!!icon || !!title || !!overline || closable) && (
-              <View
-                style={[
-                  styles.header,
-                  closable && styles.headerClosable,
-                  slotStyles?.header,
-                ]}
-              >
-                {closeControl(styles.closeCorner)}
-
-                {!!icon && (
-                  <View style={styles.iconRow}>
-                    <Icon
-                      source={icon}
-                      size={24}
-                      color={theme.colors.secondary}
-                    />
-                  </View>
-                )}
-
-                {(!!title || !!overline) && (
-                  <View style={styles.modalTitleContainer}>
-                    {!!overline && (
-                      <Text
-                        style={[styles.overline, closable && styles.titleInset]}
-                      >
-                        {overline}
-                      </Text>
-                    )}
-                    {!!title && (
-                      <Title
-                        variant="headlineMedium"
-                        accessibilityRole="header"
-                        {...titleProps}
-                        style={[
-                          styles.modalTitleText,
-                          closable && styles.titleInset,
-                          slotStyles?.title,
-                        ]}
-                      >
-                        {title}
-                      </Title>
-                    )}
-                  </View>
-                )}
-              </View>
-            )}
-
-            {form ? (
-              <Form
-                onSubmit={onSubmit}
-                style={[styles.form, height != null && styles.formFill]}
-                testID={`${testID}-form`}
-              >
-                {main}
-              </Form>
-            ) : (
-              main
-            )}
-          </Animated.View>
+          {scrimLayer}
+          {card}
           <ToastLayer active={visible} />
         </Animated.View>
       </KeyboardFrame>
@@ -583,6 +867,19 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.xs,
     },
     fullScreenTitle: { flex: 1, paddingHorizontal: theme.spacing.s },
+    // A bar in the primary colour: 16 above and below, 24 at the sides, the title in 500.
+    fullScreenBar: {
+      backgroundColor: theme.colors.primary,
+      gap: theme.spacing.m,
+      paddingVertical: theme.spacing.m,
+      paddingHorizontal: theme.spacing.l,
+    },
+    fullScreenBarTitle: {
+      paddingHorizontal: 0,
+      color: theme.colors.onPrimary,
+      fontWeight: "500",
+    },
+    fullScreenFill: { flex: 1, minHeight: 0 },
     fullScreenScroll: { flex: 1 },
     fullScreenBody: {
       paddingHorizontal: theme.spacing.l,
@@ -596,7 +893,69 @@ const makeStyles = (theme: Theme) =>
     },
     scrim: {
       // The M3 `scrim` role at 32%, not a hardcoded rgba black.
-      backgroundColor: rgba(theme.colors.scrim, 0.32),
+      backgroundColor: rgba(theme.colors.scrim, SCRIM_OPACITY.normal),
+    },
+    scrimLight: {
+      backgroundColor: rgba(theme.colors.scrim, SCRIM_OPACITY.light),
+    },
+    // The corner card: over the whole window, the page reachable around it.
+    overlayCorner: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      start: 0,
+      end: 0,
+      justifyContent: "flex-end",
+      alignItems: "flex-end",
+    },
+    // With `headerActions`: the title and the controls side by side.
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: theme.spacing.xs,
+    },
+    titleMain: { flex: 1, minWidth: 0 },
+    titleMainFit: { flexGrow: 0, flexShrink: 1, flexBasis: "auto" },
+    titleAfter: { alignSelf: "center", marginLeft: theme.spacing.s },
+    titleGap: { flex: 1 },
+    titleShrink: { flexShrink: 1 },
+    titleWithAccessory: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.s,
+    },
+    startIconRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.s,
+    },
+    titleEnd: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.xs,
+    },
+    cardFull: { width: "100%", maxWidth: "100%", maxHeight: "100%" },
+    startAligned: { textAlign: "left" },
+    titleCompact: { ...theme.typography.titleSmall, textAlign: "left" },
+    titleCompactMedium: { ...theme.typography.titleMedium },
+    titleCompactLarge: {
+      ...theme.typography.titleMedium,
+      fontSize: theme.typography.headlineSmall.fontSize,
+      lineHeight: theme.typography.headlineSmall.lineHeight,
+    },
+    overlineCompact: {
+      ...theme.typography.labelSmall,
+      textAlign: "left",
+      letterSpacing: 0.8,
+    },
+    overlineCompactMedium: {
+      ...theme.typography.labelLarge,
+      letterSpacing: 0.4,
+    },
+    subtitle: {
+      ...theme.typography.bodyMedium,
+      color: theme.colors.onSurfaceVariant,
+      textAlign: "center",
     },
     modalContent: {
       width: "85%",
@@ -630,6 +989,7 @@ const makeStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.s,
       width: "100%",
     },
+    noHeaderRule: { borderBottomWidth: 0, paddingBottom: 0 },
     modalTitleText: {
       ...theme.typography.headlineMedium,
       color: theme.colors.onSurface,
@@ -637,6 +997,9 @@ const makeStyles = (theme: Theme) =>
     },
     // Both sides, so the title stays centred while clear of the close control.
     titleInset: { paddingHorizontal: CLOSE_SIZE + theme.spacing.xs },
+    titleInsetEnd: { paddingEnd: CLOSE_SIZE + theme.spacing.xs },
+    // The close icon's height, so the head's one line centres on it.
+    headCentred: { minHeight: CLOSE_SIZE, justifyContent: "center" },
     bodyContainer: {
       // No `flex: 1` here: inside an `alignItems: "center"` column it forced
       // the body to fill the dialog and pushed the actions off short content.

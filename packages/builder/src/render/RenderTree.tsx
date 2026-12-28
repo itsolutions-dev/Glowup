@@ -9,6 +9,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
@@ -23,6 +24,7 @@ import {
 
 import { useBuilderHost } from "../BuilderHost";
 import { shownTab } from "../core/canvasMath";
+import { badgeOf } from "../core/values";
 import type {
   GridSettings,
   LayoutDocument,
@@ -210,6 +212,7 @@ const Body = ({ node: given }: { node: LayoutNode }) => {
 const Drawing = ({ drawn }: { drawn: Drawn }) => {
   const tree = useContext(TreeContext) as Tree;
   const { node, props, text } = drawn;
+  const host = useBuilderHost();
   if (node.type === "Library") {
     return <Placeholder label={tree.placeholders.library} />;
   }
@@ -229,9 +232,13 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
           testID={`bar-${node.id}`}
         >
           <Tabs
-            tabs={panels.map((tab) => tab.label)}
+            tabs={panels.map((tab) => ({
+              label: tab.label,
+              badge: badgeOf(tab.badge, host, "0"),
+            }))}
             activeTab={shown}
             onChange={noop}
+            trailing={props.trailing as ReactNode}
           />
         </Measured>
         {/* In TabContent, as the export draws it (§15): its padding and surface too. */}

@@ -20,7 +20,6 @@ import { StyleSheet, View } from "react-native";
 import {
   Chip,
   DragDropProvider,
-  gridRowsFor,
   ScrollArea,
   Typography,
   useDragScroll,
@@ -62,7 +61,7 @@ import {
   drawnCells,
   settledPageRows,
   type FloatSizes,
-  type MeasuredRows,
+  type MeasuredHeights,
 } from "./settled";
 import type { Editor } from "./useEditor";
 
@@ -189,18 +188,15 @@ const CanvasBody = ({
   );
   const onResizeCancel = useCallback(() => setResizing(null), []);
   const [pageWidth, setPageWidth] = useState(0);
-  // The rows each auto node's content takes as drawn: the edit layer's
+  // The height each auto node's content takes as drawn: the edit layer's
   // boxes, cells and landing settle with them, as the render tree does.
-  const [rows, setRows] = useState<MeasuredRows>({});
-  const { rowHeight, gap } = doc.grid;
+  const [heights, setHeights] = useState<MeasuredHeights>({});
   const onAutoHeight = useCallback(
-    (id: NodeId, height: number) => {
-      const measured = gridRowsFor(height, rowHeight, gap);
-      setRows((now) =>
-        now[id] === measured ? now : { ...now, [id]: measured },
-      );
-    },
-    [rowHeight, gap],
+    (id: NodeId, height: number) =>
+      setHeights((now) =>
+        now[id] === height ? now : { ...now, [id]: height },
+      ),
+    [],
   );
   // The size each floating node is drawn at: no cell is painted under it.
   const [floats, setFloats] = useState<FloatSizes>({});
@@ -251,7 +247,7 @@ const CanvasBody = ({
       nodes: slotNodes(draft, slot),
       columns,
       grid: draft.grid,
-      rows,
+      heights,
       floats,
       margin: theme.spacing.m,
       width: inner ? inner.width : pageWidth,
@@ -264,10 +260,10 @@ const CanvasBody = ({
       placement,
       // The node itself too: no cell is drawn over it, its landing rect is.
       taken: drawn.taken,
-      pageRows: settledPageRows(draft.items, rows, true),
+      pageRows: settledPageRows(draft.items, heights, draft.grid, true),
       moving: plan !== null,
     };
-  }, [doc, draft, placed, plan, rows, floats, rects, theme, pageWidth]);
+  }, [doc, draft, placed, plan, heights, floats, rects, theme, pageWidth]);
 
   // A container grows to hold its content (§11.3.5), folded into the edit
   // that made it grow: only one the present edit changed (operations rebuild
@@ -325,7 +321,7 @@ const CanvasBody = ({
           style={{
             minHeight: rowsHeight(
               doc,
-              settledPageRows(shown.items, rows, draft !== null),
+              settledPageRows(shown.items, heights, shown.grid, draft !== null),
             ),
           }}
         >
@@ -351,7 +347,7 @@ const CanvasBody = ({
               editor={editor}
               landing={landing}
               pageWidth={pageWidth}
-              rows={rows}
+              heights={heights}
               floats={floats}
               stacked={stacked}
               onResize={onResize}

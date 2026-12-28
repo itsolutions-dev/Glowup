@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { rgba } from "polished";
 import {
   useTheme,
   Theme,
@@ -33,8 +34,10 @@ import { a11yState } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
 import { gradientStyle } from "../providers/gradient";
 
-export type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
+export type ButtonVariant = "filled" | "tonal" | "outlined" | "dashed" | "text";
 export type ButtonColor = ColorRole;
+/** What a button sits on: the page's surface, or a primary-coloured parent (see `Button`'s `surface`). */
+export type ButtonSurface = "default" | "primary";
 
 /** The colours a button resolves to for a variant and a colour. */
 export interface ButtonColors {
@@ -42,7 +45,7 @@ export interface ButtonColors {
   bg: string;
   /** Label and icon colour. */
   on: string;
-  /** Outline colour, outlined variant only. */
+  /** Outline colour, outlined and dashed variants only. */
   border?: string;
   /** What a state layer is drawn over: `bg`, or `surface` for the transparent variants. */
   underlay: string;
@@ -57,6 +60,7 @@ export const getButtonColors = (
   variant: ButtonVariant,
   color: ButtonColor,
   brand = false,
+  onSurface: ButtonSurface = "default",
 ): ButtonColors => {
   const { colors } = theme;
   const role = colorRoleTokens(theme, color);
@@ -72,6 +76,7 @@ export const getButtonColors = (
       : [role.main, role.onMain, role.container, role.onContainer];
 
   const surface = theme.colors.surface;
+  const onPrimary = onSurface === "primary";
   // The brand button is the palette's gradient, whose start colour is the fill
   // wherever no gradient can be drawn.
   if (brand && variant === "filled" && theme.gradient) {
@@ -85,6 +90,7 @@ export const getButtonColors = (
     case "tonal":
       return { bg: container, on: onContainer, underlay: container };
     case "outlined":
+    case "dashed":
       return {
         bg: "transparent",
         on: accent,
@@ -92,6 +98,14 @@ export const getButtonColors = (
         underlay: surface,
       };
     case "text":
+      // On a primary surface the label is `onPrimary` and the state layer is
+      // drawn over the primary itself, not over a light surface.
+      if (onPrimary)
+        return {
+          bg: "transparent",
+          on: colors.onPrimary,
+          underlay: colors.primary,
+        };
       return { bg: "transparent", on: accent, underlay: surface };
     case "filled":
     default:
@@ -103,6 +117,10 @@ export interface ButtonProps {
   onClick?: () => void;
   iconName?: MaterialCommunityIconsGlyphs;
   size?: number;
+  /**
+   * `"dashed"` is an outlined button with a dashed outline: the `add` action
+   * of a list ("Add contact"), which reads as an empty slot to fill.
+   */
   variant?: ButtonVariant;
   /**
    * Colour role. `error` is the destructive treatment (delete, discard);
@@ -112,10 +130,18 @@ export interface ButtonProps {
   color?: ButtonColor;
   /**
    * Fills a `"filled"` button with the palette's gradient and its own text colour:
-   * the one call to action of a screen, so use it once per screen. Without a
+   * the one call to action of a screen, or of a row of a list (the same action
+   * on each row), so use it once per screen or per row. Without a
    * `gradient` in the palette, or in another variant, it has no effect.
    */
   brand?: boolean;
+  /**
+   * What the button sits on. `"primary"` is for a primary-coloured parent (a card
+   * on the brand colour): a `"text"` button then reads in `onPrimary`, its hover and
+   * press layers drawn over the primary instead of a light surface that would
+   * hide the label. The other variants ignore it. Defaults to `"default"`.
+   */
+  surface?: ButtonSurface;
   style?: object;
   iconStyle?: object;
   disabled?: boolean;
@@ -138,10 +164,23 @@ export interface ButtonProps {
    */
   density?: Density;
   /**
+   * How the button looks while `disabled`: `"faded"` keeps its colours at 38%
+   * opacity; `"neutral"` draws the M3 disabled button, grey (`onSurface` at 12%
+   * as the fill, at 38% as the label), whatever its colour. Defaults to `"faded"`.
+   */
+  disabledTone?: "faded" | "neutral";
+  /**
    * A count shown after the label (a `Badge`): active filters, unread items.
    * Hidden at 0 or when left out.
    */
   badge?: number;
+  /** The role of the `badge` pill: `error` by default; a filter button that is on takes `primary`. */
+  badgeColor?: ColorRole;
+  /**
+   * A second icon at the very end of the button, after the label and the badge: the caret of a button
+   * that opens a menu, beside an `iconName` that stays at the start.
+   */
+  endIconName?: MaterialCommunityIconsGlyphs;
   /** Stretch to fill the parent width. */
   fullWidth?: boolean;
   /** Icon side relative to the label. */
@@ -173,6 +212,7 @@ const Button = ({
   variant = "filled",
   color = "primary",
   brand = false,
+  surface = "default",
   disabled = false,
   style = {},
   iconStyle = {},
@@ -182,7 +222,10 @@ const Button = ({
   labelStyle,
   fullWidth = false,
   density,
+  disabledTone = "faded",
   badge,
+  badgeColor,
+  endIconName,
   iconPosition = "start",
   type = "button",
   accessibilityLabel,
@@ -205,17 +248,26 @@ const Button = ({
   const emitFeedback = useInteractionFeedback(feedback);
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
+  const neutral = isDisabled && disabledTone === "neutral";
   const {
     bg,
     on,
     border,
     underlay: stateBase,
-  } = useMemo(
-    () => getButtonColors(theme, variant, color, brand),
-    [theme, variant, color, brand],
-  );
+  } = useMemo(() => {
+    const colors = getButtonColors(theme, variant, color, brand, surface);
+    if (!neutral) return colors;
+    const grey = (alpha: number) => rgba(theme.colors.onSurface, alpha);
+    const filled = variant === "filled" || variant === "tonal";
+    return {
+      ...colors,
+      bg: filled ? grey(0.12) : "transparent",
+      on: grey(0.38),
+      border: colors.border && grey(0.12),
+    };
+  }, [theme, variant, color, brand, surface, neutral]);
   const gradient =
-    brand && variant === "filled" && theme.gradient
+    brand && variant === "filled" && theme.gradient && !neutral
       ? gradientStyle(theme.gradient.from, theme.gradient.to)
       : undefined;
   const stateLayer = useStateLayer(stateBase, on);
@@ -253,12 +305,19 @@ const Button = ({
           )}
           {!!badge && badge > 0 && (
             <View style={styles.badgeSlot}>
-              <Badge count={badge} />
+              <Badge count={badge} color={badgeColor} />
             </View>
           )}
           {!!iconName && iconPosition === "end" && (
             <Icons
               name={iconName}
+              size={size || theme.shape.medium}
+              style={[styles.icon, { color: on }, iconStyle]}
+            />
+          )}
+          {!!endIconName && (
+            <Icons
+              name={endIconName}
               size={size || theme.shape.medium}
               style={[styles.icon, { color: on }, iconStyle]}
             />
@@ -314,7 +373,7 @@ const Button = ({
         // The outline is drawn inside the box: it takes its width from the
         // padding, or an outlined button stood 2px taller than a filled one
         // beside it (50 against 48 in the CRM's toolbars).
-        const inset = variant === "outlined" ? 1 : 0;
+        const inset = variant === "outlined" || variant === "dashed" ? 1 : 0;
 
         return [
           styles.buttonContainer,
@@ -323,6 +382,7 @@ const Button = ({
             ...gradient,
             borderWidth: inset,
             borderColor: border || "transparent",
+            ...(variant === "dashed" && { borderStyle: "dashed" as const }),
             paddingVertical:
               (dense
                 ? theme.components.button.densePaddingVertical
@@ -330,7 +390,7 @@ const Button = ({
             paddingHorizontal:
               theme.components.button.paddingHorizontal - inset,
             ...ring,
-            opacity: isDisabled ? 0.38 : 1,
+            opacity: isDisabled && !neutral ? 0.38 : 1,
           },
           fullWidth && styles.fullWidth,
           (underlay != null || gradient) && styles.clipped,

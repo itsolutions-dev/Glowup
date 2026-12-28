@@ -4,6 +4,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Chip from "./Chip";
 import type { MaterialCommunityIconsGlyphs } from "./types";
+import type { ColorRole } from "./internal/colorRole";
 import { isSelected, selectionRoles, toggleIn } from "./internal/selection";
 
 export interface ChipGroupOption {
@@ -11,6 +12,12 @@ export interface ChipGroupOption {
   label: string;
   icon?: MaterialCommunityIconsGlyphs;
   disabled?: boolean;
+  /** A count pill after the label, as `Chip`'s `count`. */
+  count?: number;
+  /** A dot before the label, as `Chip`'s `dot`. */
+  dot?: ColorRole;
+  /** A soft tint, as `Chip`'s `tone`. */
+  tone?: ColorRole;
 }
 
 export interface ChipGroupProps {
@@ -63,6 +70,9 @@ const ChipGroup = ({
       key={option.value}
       label={option.label}
       icon={option.icon}
+      count={option.count}
+      dot={option.dot}
+      tone={option.tone}
       variant={variant}
       selected={isSelected(value, option.value, multiple)}
       disabled={option.disabled}

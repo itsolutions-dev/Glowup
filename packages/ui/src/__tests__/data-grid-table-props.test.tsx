@@ -1,5 +1,5 @@
 import React from "react";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { DataGrid, ThemeProvider } from "..";
 
@@ -216,5 +216,57 @@ describe("DataGrid column reorder", () => {
     // ...and the new definition is what is drawn.
     await rerender(ui("Job"));
     expect(JSON.stringify(toJSON())).toContain("Job");
+  });
+
+  it("draws the header row 32 high with compactHeader, 48 otherwise", async () => {
+    const height = async (props = {}) => {
+      const view = await draw(
+        <DataGrid data={rows} columns={columns} {...props} />,
+      );
+      let node: any = view.getByText("Name");
+      while (node) {
+        const style = StyleSheet.flatten(node.props.style) as {
+          height?: number;
+        };
+        if (style?.height) return style.height;
+        node = node.parent;
+      }
+      return undefined;
+    };
+    expect(await height()).toBe(48);
+    expect(await height({ compactHeader: true })).toBe(32);
+  });
+
+  it("pads a weighted column's content, not its cell, so the body lines up with the header", async () => {
+    // The padding of each ancestor of a body cell's text, up to the cell.
+    const paddings = async (flex?: number) => {
+      const view = await draw(
+        <DataGrid
+          data={rows}
+          columns={[{ id: "name", label: "Name", flex }, columns[1]]}
+        />,
+      );
+      const out: number[] = [];
+      let node: any = view.getAllByText("Ada")[0];
+      while (node && node.props.role !== "cell") {
+        const style = StyleSheet.flatten(node.props.style) as {
+          paddingHorizontal?: number;
+        };
+        if (style?.paddingHorizontal !== undefined)
+          out.push(style.paddingHorizontal);
+        node = node.parent;
+      }
+      if (node) {
+        const style = StyleSheet.flatten(node.props.style) as {
+          paddingHorizontal?: number;
+        };
+        out.push(style?.paddingHorizontal ?? -1);
+      }
+      return out;
+    };
+    // A weighted cell has no padding of its own and its content carries it.
+    expect(await paddings(2)).toEqual([12, 0]);
+    // A column with no weight keeps the padding on the cell.
+    expect(await paddings()).toEqual([12]);
   });
 });

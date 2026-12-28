@@ -329,6 +329,14 @@ const styles = StyleSheet.create({
 });
 
 const PivotGrid = ({ toolbar = false, ...props }: PivotGridProps) =>
-  toolbar ? <PivotFrame Grid={Grid} {...props} /> : <Grid {...props} />;
+  toolbar ? (
+    <PivotFrame
+      Grid={Grid}
+      {...props}
+      leading={typeof toolbar === "object" ? toolbar.leading : undefined}
+    />
+  ) : (
+    <Grid {...props} />
+  );
 
 export default PivotGrid;

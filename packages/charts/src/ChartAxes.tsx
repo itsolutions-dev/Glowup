@@ -4,7 +4,7 @@ import { useTheme } from "@its/glowup-ui";
 
 export type Plot = { left: number; top: number; width: number; height: number };
 /** A label at a position along one axis, in pixels of the chart. */
-export type AxisMark = { at: number; label: string };
+export type AxisMark = { at: number; label: string; base?: boolean };
 
 type ChartAxesProps = {
   plot: Plot;
@@ -15,6 +15,13 @@ type ChartAxesProps = {
   /** Where the category labels go. */
   categories: AxisMark[];
   fontSize: number;
+  /**
+   * What to draw: everything (default), the value labels alone (the fixed axis of a chart that scrolls sideways), or the grid
+   * lines and category labels without them (the part that scrolls).
+   */
+  layer?: "all" | "values" | "scrolling";
+  /** Grid lines dashed, the one at the base (`base` of its mark) in a stronger line. */
+  dashedGrid?: boolean;
 };
 
 /**
@@ -28,7 +35,11 @@ export const ChartAxes = ({
   valueTicks,
   categories,
   fontSize,
+  layer = "all",
+  dashedGrid = false,
 }: ChartAxesProps) => {
+  const grid = layer !== "values";
+  const valueLabels = layer !== "scrolling";
   const { theme } = useTheme();
   const text = theme.colors.onSurfaceVariant;
   const fontFamily = theme.typography.labelSmall.fontFamily;
@@ -38,52 +49,68 @@ export const ChartAxes = ({
     fill: text,
   };
   const bottom = plot.top + plot.height;
+  const lineOf = (t: AxisMark) =>
+    dashedGrid
+      ? {
+          stroke: t.base ? theme.colors.outline : theme.colors.outlineVariant,
+          strokeOpacity: t.base ? 0.5 : 1,
+          strokeDasharray: "4 3",
+        }
+      : { stroke: theme.colors.outlineVariant };
   return (
     <G>
       {valueTicks.map((t, i) => (
         <G key={`v${i}`}>
           {horizontal ? (
             <>
-              <Line
-                x1={t.at}
-                x2={t.at}
-                y1={plot.top}
-                y2={bottom}
-                stroke={theme.colors.outlineVariant}
-                strokeWidth={1}
-              />
-              <SvgText
-                {...label}
-                x={t.at}
-                y={bottom + fontSize + 6}
-                textAnchor="middle"
-              >
-                {t.label}
-              </SvgText>
+              {grid && (
+                <Line
+                  x1={t.at}
+                  x2={t.at}
+                  y1={plot.top}
+                  y2={bottom}
+                  {...lineOf(t)}
+                  strokeWidth={1}
+                />
+              )}
+              {valueLabels && (
+                <SvgText
+                  {...label}
+                  x={t.at}
+                  y={bottom + fontSize + 6}
+                  textAnchor="middle"
+                >
+                  {t.label}
+                </SvgText>
+              )}
             </>
           ) : (
             <>
-              <Line
-                x1={plot.left}
-                x2={plot.left + plot.width}
-                y1={t.at}
-                y2={t.at}
-                stroke={theme.colors.outlineVariant}
-                strokeWidth={1}
-              />
-              <SvgText
-                {...label}
-                x={plot.left - 6}
-                y={t.at + fontSize / 3}
-                textAnchor="end"
-              >
-                {t.label}
-              </SvgText>
+              {grid && (
+                <Line
+                  x1={plot.left}
+                  x2={plot.left + plot.width}
+                  y1={t.at}
+                  y2={t.at}
+                  {...lineOf(t)}
+                  strokeWidth={1}
+                />
+              )}
+              {valueLabels && (
+                <SvgText
+                  {...label}
+                  x={plot.left - 6}
+                  y={t.at + fontSize / 3}
+                  textAnchor="end"
+                >
+                  {t.label}
+                </SvgText>
+              )}
             </>
           )}
         </G>
       ))}
-      {categories.map((c, i) =>
+      {(layer === "values" ? [] : categories).map((c, i) =>
         horizontal ? (
           <SvgText
             key={`c${i}`}

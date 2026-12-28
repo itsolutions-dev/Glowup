@@ -60,7 +60,8 @@ const lacksData = (entry: ManifestEntry, props: Record<string, unknown>) =>
 /**
  * The node with its marked values resolved and its starting props, or `null`
  * when nothing is to be drawn: in a `"view"`, a node the host hides, a Library
- * node with no widget, a type nothing draws. On the canvas (`"edit"`) every
+ * node with no widget, a type nothing draws, a component whose `hasContent`
+ * says it has nothing to show. On the canvas (`"edit"`) every
  * node is drawn, a Library node with no widget as itself (the canvas holds its
  * place), and a component with a `mock` and no data draws that sample.
  */
@@ -117,6 +118,10 @@ export const drawNode = (
       : {}),
     ...resolved.props,
   };
+  // In a view, a component with nothing to show is not drawn.
+  if (mode === "view" && entry?.hasContent && !entry.hasContent(base, host)) {
+    return null;
+  }
   return {
     node: shown,
     props: base,

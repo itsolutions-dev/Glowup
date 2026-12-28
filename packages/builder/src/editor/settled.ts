@@ -1,11 +1,16 @@
 // Where the canvas draws a grid's nodes, as the library's GridLayout draws
-// them in the render tree: each `auto` node grown to the rows its content
-// measured and what it covers pushed down, each `fill` node down to the
-// grid's bottom, each floating node at its corner over the cells. The edit
-// layer's boxes, cells and landing follow these; none of it is written to
-// the document.
+// them in the render tree (`settleGridPixels`): each `auto` node as tall as
+// its content measured and what is under it moved by the dp it grew, each
+// `fill` node down to the grid's bottom, each floating node at its corner
+// over the cells. The edit layer's boxes, cells and landing follow these;
+// none of it is written to the document.
 
-import { settleGridItems } from "@its/glowup-ui";
+import {
+  gridRowsFor,
+  settleGridPixels,
+  stretchGridFills,
+  type GridLayoutItem,
+} from "@its/glowup-ui";
 
 import { cellPitch } from "../core/canvasMath";
 import type {
@@ -16,50 +21,83 @@ import type {
 } from "../core/document";
 import { extent } from "../core/engine";
 
-/** The rows each `auto` node's content measured on the canvas, by id. */
-export type MeasuredRows = Record<NodeId, number>;
+/** The height, in dp, each `auto` node's content measured on the canvas, by id. */
+export type MeasuredHeights = Record<NodeId, number>;
 
 /** The size each floating node is drawn at on the canvas, by id. */
 export type FloatSizes = Record<NodeId, { width: number; height: number }>;
 
-/** How many whole rows `height` dp holds. */
-export const rowsIn = (height: number, grid: GridSettings): number =>
-  Math.max(0, Math.floor((height + grid.gap) / (grid.rowHeight + grid.gap)));
+/** Where a node is drawn, in dp from the top of its grid. */
+export interface SettledBox {
+  top: number;
+  height: number;
+}
 
 /**
- * The placed nodes' cells as drawn, by id; floating nodes have none. A fill
- * reaches the grid's bottom: its lowest item, or `bottom` rows when the grid
- * is drawn taller (a tab panel as tall as its tallest).
+ * The placed nodes' boxes as drawn, by id; floating nodes have none. A fill
+ * reaches the grid's bottom: its lowest item, or `available` dp when the
+ * grid is drawn taller (a tab panel as tall as its tallest).
+ */
+export const settledBoxes = (
+  nodes: LayoutNode[],
+  heights: MeasuredHeights,
+  grid: GridSettings,
+  available = 0,
+): Map<NodeId, SettledBox> => {
+  const items: GridLayoutItem[] = nodes.flatMap((node) =>
+    node.layout && !node.float ? [{ id: node.id, ...node.layout }] : [],
+  );
+  const settled = stretchGridFills(
+    items,
+    settleGridPixels(items, heights, grid.rowHeight, grid.gap),
+    available,
+    grid.gap,
+  );
+  return new Map(settled.map(({ id, top, height }) => [id, { top, height }]));
+};
+
+/**
+ * The placed nodes' cells as drawn, by id: the rows their boxes stand on,
+ * for the landing and for the cells no free cell may cover.
  */
 export const settledPlacements = (
   nodes: LayoutNode[],
-  rows: MeasuredRows,
-  bottom = 0,
+  heights: MeasuredHeights,
+  grid: GridSettings,
+  available = 0,
 ): Map<NodeId, GridPlacement> => {
-  const items = nodes.flatMap((node) =>
-    node.layout && !node.float ? [{ id: node.id, ...node.layout }] : [],
-  );
-  const settled = settleGridItems(items, rows);
-  const reach = Math.max(bottom, extent(settled).rows);
-  return new Map(
-    settled.map(({ id, ...placement }) => [
-      id,
-      placement.fill
-        ? { ...placement, h: Math.max(placement.h, reach - placement.y) }
-        : placement,
-    ]),
-  );
+  const boxes = settledBoxes(nodes, heights, grid, available);
+  const pitch = grid.rowHeight + grid.gap;
+  const out = new Map<NodeId, GridPlacement>();
+  for (const node of nodes) {
+    const box = boxes.get(node.id);
+    if (!node.layout || !box) continue;
+    const { layout } = node;
+    out.set(node.id, {
+      ...layout,
+      y: Math.max(0, Math.round(box.top / pitch)),
+      h:
+        layout.auto || layout.fill
+          ? Math.max(
+              layout.h,
+              gridRowsFor(box.height, grid.rowHeight, grid.gap),
+            )
+          : layout.h,
+    });
+  }
+  return out;
 };
 
 /** How many rows the page shows: its settled content, four more while dragging, four at least. */
 export const settledPageRows = (
   items: LayoutNode[],
-  rows: MeasuredRows,
+  heights: MeasuredHeights,
+  grid: GridSettings,
   dragging: boolean,
 ): number =>
   Math.max(
     4,
-    extent([...settledPlacements(items, rows).values()]).rows +
+    extent([...settledPlacements(items, heights, grid).values()]).rows +
       (dragging ? 4 : 0),
   );
 
@@ -68,7 +106,7 @@ export interface DrawnGrid {
   nodes: LayoutNode[];
   columns: number;
   grid: GridSettings;
-  rows: MeasuredRows;
+  heights: MeasuredHeights;
   floats: FloatSizes;
   /** How far in from the grid's edges a floating node is drawn, in dp. */
   margin: number;
@@ -87,7 +125,7 @@ export const drawnCells = ({
   nodes,
   columns,
   grid,
-  rows,
+  heights,
   floats,
   margin,
   width,
@@ -96,19 +134,15 @@ export const drawnCells = ({
   placements: Map<NodeId, GridPlacement>;
   taken: GridPlacement[];
 } => {
-  const placements = settledPlacements(
-    nodes,
-    rows,
-    height === undefined ? 0 : rowsIn(height, grid),
-  );
+  const placements = settledPlacements(nodes, heights, grid, height ?? 0);
   const placed = [...placements.values()];
   // GridLayout's height: its lowest item, or with a fill the room it is in.
-  const reach = extent(placed).rows;
-  const bottom =
-    reach > 0 ? reach * grid.rowHeight + (reach - 1) * grid.gap : 0;
-  const tall = placed.some((one) => one.fill)
-    ? Math.max(bottom, height ?? 0)
-    : bottom;
+  const tall = Math.max(
+    0,
+    ...[...settledBoxes(nodes, heights, grid, height ?? 0).values()].map(
+      (box) => box.top + box.height,
+    ),
+  );
   const pitch = cellPitch(width, columns, grid);
   const floating = nodes.flatMap((node): GridPlacement[] => {
     const size = floats[node.id];

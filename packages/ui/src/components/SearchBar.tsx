@@ -38,6 +38,10 @@ export interface SearchBarProps {
    * the clear button. Defaults to `false`.
    */
   showLoading?: boolean;
+  /** `"filled"` is the tinted bar (the default); `"outlined"` has no tint, only the outline every bar has, on the surface. */
+  variant?: "filled" | "outlined";
+  /** `"dense"` is a 32 px bar for a toolbar or a header, beside buttons; `"normal"` is 56 px. */
+  density?: "normal" | "dense";
   disabled?: boolean;
   autoFocus?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -52,6 +56,8 @@ const SearchBar = ({
   icon = "magnify",
   debounceTime = 0,
   showLoading = false,
+  variant = "filled",
+  density = "normal",
   disabled,
   autoFocus,
   style,
@@ -59,6 +65,7 @@ const SearchBar = ({
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [isFocused, setIsFocused] = useState(false);
+  const dense = density === "dense";
 
   // With a delay the field shows what was typed while `value` still holds what
   // was last reported; without one `value` stays the single source of truth.
@@ -82,6 +89,8 @@ const SearchBar = ({
     <View
       style={[
         styles.container,
+        dense && styles.dense,
+        variant === "outlined" && styles.outlined,
         getGlowStyles(theme, isFocused),
         disabled && { opacity: 0.38 },
         style,
@@ -89,7 +98,7 @@ const SearchBar = ({
     >
       <Icons
         name={icon}
-        size={24}
+        size={dense ? 18 : 24}
         color={theme.colors.onSurfaceVariant}
         style={styles.leadingIcon}
       />
@@ -110,7 +119,10 @@ const SearchBar = ({
         accessibilityLabel={placeholder}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        style={[theme.typography.bodyLarge, styles.input]}
+        style={[
+          dense ? theme.typography.bodyMedium : theme.typography.bodyLarge,
+          styles.input,
+        ]}
       />
 
       {showLoading && (
@@ -155,6 +167,8 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceContainerHigh,
       width: "100%",
     },
+    dense: { height: 32, borderRadius: 16 },
+    outlined: { backgroundColor: "transparent" },
     leadingIcon: {
       marginRight: 12,
     },

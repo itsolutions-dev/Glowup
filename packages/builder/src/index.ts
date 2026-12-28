@@ -1,5 +1,6 @@
-// The chart registers itself on import, as the manifest does.
+// The chart and the pivot grid register themselves on import, as the manifest does.
 import "./glowup/charts";
+import "./glowup/pivot";
 
 export * from "./BuilderHost";
 export * from "./core/canvasMath";
@@ -14,6 +15,7 @@ export * from "./core/keys";
 export * from "./core/operations";
 export * from "./core/panels";
 export * from "./core/props";
+export * from "./core/reclaim";
 export * from "./core/registry";
 export * from "./glowup/manifest";
 export * from "./core/values";

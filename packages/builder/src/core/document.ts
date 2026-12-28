@@ -35,9 +35,23 @@ export interface GridPlacement {
   h: number;
   /** As tall as its content; `h` is the least it takes. */
   auto?: boolean;
-  /** The last one down: it takes the height that is left under it. */
+  /**
+   * The last one down in its columns: it takes the height that is left under
+   * it. Several in one grid are fine while their columns do not overlap.
+   */
   fill?: boolean;
+  /**
+   * Where the cells go when the node is hidden in a view. `"above"` (and
+   * left out): the nodes above it in its columns grow down into them.
+   * `"left"`: the nodes just left of it, within its rows, grow wider by its
+   * width.
+   */
+  yieldTo?: YieldTo;
 }
+
+export type YieldTo = "above" | "left";
+
+export const YIELD_TO: readonly YieldTo[] = ["above", "left"];
 
 /** The JSON-safe part of the library's `FormRule` (spec §11.7). */
 export interface FieldRule {
@@ -62,6 +76,8 @@ export interface FieldBinding {
 
 export interface TabPanel {
   label: string;
+  /** A count (or short text) after the label: written, or a binding the host answers. */
+  badge?: string | number | Binding;
   columns: number;
   children: LayoutNode[];
 }
@@ -92,6 +108,11 @@ export interface GridSettings {
   columns: number;
   rowHeight: number;
   gap: number;
+  /**
+   * The page's height, in a view, is divided into this many rows (1–48):
+   * `rowHeight` is the least a row gets. Left out, a row is `rowHeight` tall.
+   */
+  fitRows?: number;
 }
 
 export interface LayoutDocument {

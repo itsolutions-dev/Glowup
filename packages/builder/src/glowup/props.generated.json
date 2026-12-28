@@ -939,7 +939,7 @@
         }
       ],
       "default": "medium",
-      "type": "\"small\" | \"medium\" | \"large\""
+      "type": "\"xs\" | \"small\" | \"medium\" | \"large\""
     },
     {
       "name": "border",
@@ -1307,7 +1307,7 @@
         }
       ],
       "default": "standard",
-      "type": "\"standard\" | \"connected\""
+      "type": "\"standard\" | \"connected\" | \"segmented\""
     },
     {
       "name": "mode",
@@ -4830,7 +4830,7 @@
       "control": "icon",
       "group": "look",
       "default": "",
-      "type": "string"
+      "type": "string | boolean"
     },
     {
       "name": "toneFrom",
@@ -4950,6 +4950,14 @@
       "group": "data",
       "bindable": true,
       "type": "any[]"
+    },
+    {
+      "name": "expanded",
+      "label": "expanded",
+      "control": "json",
+      "group": "data",
+      "bindable": true,
+      "type": "DataGridKey[]"
     },
     {
       "name": "sections",
@@ -6692,12 +6700,46 @@
       "type": "boolean"
     },
     {
+      "name": "dense",
+      "label": "Dense",
+      "control": "boolean",
+      "group": "look",
+      "default": false,
+      "type": "boolean"
+    },
+    {
+      "name": "surface",
+      "label": "Surface",
+      "control": "select",
+      "group": "look",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "primary",
+          "label": "Primary"
+        }
+      ],
+      "default": "default",
+      "type": "\"default\" | \"primary\""
+    },
+    {
       "name": "actions",
       "label": "actions",
       "control": "json",
       "group": "data",
       "bindable": true,
       "type": "BannerAction[]"
+    },
+    {
+      "name": "items",
+      "label": "items",
+      "control": "json",
+      "group": "data",
+      "bindable": true,
+      "type": "BannerItem[]"
     }
   ],
   "Dialog": [
@@ -6748,6 +6790,68 @@
         ]
       },
       "type": "DialogWidth"
+    },
+    {
+      "name": "maxWidth",
+      "label": "Max width (px)",
+      "control": "number",
+      "group": "look",
+      "appliesWhen": {
+        "fullScreen": [
+          false
+        ]
+      },
+      "type": "number"
+    },
+    {
+      "name": "position",
+      "label": "Position",
+      "control": "select",
+      "group": "look",
+      "options": [
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "bottomEnd",
+          "label": "Bottom end (not modal)"
+        }
+      ],
+      "default": "center",
+      "appliesWhen": {
+        "fullScreen": [
+          false
+        ]
+      },
+      "type": "DialogPosition"
+    },
+    {
+      "name": "scrim",
+      "label": "Scrim",
+      "control": "select",
+      "group": "look",
+      "options": [
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "none",
+          "label": "None"
+        }
+      ],
+      "default": "normal",
+      "appliesWhen": {
+        "fullScreen": [
+          false
+        ]
+      },
+      "type": "DialogScrim"
     },
     {
       "name": "height",
@@ -10433,6 +10537,28 @@
       "group": "look",
       "default": "Back",
       "type": "string"
+    },
+    {
+      "name": "variant",
+      "label": "Variant",
+      "control": "select",
+      "group": "look",
+      "options": [
+        {
+          "value": "plain",
+          "label": "Plain"
+        },
+        {
+          "value": "hero",
+          "label": "Hero"
+        },
+        {
+          "value": "card",
+          "label": "Card"
+        }
+      ],
+      "default": "plain",
+      "type": "PageHeaderVariant"
     },
     {
       "name": "hero",

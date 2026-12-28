@@ -17,6 +17,11 @@ export interface RadioButtonProps {
    * Defaults to true.
    */
   feedback?: boolean;
+  /**
+   * Draws the radio in a 24 px box with a 16 px circle instead of 40 and 20, and no padding
+   * around it, for a radio set in a dense row. Defaults to false.
+   */
+  dense?: boolean;
 }
 
 const RadioButton = ({
@@ -27,6 +32,7 @@ const RadioButton = ({
   disabled,
   error,
   feedback = true,
+  dense = false,
 }: RadioButtonProps) => {
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
@@ -67,17 +73,22 @@ const RadioButton = ({
       accessibilityRole="radio"
       {...a11yState("radio", { selected, disabled })}
       disabled={disabled}
-      style={[styles.wrapper, { opacity: disabled ? 0.38 : 1 }]}
+      style={[
+        styles.wrapper,
+        dense && styles.wrapperDense,
+        { opacity: disabled ? 0.38 : 1 },
+      ]}
     >
       {({ hovered, pressed }: PressableState) => (
         <>
           {labelPosition === "left" && labelComponent}
 
-          <View style={styles.container}>
+          <View style={[styles.container, dense && styles.containerDense]}>
             {/* State Layer (Hover/Pressed Effect) */}
             <View
               style={[
                 styles.stateLayer,
+                dense && styles.containerDense,
                 {
                   backgroundColor: pressed
                     ? theme.colors.primary
@@ -93,14 +104,21 @@ const RadioButton = ({
             <View
               style={[
                 styles.circle,
+                dense && styles.circleDense,
                 { borderColor: radioColor },
                 (hovered || pressed) &&
                   getGlowStyles(theme, true, error ? "error" : undefined),
-                (hovered || pressed) && { borderRadius: 10 },
+                (hovered || pressed) && { borderRadius: dense ? 8 : 10 },
               ]}
             >
               {selected && (
-                <View style={[styles.dot, { backgroundColor: radioColor }]} />
+                <View
+                  style={[
+                    styles.dot,
+                    dense && styles.dotDense,
+                    { backgroundColor: radioColor },
+                  ]}
+                />
               )}
             </View>
           </View>
@@ -206,6 +224,10 @@ const styles = StyleSheet.create({
       web: { cursor: "pointer" },
     }),
   },
+  wrapperDense: { paddingVertical: 0 },
+  containerDense: { width: 24, height: 24, borderRadius: 12 },
+  circleDense: { width: 16, height: 16, borderRadius: 8 },
+  dotDense: { width: 8, height: 8, borderRadius: 4 },
   container: {
     width: 40,
     height: 40,

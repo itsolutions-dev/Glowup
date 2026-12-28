@@ -11,6 +11,7 @@ import {
   type NodeKind,
 } from "../core/registry";
 import type { PropDescriptor } from "../core/props";
+import { FabNode, PageHeaderNode, SpeedDialNode } from "./frames";
 import generated from "./props.generated.json";
 
 const PROPS = generated as unknown as Record<string, PropDescriptor[]>;
@@ -68,6 +69,32 @@ const PAIRS = [
   { label: "Two", value: "two" },
 ];
 
+/** The header's actions, the back arrow's, and the line under the title: held as data, run by the host. */
+const HEADER_PROPS: PropDescriptor[] = [
+  {
+    name: "subtitle",
+    label: "Subtitle",
+    control: "text",
+    group: "data",
+    bindable: true,
+    type: "string",
+  },
+  {
+    name: "actions",
+    label: "Actions",
+    control: "json",
+    group: "actions",
+    type: "{ label: string; icon?: string; variant?: string; action: ActionRef }[]",
+  },
+  {
+    name: "backAction",
+    label: "Back action",
+    control: "action",
+    group: "actions",
+    optional: true,
+  },
+];
+
 const F = "Foundations";
 const A = "Actions";
 const I = "Inputs";
@@ -116,6 +143,45 @@ const ENTRIES: ManifestEntry[] = [
   entry("Chip", "leaf", [A, "label-outline"], [2, 1], [1, 1], {
     defaultProps: { label: "Chip" },
   }),
+  // Float over their grid at a corner: no cell, and the grid keeps them in place.
+  entry("FAB", "leaf", [A, "plus-circle-outline"], [2, 1], [1, 1], {
+    floating: true,
+    defaultProps: { icon: "plus" },
+    props: [
+      ...(PROPS.FAB ?? []).filter(
+        (prop) => prop.name !== "position" && prop.name !== "placement",
+      ),
+      {
+        name: "onClick",
+        label: "On click",
+        control: "action",
+        group: "actions",
+      },
+    ],
+    render: FabNode,
+  }),
+  entry(
+    "SpeedDial",
+    "leaf",
+    [A, "dots-vertical-circle-outline"],
+    [2, 1],
+    [1, 1],
+    {
+      floating: true,
+      defaultProps: { mainIcon: "plus" },
+      props: [
+        ...(PROPS.SpeedDial ?? []).filter((prop) => prop.name !== "actions"),
+        {
+          name: "actions",
+          label: "Actions",
+          control: "json",
+          group: "actions",
+          type: "{ id?: string; label: string; icon: string; action: ActionRef }[]",
+        },
+      ],
+      render: SpeedDialNode,
+    },
+  ),
   entry("ChipGroup", "leaf", [A, "label-multiple-outline"], [4, 1], [2, 1], {
     defaultProps: { options: PAIRS },
     controlled: { value: "value", onChange: "onChange", initial: null },
@@ -314,9 +380,27 @@ const ENTRIES: ManifestEntry[] = [
   entry("Stepper", "leaf", [N, "debug-step-over"], [8, 1], [3, 1], {
     defaultProps: { activeStep: 0, steps: ["Details", "Payment", "Done"] },
   }),
-  entry("TabbedPanel", "tabs", [N, "tab"], [6, 4], [2, 2]),
+  entry("TabbedPanel", "tabs", [N, "tab"], [6, 4], [2, 2], {
+    props: [
+      {
+        name: "trailing",
+        label: "Trailing",
+        control: "binding",
+        group: "data",
+        bindable: true,
+      },
+    ],
+  }),
 
   // Layout
+  entry("PageHeader", "leaf", [L, "page-layout-header"], [12, 2], [4, 1], {
+    defaultProps: { title: "Title", variant: "card" },
+    props: [
+      ...(PROPS.PageHeader ?? []).filter((prop) => prop.name !== "hero"),
+      ...HEADER_PROPS,
+    ],
+    render: PageHeaderNode,
+  }),
   entry("Box", "grid", [L, "square-outline"], [6, 4], [1, 1]),
   entry("Stack", "flow", [L, "view-sequential-outline"], [4, 3], [1, 1], {
     direction: "column",
@@ -345,8 +429,6 @@ export const MANIFEST: Record<string, ManifestEntry> = Object.assign(
 /** Catalogued components the palette leaves out, each with its reason. */
 export const LEFT_OUT: Record<string, string> = {
   TouchableRipple: "A press wrapper with nothing to show on its own.",
-  FAB: "Floats over the screen: it has no cell.",
-  SpeedDial: "Floats over the screen: it has no cell.",
   ToggleButton: "Used inside a ToggleButtonGroup, which is in the palette.",
   SplitButton: "A menu of actions, wired in code.",
   Download: "Needs a file and a save adapter, set in code.",
@@ -384,8 +466,6 @@ export const LEFT_OUT: Record<string, string> = {
   AspectRatio: "Keeps a ratio, and a grid item has both sides fixed.",
   PageTransition: "Wraps a whole page as the app navigates: not a part of one.",
   Page: "The root of a whole screen: the editor's canvas is one already.",
-  PageHeader:
-    "A screen's head: its back arrow and actions are held in code; later.",
   Visible: "Shows content by window size; a layout stacks on phones by itself.",
   WeekStrip: "Days and a selected date held in code; later.",
   PrevNext: "Its label and its steps are held in code; later.",
@@ -396,7 +476,6 @@ export const LEFT_OUT: Record<string, string> = {
 export const NO_PROPS: Record<string, string> = {
   CardContent: "Only holds other components.",
   ListSubheader: "Only its text.",
-  TabbedPanel: "Its tabs are edited on the canvas.",
 };
 
 for (const entry of Object.values(MANIFEST)) registerComponent(entry);

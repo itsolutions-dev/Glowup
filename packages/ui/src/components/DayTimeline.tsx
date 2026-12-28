@@ -32,6 +32,11 @@ export interface DayTimelineEvent {
   /** Shown after the times: "09:00 – 09:30 · note". */
   note?: string;
   /**
+   * With `look="calendar"`, the line under the title of a grid card, in place of its times ("Visita in cantina"); shown on a card
+   * with room for two lines. Other looks ignore it.
+   */
+  detail?: string;
+  /**
    * A `#RRGGBB` colour: it tints the card, readable in both schemes, and draws
    * a bar on its start edge. Defaults to the theme's `primary`, which also
    * stands in for a colour in any other form.
@@ -58,6 +63,11 @@ export interface DayTimelineLabels {
   more?: (count: number) => string;
   /** The name of the handle that resizes an event in the grid. Defaults to "Change the end". */
   resize?: string;
+  /**
+   * The grid's line under each day's heading: how many events the day has ("4 events"). It is also read by screen readers with the
+   * day. Without it the heading carries no count.
+   */
+  events?: (count: number) => string;
 }
 
 /** Where a moved or resized event now starts and ends. */
@@ -74,6 +84,17 @@ export interface DayTimelineChange {
  */
 export type DayTimelineLayout = "list" | "grid" | "month";
 
+/**
+ * - `default`: the look of the kit.
+ * - `calendar`: a desktop calendar as a mockup draws it. Grid: a 64 dp hour column with each hour's label centred on its line
+ *   (the closing hour's too) and no half-hour lines, a heading of the weekday in spaced capitals over the date in a disc and the
+ *   count (dimmed for a free day), today's column not tinted, cards inset 3 dp from their column with their text centred and a
+ *   second line from `detail`, a completed event's dot a real one, cards at least 24 dp tall, and a card's tint the event's colour at 12% with its text that colour shaded by a fifth (light scheme). Month: cells that share the
+ *   height instead of keeping a minimum, a round disc for today's number, the weekend tinted, smaller one-line events and a
+ *   quiet «+N». The list ignores it.
+ */
+export type DayTimelineLook = "default" | "calendar";
+
 export interface DayTimelineProps {
   /**
    * The events, in any order: they are shown by start time. The grid and the
@@ -82,6 +103,8 @@ export interface DayTimelineProps {
   events: DayTimelineEvent[];
   /** How the events are laid out. Defaults to `"list"`. */
   layout?: DayTimelineLayout;
+  /** How the grid and the month are drawn. Defaults to `"default"`. */
+  look?: DayTimelineLook;
   /** The grid's columns, one per day, in the order given. Defaults to today. */
   days?: Date[];
   /** Any day of the month the month layout shows. Defaults to today. */
@@ -101,6 +124,12 @@ export interface DayTimelineProps {
   step?: number;
   /** The month layout's events per day before "+N". Defaults to 3. */
   maxPerDay?: number;
+  /**
+   * The current time, for the grid: a line across today's column at this time (over the events), the day it falls on is today,
+   * and today's date is drawn in a disc of the primary colour. Without it there is no line, today is the device's and its date is
+   * only coloured. Pass a new value now and then to move the line. The month takes the day it falls on as today in `look="calendar"` only.
+   */
+  now?: Date;
   /** The weekday names and the first day of the week. Defaults to the device's. */
   locale?: string;
   /** The first day of the week, 0 = Sunday … 6 = Saturday. Defaults to the locale's. */
@@ -139,6 +168,7 @@ export interface DayTimelineProps {
  */
 const DayTimeline = ({
   layout = "list",
+  look = "default",
   weekDays = ALL_DAYS,
   startHour = 8,
   endHour = 20,
@@ -152,6 +182,7 @@ const DayTimeline = ({
 }: DayTimelineProps) => {
   const props: LayoutProps = {
     ...rest,
+    look,
     weekDays,
     startHour,
     endHour,

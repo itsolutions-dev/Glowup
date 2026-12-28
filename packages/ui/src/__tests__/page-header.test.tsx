@@ -65,6 +65,31 @@ describe("PageHeader", () => {
     });
   });
 
+  it("draws an onSurface title at 20/28 and a chevron back control when asked, and the default otherwise", async () => {
+    const plain = await draw(<PageHeader title="Clienti" onBack={() => {}} />);
+    expect(style(plain.getByTestId("page-title"))).toMatchObject({
+      fontSize: theme.typography.headlineSmall.fontSize,
+      color: theme.colors.primary,
+    });
+    const arrow = JSON.stringify(plain.toJSON());
+    await plain.unmount();
+    const asked = await draw(
+      <PageHeader
+        title="Clienti"
+        titleColor="onSurface"
+        titleSize="compact"
+        backIcon="chevron-left"
+        onBack={() => {}}
+      />,
+    );
+    expect(style(asked.getByTestId("page-title"))).toMatchObject({
+      fontSize: 20,
+      lineHeight: 28,
+      color: theme.colors.onSurface,
+    });
+    expect(JSON.stringify(asked.toJSON())).not.toBe(arrow);
+  });
+
   it("draws the overline as labelMedium in onSurfaceVariant", async () => {
     const { getByText } = await draw(
       <PageHeader title="Mario Rossi" overline="Cliente" />,

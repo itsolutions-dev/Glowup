@@ -104,6 +104,16 @@ export const feedback: Record<string, ComponentMetadata> = {
         ],
       },
       dismissable: { type: "boolean", default: false, label: "Dismissable" },
+      dense: { type: "boolean", default: false, label: "Dense" },
+      surface: {
+        type: "select",
+        default: "default",
+        label: "Surface",
+        options: [
+          { label: "Default", value: "default" },
+          { label: "Primary", value: "primary" },
+        ],
+      },
     },
   },
   Dialog: {
@@ -124,6 +134,34 @@ export const feedback: Record<string, ComponentMetadata> = {
           { label: "LG (800)", value: "lg" },
         ],
         // The full-screen dialog fills the window.
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      maxWidth: {
+        type: "number",
+        // Empty is the width above.
+        default: undefined,
+        label: "Max width (px)",
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      position: {
+        type: "select",
+        default: "center",
+        label: "Position",
+        options: [
+          { label: "Center", value: "center" },
+          { label: "Bottom end (not modal)", value: "bottomEnd" },
+        ],
+        appliesWhen: (values) => !values.fullScreen,
+      },
+      scrim: {
+        type: "select",
+        default: "normal",
+        label: "Scrim",
+        options: [
+          { label: "Normal", value: "normal" },
+          { label: "Light", value: "light" },
+          { label: "None", value: "none" },
+        ],
         appliesWhen: (values) => !values.fullScreen,
       },
       height: {

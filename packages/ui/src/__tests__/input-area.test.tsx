@@ -347,4 +347,15 @@ describe("Input is single-line only", () => {
     expect(view.getByLabelText("Campo").props.multiline).toBeFalsy();
     expect(view.getByLabelText("Altro").props.numberOfLines).toBeUndefined();
   });
+
+  it('draws the text in bodySmall with textSize="small", in the density\'s size otherwise', async () => {
+    const size = async (props: Props) => {
+      const view = await render(area(props));
+      return StyleSheet.flatten(view.getByLabelText("Campo").props.style as any)
+        .fontSize;
+    };
+    expect(await size({ density: "dense" })).toBe(14);
+    expect(await size({ density: "dense", textSize: "small" })).toBe(12);
+    expect(await size({})).toBe(16);
+  });
 });

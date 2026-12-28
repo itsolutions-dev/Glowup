@@ -344,5 +344,18 @@
     "quarterLabel": "Quarter",
     "quarterShortPrefix": "Q",
     "weekLabel": "Week"
+  },
+  "configurations": {
+    "label": "Configuration",
+    "createNew": "Create new",
+    "create": "Create",
+    "rename": "Rename",
+    "delete": "Delete",
+    "save": "Save",
+    "nameLabel": "Name",
+    "createTitle": "New configuration",
+    "renameTitle": "Rename configuration",
+    "deleteTitle": "Delete configuration",
+    "deleteMessage": "Delete {name}?"
   }
 }

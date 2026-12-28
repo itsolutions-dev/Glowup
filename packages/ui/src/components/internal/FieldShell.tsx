@@ -29,9 +29,13 @@ export interface FieldShellProps {
   helperText?: string;
   required?: boolean;
   disabled?: boolean;
+  /** A value the system writes, shown and not edited: a dashed outline on a quiet fill. */
+  locked?: boolean;
   reserveHelperText?: boolean;
   fullWidth?: boolean;
   density?: Density;
+  /** `"large"` keeps the text at 16 px (`bodyLarge`) when dense. Defaults to `"regular"`. */
+  textSize?: "regular" | "large";
   minHeight?: number;
   /** The field holds several lines: on iOS it gets 8 px of vertical padding, a single line gets none. */
   multiline?: boolean;
@@ -69,11 +73,12 @@ export const fieldText = (
   theme: Theme,
   dense: boolean,
   labelInside: boolean,
+  large = false,
 ) => {
-  const typography = dense
-    ? theme.typography.bodyMedium
-    : theme.typography.bodyLarge;
-  const paddingVertical = labelInside ? 2 : dense ? 8 : 12;
+  const typography =
+    dense && !large ? theme.typography.bodyMedium : theme.typography.bodyLarge;
+  // A dense 16 px line is 24 high: 7 above and below, with the border, keep the box at 40.
+  const paddingVertical = labelInside ? 2 : dense ? (large ? 7 : 8) : 12;
   const style: TextStyle = {
     ...typography,
     // No browser focus ring: the field draws its own.
@@ -92,9 +97,11 @@ const FieldShell = ({
   helperText,
   required,
   disabled,
+  locked = false,
   reserveHelperText = false,
   fullWidth = true,
   density,
+  textSize = "regular",
   minHeight,
   multiline = false,
   style,
@@ -149,6 +156,7 @@ const FieldShell = ({
           { minHeight: minHeight ?? (dense ? 40 : 56) },
           dynamicStyles,
           variant === "filled" && filledField(theme, isFocused, error),
+          locked && styles.locked,
           disabled && styles.disabled,
         ]}
       >
@@ -196,7 +204,8 @@ const FieldShell = ({
               setIsFocused(false);
               onBlur?.();
             },
-            style: fieldText(theme, dense, labelInside).style,
+            style: fieldText(theme, dense, labelInside, textSize === "large")
+              .style,
             labelledBy: label ? tie.input : {},
           })}
         </View>
@@ -254,6 +263,13 @@ const makeStyles = (theme: Theme, dense: boolean, multiline: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surface,
+    },
+
+    // Dashed, on the quietest fill: the value is the system's, not the person's.
+    locked: {
+      borderStyle: "dashed",
+      borderColor: theme.colors.outlineVariant,
+      backgroundColor: theme.colors.surfaceContainerLow,
     },
 
     disabled: {

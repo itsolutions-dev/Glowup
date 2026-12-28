@@ -5,6 +5,8 @@ import IconButton from "./IconButton";
 import Paper from "./Paper";
 import Typography from "./Typography";
 import { HStack, VStack } from "./Layout/Stack";
+import type { MaterialCommunityIconsGlyphs } from "./types";
+import type { ColorRole } from "./internal/colorRole";
 
 /**
  * How a `PageHeader` is drawn: `"plain"` on the page, `"hero"` as a detail
@@ -22,12 +24,36 @@ export interface PageHeaderProps {
   overline?: string;
   /** Drawn beside the title, usually a `StatusBadge`. */
   status?: ReactNode;
+  /** Drawn after the title and the status: a row of `Chip` tags. */
+  tags?: ReactNode;
+  /** A line under the title: text is drawn `bodyMedium` in `onSurfaceVariant`; any other node (a rating, a link) is drawn as it is. */
+  subtitle?: ReactNode;
   /** Drawn before the title block, usually an `Avatar`. */
   avatar?: ReactNode;
   /** Draws a back arrow before the title and calls this when it is pressed. */
   onBack?: () => void;
   /** Accessible name of the back arrow. Defaults to `"Back"`. */
   backLabel?: string;
+  /** The glyph of the back control (`"chevron-left"` for a chevron). Defaults to `"arrow-left"`. */
+  backIcon?: MaterialCommunityIconsGlyphs;
+  /** The colour role of the back control. Defaults to the neutral standard look. */
+  backColor?: ColorRole;
+  /**
+   * The title's colour role: `"primary"` or `"onSurface"`. Defaults to
+   * `"primary"`, and `"onSurface"` in a `"card"`.
+   */
+  titleColor?: "primary" | "onSurface";
+  /**
+   * `"compact"` draws the title at 20/28, as a `"card"` does, in any variant.
+   * Defaults to `"default"`: `headlineSmall` (24/32), 20/28 in a `"card"`.
+   */
+  titleSize?: "default" | "compact";
+  /**
+   * Where `status` and `tags` are drawn: `"title"` on the title's row, `"block"` after the whole
+   * heading (title and subtitle), centred on it, so a tall tag does not stretch the title's row; the heading then takes no more room than its text, so they stay next to it.
+   * Defaults to `"title"`.
+   */
+  statusPlacement?: "title" | "block";
   /** The page's actions, at the end of the title row. */
   actions?: ReactNode;
   /** A row below the title, such as filters or tabs. */
@@ -56,9 +82,16 @@ const PageHeader = ({
   title,
   overline,
   status,
+  tags,
+  subtitle,
   avatar,
   onBack,
   backLabel = "Back",
+  backIcon = "arrow-left",
+  backColor,
+  titleColor,
+  titleSize = "default",
+  statusPlacement = "title",
   actions,
   toolbar,
   variant: variantProp,
@@ -69,6 +102,7 @@ const PageHeader = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const variant = variantProp ?? (hero ? "hero" : "plain");
   const card = variant === "card";
+  const beside = statusPlacement === "block";
 
   const content = (
     <>
@@ -76,36 +110,57 @@ const PageHeader = ({
         <HStack spacing="m" align="center" style={styles.lead}>
           {onBack && (
             <IconButton
-              icon="arrow-left"
+              icon={backIcon}
+              color={backColor}
               accessibilityLabel={backLabel}
               onClick={onBack}
             />
           )}
           {avatar}
-          <VStack spacing="xs" style={styles.heading}>
+          <VStack
+            spacing="xs"
+            style={[styles.heading, beside && styles.headingFit]}
+          >
             {overline ? (
               <Typography variant="labelMedium" color="onSurfaceVariant">
                 {overline}
               </Typography>
             ) : null}
-            {title || status ? (
+            {title || (!beside && (status || tags)) ? (
               <HStack spacing="s" align="center" wrap>
                 {title ? (
                   <Typography
                     variant="headlineSmall"
-                    color={card ? "onSurface" : "primary"}
+                    color={titleColor ?? (card ? "onSurface" : "primary")}
                     accessibilityRole="header"
                     testID="page-title"
                     nowrap
-                    style={[styles.title, card && styles.cardTitle]}
+                    style={[
+                      styles.title,
+                      (card || titleSize === "compact") && styles.cardTitle,
+                    ]}
                   >
                     {title}
                   </Typography>
                 ) : null}
-                {status}
+                {!beside && status}
+                {!beside && tags}
               </HStack>
             ) : null}
+            {typeof subtitle === "string" || typeof subtitle === "number" ? (
+              <Typography variant="bodyMedium" color="onSurfaceVariant">
+                {subtitle}
+              </Typography>
+            ) : (
+              subtitle
+            )}
           </VStack>
+          {beside && (status || tags) ? (
+            <HStack spacing="s" align="center">
+              {status}
+              {tags}
+            </HStack>
+          ) : null}
         </HStack>
         {actions != null && (
           <HStack
@@ -163,6 +218,8 @@ const makeStyles = (theme: Theme) =>
     // longer fit the actions wrap below, and alone on its line it gives way.
     lead: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0 },
     heading: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    // With the status drawn after it, the heading keeps to its text so the status sits next to it.
+    headingFit: { flexGrow: 0 },
     // One line, ellipsized like AppBar's title, rather than overflowing with a long word.
     title: { flexShrink: 1, minWidth: 0 },
     // At the end of the title row, or of their own line once wrapped.

@@ -143,6 +143,24 @@ describe("Stat", () => {
     return StyleSheet.flatten(getByText("12%").props.style).color;
   };
 
+  it("draws the number in the smaller headline size when compact, the larger without", async () => {
+    const size = async (props: object) => {
+      const { getByText, unmount } = await draw(
+        <Stat label="Revenue" value="1.2M" {...props} />,
+      );
+      const fontSize = StyleSheet.flatten(
+        getByText("1.2M").props.style,
+      ).fontSize;
+      await unmount();
+      return fontSize;
+    };
+    const { typography } = (await themeOf()) as any;
+    expect(await size({})).toBe(typography.headlineMedium.fontSize);
+    expect(await size({ compact: true })).toBe(
+      typography.headlineSmall.fontSize,
+    );
+  });
+
   it("colours the trend up success, down error and flat neutral by default", async () => {
     const { colors } = await themeOf();
     expect(await delta({ trend: "up" })).toBe(colors.success);

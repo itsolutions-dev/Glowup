@@ -58,11 +58,11 @@ import { NodePreview } from "../render/RenderTree";
 import { useLabels, type EditorLabels } from "./labels";
 import {
   drawnCells,
-  rowsIn,
+  settledBoxes,
   settledPageRows,
   settledPlacements,
   type FloatSizes,
-  type MeasuredRows,
+  type MeasuredHeights,
 } from "./settled";
 import type { Editor } from "./useEditor";
 
@@ -97,8 +97,8 @@ interface Layer {
   doc: LayoutDocument;
   editor: Editor;
   pageWidth: number;
-  /** The rows each auto node's content measured: boxes and cells settle with them. */
-  rows: MeasuredRows;
+  /** The height each auto node's content measured: boxes and cells settle with them. */
+  heights: MeasuredHeights;
   /** The size each floating node is drawn at: no cell is painted under it. */
   floats: FloatSizes;
   /** A phone's arrangement: boxes where the render tree measured them, no drag, no handles, no cells. */
@@ -170,7 +170,7 @@ const ZoneCells = ({
   /** A container's grid: the height it is drawn in. */
   height?: number;
 }) => {
-  const { doc, stacked, rows: measured, floats } = useLayer();
+  const { doc, stacked, heights: measured, floats } = useLayer();
   const { theme } = useTheme();
   const landing = useContext(LandingContext);
   if (stacked) return null;
@@ -184,7 +184,7 @@ const ZoneCells = ({
         nodes,
         columns,
         grid: doc.grid,
-        rows: measured,
+        heights: measured,
         floats,
         margin: theme.spacing.m,
         width,
@@ -193,7 +193,7 @@ const ZoneCells = ({
   const reach = extent(here ? [...taken, here.placement] : taken).rows;
   const rows =
     slot.kind === "page"
-      ? (here?.pageRows ?? settledPageRows(nodes, measured, false))
+      ? (here?.pageRows ?? settledPageRows(nodes, measured, doc.grid, false))
       : Math.max(reach, Math.floor(((height ?? 0) + gap) / (rowHeight + gap)));
   return (
     <GridCells
@@ -620,26 +620,26 @@ const Boxes = React.memo(function Boxes({
   /** A container's grid: the height it is drawn in, which a fill reaches. */
   height?: number;
 }) {
-  const { doc, rows } = useLayer();
+  const { doc, heights } = useLayer();
   // Where the render tree draws each node: an auto one at its content's
   // height, a fill down to the grid's bottom (never written to the document).
-  const placements = settledPlacements(
-    nodes,
-    rows,
-    height === undefined ? 0 : rowsIn(height, doc.grid),
-  );
+  const placements = settledPlacements(nodes, heights, doc.grid, height ?? 0);
+  const boxes = settledBoxes(nodes, heights, doc.grid, height ?? 0);
   return (
     <>
       {inCells(nodes).map((node) => (
         <Box
           key={node.id}
           node={node}
-          style={boxPlacement(
-            placements.get(node.id) ?? (node.layout as GridPlacement),
-            columns,
-            doc.grid.rowHeight,
-            doc.grid.gap,
-          )}
+          style={{
+            ...boxPlacement(
+              placements.get(node.id) ?? (node.layout as GridPlacement),
+              columns,
+              doc.grid.rowHeight,
+              doc.grid.gap,
+            ),
+            ...boxes.get(node.id),
+          }}
         />
       ))}
     </>
@@ -651,7 +651,7 @@ export const EditLayer = ({
   editor,
   landing = null,
   pageWidth,
-  rows,
+  heights,
   floats,
   stacked = false,
   onResize,
@@ -663,8 +663,8 @@ export const EditLayer = ({
   landing?: Landing | null;
   /** The page grid's width, for a resize's cell size. */
   pageWidth: number;
-  /** The rows each auto node's content measured on the canvas. */
-  rows: MeasuredRows;
+  /** The height each auto node's content measured on the canvas. */
+  heights: MeasuredHeights;
   /** The size each floating node is drawn at on the canvas. */
   floats: FloatSizes;
   /** A phone's arrangement (§17). */
@@ -682,7 +682,7 @@ export const EditLayer = ({
       editor,
       styles,
       pageWidth,
-      rows,
+      heights,
       floats,
       stacked,
       onResize,
@@ -695,7 +695,7 @@ export const EditLayer = ({
       editor,
       styles,
       pageWidth,
-      rows,
+      heights,
       floats,
       stacked,
       onResize,

@@ -14,6 +14,8 @@ import {
   getFocusRing,
 } from "../providers/ThemeProvider";
 import { PressableState } from "./types";
+import { useHoverReveal } from "./internal/hoverReveal";
+import { rgba } from "polished";
 import CardActions from "./CardParts/CardActions";
 import CardContent from "./CardParts/CardContent";
 import CardCover from "./CardParts/CardCover";
@@ -26,6 +28,23 @@ export interface CardProps {
   accessibilityLabel?: string;
   /** Draws the card as the chosen one of a set (a primary border) and says so to screen readers. */
   selected?: boolean;
+  /**
+   * Covers the card while the pointer or the keyboard focus is on it: the
+   * caption of a media tile. Web only (a phone cannot hover, so it never
+   * shows: put what matters in `accessibilityLabel`). It takes no touches.
+   */
+  hoverOverlay?: React.ReactNode;
+  /**
+   * How the `hoverOverlay` is tinted: the `scrim` role at 60% (the default),
+   * or the `primary` role at 70%, a blue veil that lets the tile show through.
+   */
+  overlayTone?: "scrim" | "primary";
+  /**
+   * Lifts the card to a `Paper` level (1 to 5): that level's surface role
+   * and, on the web, its shadow from `theme.components.paper.shadow`, in
+   * place of the variant's own. For a tile on a page of another colour.
+   */
+  elevation?: 1 | 2 | 3 | 4 | 5;
   style?: StyleProp<ViewStyle>;
   /** Finds the card in tests: on its pressable area (the whole card when it has no `Card.Actions`). */
   testID?: string;
@@ -38,11 +57,28 @@ const CardBase = ({
   style,
   accessibilityLabel,
   selected,
+  hoverOverlay,
+  overlayTone = "scrim",
+  elevation,
   testID,
 }: CardProps) => {
   const { theme } = useTheme();
+  const { active, hoverProps } = useHoverReveal(!!hoverOverlay);
   const styles = useMemo(() => makeStyles(theme), [theme]);
   // The border takes its width from the padding, so selecting moves nothing.
+  // A Paper's level: its surface and its web shadow, over the variant's.
+  const elevationStyle = useMemo((): ViewStyle | undefined => {
+    if (!elevation) return undefined;
+    const shadow = theme.components.paper.shadow[elevation];
+    return {
+      backgroundColor:
+        theme.colors[theme.components.paper.surface[elevation]] ??
+        theme.colors.surface,
+      ...(Platform.OS === "web" && shadow && shadow !== "none"
+        ? ({ boxShadow: shadow } as ViewStyle)
+        : {}),
+    };
+  }, [elevation, theme]);
   const selectedStyle = useMemo(() => {
     if (!selected) return undefined;
     const border =
@@ -63,10 +99,24 @@ const CardBase = ({
     : [];
   const [state, setState] = useState({ hovered: false, pressed: false });
 
+  const overlay = hoverOverlay && active && (
+    <View
+      testID={testID && `${testID}-overlay`}
+      style={[
+        styles.overlay,
+        overlayTone === "primary" && styles.overlayPrimary,
+      ]}
+    >
+      {hoverOverlay}
+    </View>
+  );
+
   const frame = ({ hovered, pressed }: PressableState) => [
     styles.base,
     styles[variant],
+    elevationStyle,
     (hovered || pressed) &&
+      !(elevationStyle as any)?.boxShadow &&
       !(styles[variant] as any).boxShadow &&
       getFocusRing(theme),
 
@@ -99,15 +149,18 @@ const CardBase = ({
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         style={frame({ hovered: false, pressed: false })}
+        {...hoverProps}
       >
         <View style={styles.content}>{children}</View>
+        {overlay}
       </View>
     );
 
   if (actions.length === 0) {
     return (
-      <Pressable {...buttonProps} style={frame}>
+      <Pressable {...buttonProps} {...hoverProps} style={frame}>
         <View style={styles.content}>{children}</View>
+        {overlay}
       </Pressable>
     );
   }
@@ -116,7 +169,7 @@ const CardBase = ({
   const track = (patch: Partial<typeof state>) => () =>
     setState((s) => ({ ...s, ...patch }));
   return (
-    <View style={frame(state)}>
+    <View style={frame(state)} {...hoverProps}>
       <Pressable
         {...buttonProps}
         onHoverIn={track({ hovered: true })}
@@ -128,6 +181,7 @@ const CardBase = ({
         {parts.filter((c) => !actions.includes(c))}
       </Pressable>
       {actions}
+      {overlay}
     </View>
   );
 };
@@ -183,6 +237,16 @@ const makeStyles = (theme: Theme) =>
     content: {
       flex: 1,
     },
+    // The caption sits on a scrim over the whole card.
+    overlay: {
+      pointerEvents: "none",
+      ...StyleSheet.absoluteFill,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: theme.spacing.s,
+      backgroundColor: rgba(theme.colors.scrim, 0.6),
+    },
+    overlayPrimary: { backgroundColor: rgba(theme.colors.primary, 0.7) },
   });
 
 /**

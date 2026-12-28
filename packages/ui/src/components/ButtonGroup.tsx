@@ -6,13 +6,13 @@ import { getButtonColors } from "./Button";
 import Icon from "./Icon";
 import TouchableRipple from "./TouchableRipple";
 import Typography from "./Typography";
-import type { MaterialCommunityIconsGlyphs } from "./types";
+import type { ColorRole, MaterialCommunityIconsGlyphs } from "./types";
 import { isSelected, selectionRoles, toggleIn } from "./internal/selection";
 import { a11yState } from "./internal/a11yState";
 
 // M3 Expressive button group: heights per size, 2dp between connected
 // buttons, whose inner corners are small while the outer ones stay round.
-const HEIGHTS = { xs: 32, s: 40, m: 56 } as const;
+const HEIGHTS = { xxs: 24, xs: 32, s: 40, m: 56 } as const;
 const CONNECTED_GAP = 2;
 
 export interface ButtonGroupOption {
@@ -22,6 +22,8 @@ export interface ButtonGroupOption {
   disabled?: boolean;
   /** Required when the option has an icon and no label. */
   accessibilityLabel?: string;
+  /** The role the option is filled with while it is picked; `primary` when left out. */
+  color?: ColorRole;
 }
 
 export interface ButtonGroupProps {
@@ -32,13 +34,29 @@ export interface ButtonGroupProps {
   multiSelect?: boolean;
   /**
    * `"standard"` spaces the buttons apart; `"connected"` joins them into one
-   * control (the successor of segmented buttons). Defaults to `"standard"`.
+   * control (the successor of segmented buttons); `"segmented"` is one track in
+   * a single outline, the picked segment filled and the others bare inside it
+   * (`mode` does not apply). Defaults to `"standard"`.
    */
-  type?: "standard" | "connected";
+  type?: "standard" | "connected" | "segmented";
   /** Look of the unselected buttons; selected ones are filled. Defaults to `"tonal"`. */
   mode?: "tonal" | "outlined";
-  /** Defaults to `"s"` (40dp). */
+  /**
+   * `"neutral"` draws a `segmented` track in the outline colour with the unpicked labels in
+   * `onSurfaceVariant`, for answers that carry their own colour (yes green, no red). Defaults to `"primary"`.
+   */
+  tone?: "primary" | "neutral";
+  /** Defaults to `"s"` (40dp); `"xxs"` is 24dp with the picked label in `labelMedium` and the others regular (`bodySmall`), for a control inside a row of text. */
   size?: keyof typeof HEIGHTS;
+  /** The height in dp in place of `size`'s (a segmented control that is 30 high). */
+  height?: number;
+  /** The space inside each button at its sides, in dp, in place of `size`'s (16 for a roomy control). */
+  paddingHorizontal?: number;
+  /**
+   * With `type="segmented"`: the labels of the buttons that are not picked in the regular weight (`bodyMedium`), the picked
+   * one keeping `labelLarge`'s.
+   */
+  quietLabels?: boolean;
   /** Names the group for assistive tech. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -57,19 +75,29 @@ const ButtonGroup = ({
   onValueChange,
   multiSelect = false,
   type = "standard",
+  tone = "primary",
   mode = "tonal",
   size = "s",
+  height: heightProp,
+  paddingHorizontal,
+  quietLabels = false,
   accessibilityLabel,
   style,
   testID,
 }: ButtonGroupProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const height = HEIGHTS[size];
+  const height = heightProp ?? HEIGHTS[size];
   const round = height / 2;
-  const connected = type === "connected";
-  const idle = getButtonColors(theme, mode, "primary");
-  const picked = getButtonColors(theme, "filled", "primary");
+  const segmented = type === "segmented";
+  const connected = type === "connected" || segmented;
+  const neutral = segmented && tone === "neutral";
+  const idle = neutral
+    ? {
+        ...getButtonColors(theme, "text", "primary"),
+        on: theme.colors.onSurfaceVariant,
+      }
+    : getButtonColors(theme, segmented ? "text" : mode, "primary");
 
   const roles = selectionRoles(multiSelect);
   const press = (v: string) =>
@@ -80,6 +108,7 @@ const ButtonGroup = ({
       const r = selected ? theme.shape.medium : round;
       return { borderRadius: r };
     }
+    if (segmented) return { borderRadius: 0 };
     if (selected) return { borderRadius: round };
     const inner = theme.shape.small;
     const first = index === 0;
@@ -98,14 +127,22 @@ const ButtonGroup = ({
       accessibilityLabel={accessibilityLabel}
       style={[
         styles.row,
-        { gap: connected ? CONNECTED_GAP : theme.spacing.s },
+        { gap: segmented ? 0 : connected ? CONNECTED_GAP : theme.spacing.s },
+        segmented && {
+          borderWidth: 1,
+          borderColor: neutral ? theme.colors.outline : theme.colors.primary,
+          borderRadius: round,
+          overflow: "hidden" as const,
+        },
         style,
       ]}
       testID={testID}
     >
       {options.map((option, index) => {
         const selected = isSelected(value, option.value, multiSelect);
-        const colors = selected ? picked : idle;
+        const colors = selected
+          ? getButtonColors(theme, "filled", option.color ?? "primary")
+          : idle;
         const corners = cornersFor(index, selected);
         return (
           <TouchableRipple
@@ -127,10 +164,13 @@ const ButtonGroup = ({
               {
                 height,
                 paddingHorizontal:
-                  size === "xs"
+                  paddingHorizontal ??
+                  (size === "xs" || size === "xxs"
                     ? theme.spacing.m - theme.spacing.xs
-                    : theme.spacing.m,
-                borderWidth: mode === "outlined" && !selected ? 1 : 0,
+                    : theme.spacing.m),
+                ...(size === "xxs" && { minWidth: 0 }),
+                borderWidth:
+                  mode === "outlined" && !segmented && !selected ? 1 : 0,
                 borderColor: colors.border ?? "transparent",
               },
               connected && styles.connected,
@@ -142,7 +182,15 @@ const ButtonGroup = ({
             )}
             {!!option.label && (
               <Typography
-                variant="labelLarge"
+                variant={
+                  size === "xxs"
+                    ? selected
+                      ? "labelMedium"
+                      : "bodySmall"
+                    : quietLabels && segmented && !selected
+                      ? "bodyMedium"
+                      : "labelLarge"
+                }
                 numberOfLines={1}
                 style={{ color: colors.on }}
               >

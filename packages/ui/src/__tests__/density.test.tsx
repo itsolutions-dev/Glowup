@@ -1,6 +1,6 @@
 import React from "react";
 import { render } from "@testing-library/react-native";
-import { Button, Input, Select, ThemeProvider } from "..";
+import { Button, DatePicker, Input, Select, ThemeProvider } from "..";
 
 const json = async (ui: React.ReactElement) =>
   JSON.stringify((await render(<ThemeProvider>{ui}</ThemeProvider>)).toJSON());
@@ -30,6 +30,27 @@ describe("density", () => {
       '"minHeight":40',
     );
     expect(await json(select())).toContain('"minHeight":52');
+  });
+
+  it("makes the DatePicker field 40 high only when asked, 52 otherwise, whatever the ThemeProvider's density", async () => {
+    const picker = (props = {}) => (
+      <DatePicker
+        label="Valid until"
+        value={null}
+        onChange={() => {}}
+        {...props}
+      />
+    );
+    expect(await json(picker({ density: "dense" }))).toContain(
+      '"minHeight":40',
+    );
+    expect(await json(picker())).toContain('"minHeight":52');
+    const provided = JSON.stringify(
+      (
+        await render(<ThemeProvider density="dense">{picker()}</ThemeProvider>)
+      ).toJSON(),
+    );
+    expect(provided).toContain('"minHeight":52');
   });
 
   it("does not give Select a percentage height, which native layout cannot resolve", async () => {

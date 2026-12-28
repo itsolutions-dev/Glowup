@@ -26,6 +26,24 @@ describe("the document's invariants", () => {
     wide.items[0].layout!.w = 8;
     expect(checkDocument(wide)).toContain("n1: columns 6, width 8");
 
+    const fit = clone();
+    fit.grid.fitRows = 15;
+    expect(checkDocument(fit)).toEqual([]);
+    for (const fitRows of [0, 49, 2.5]) {
+      fit.grid.fitRows = fitRows;
+      expect(checkDocument(fit)).toEqual([
+        `grid: fitRows ${fitRows} is not a whole number 1 to 48`,
+      ]);
+    }
+
+    const yields = clone();
+    yields.items[2].layout!.yieldTo = "left";
+    expect(checkDocument(yields)).toEqual([]);
+    (yields.items[2].layout as { yieldTo?: string }).yieldTo = "right";
+    expect(checkDocument(yields)).toEqual([
+      "n5: yieldTo right is not above or left",
+    ]);
+
     const outside = clone();
     outside.items[2].layout = { x: 10, y: 4, w: 4, h: 3 };
     expect(checkDocument(outside)).toContain("n5: outside the 12 columns");

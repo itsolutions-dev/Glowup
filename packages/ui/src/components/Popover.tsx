@@ -19,6 +19,7 @@ import { useTheme, Theme } from "../providers/ThemeProvider";
 import { placeAnchored, type AnchorPosition } from "./internal/anchorPlacement";
 import { useEscapeKey } from "./internal/useEscapeKey";
 import { useOverlayTransition } from "./internal/useOverlayTransition";
+import { useHoldOpen } from "./internal/holdOpen";
 
 export type { AnchorPosition } from "./internal/anchorPlacement";
 
@@ -76,6 +77,8 @@ const Popover = ({
   // the one listening for Escape only once its show animation has ended, so a
   // press inside the fade would close the dialog or drawer under the popover.
   useEscapeKey(visible, onDismiss);
+  // A row's hover-only actions stay while a popover opened from them is open.
+  useHoldOpen(visible);
 
   const updatePosition = useCallback(() => {
     if (anchorRef.current) {

@@ -21,6 +21,7 @@ import { fieldWidth } from "./internal/fieldWidth";
 import { filledField } from "./internal/fieldVariant";
 import { a11yState, ariaDisabledRef } from "./internal/a11yState";
 import OwnScroller from "./internal/OwnScroller";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 
 export interface Option {
   /** The row's key. Defaults to the value as a string. */
@@ -28,6 +29,14 @@ export interface Option {
   label: string;
   value: any;
   icon?: MaterialCommunityIconsGlyphs;
+  /** A second line under the label, in the open list. Single select only. */
+  description?: string;
+  /** Any node at the end of the row, before the check: a count, a badge, a shortcut. Single select only. */
+  trailing?: React.ReactNode;
+  /** A small dot in this role's colour before the label, on the closed field and in the open list: a category that has a colour. Single select only. */
+  dot?: ColorRole;
+  /** A soft tint for the row in the open list: the role's container behind, its `on` container colour for the text. Single select only. */
+  tone?: ColorRole;
 }
 
 const optionKey = (option: Option) => option.id ?? String(option.value);
@@ -102,6 +111,21 @@ export interface SelectProps {
    */
   density?: Density;
   /**
+   * The control's own height in px, in place of the density's 40 (dense) or 52, for a field that sits in a
+   * tighter row. Defaults to the density's.
+   */
+  height?: number;
+  /**
+   * Draws the label above the field in `onSurfaceVariant`, as `Input` does, instead of
+   * `primary`. Defaults to `false`.
+   */
+  quietLabel?: boolean;
+  /**
+   * Draws the selected option's `trailing` on the closed field as well, before the arrow: a currency chip, a count.
+   * Single select only. Defaults to `false`: the field shows the label alone.
+   */
+  fieldTrailing?: boolean;
+  /**
    * Keeps the line under the field even with no error, so an error appearing
    * does not push the next field down. Default false.
    */
@@ -136,6 +160,9 @@ const Select = ({
   showAsChips = false,
   defaultOpen = false,
   density,
+  height,
+  quietLabel = false,
+  fieldTrailing = false,
   reserveHelperText = false,
   testID,
 }: SelectProps) => {
@@ -143,7 +170,10 @@ const Select = ({
   const dense = useDensity(density) === "dense";
   const [visible, setVisible] = useState(defaultOpen);
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
+  const styles = useMemo(
+    () => makeStyles(theme, dense, height),
+    [theme, dense, height],
+  );
   const valueType = dense
     ? theme.typography.bodyMedium
     : theme.typography.bodyLarge;
@@ -222,6 +252,17 @@ const Select = ({
     }
     return (
       <View style={styles.leftSlot}>
+        {selectedOption && !!selectedOption.dot && (
+          <View
+            style={[
+              styles.dot,
+              {
+                backgroundColor: colorRoleTokens(theme, selectedOption.dot)
+                  .main,
+              },
+            ]}
+          />
+        )}
         {selectedOption && !!selectedOption.icon && (
           <Icons
             name={selectedOption.icon}
@@ -315,6 +356,11 @@ const Select = ({
         )}
 
         <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {fieldTrailing && !multiple && selectedOption?.trailing != null && (
+            <View style={{ marginRight: theme.spacing.xs }}>
+              {selectedOption.trailing}
+            </View>
+          )}
           {clearable && (
             <Pressable
               accessibilityRole="button"
@@ -353,7 +399,13 @@ const Select = ({
         <Text
           style={[
             theme.typography.bodySmall,
-            { color: theme.colors.primary, marginBottom: 4, marginLeft: 4 },
+            {
+              color: quietLabel
+                ? theme.colors.onSurfaceVariant
+                : theme.colors.primary,
+              marginBottom: 4,
+              marginLeft: 4,
+            },
           ]}
         >
           {required ? `${label} *` : label}
@@ -392,6 +444,10 @@ const Select = ({
                 initialNumToRender={options.length > 100 ? 12 : 100}
                 renderItem={({ item: option }) => {
                   const optionDisabled = disabled || isOptionDisabled(option);
+                  const soft =
+                    !multiple && option.tone
+                      ? colorRoleTokens(theme, option.tone)
+                      : undefined;
                   const isSelected = multiple
                     ? selectedValues.includes(option.value)
                     : value === option.value;
@@ -428,12 +484,12 @@ const Select = ({
                         optionStyle,
                         {
                           backgroundColor: optionDisabled
-                            ? "transparent"
+                            ? (soft?.container ?? "transparent")
                             : pressed
                               ? theme.colors.primaryContainer // Pressed state
                               : hovered
                                 ? theme.colors.surfaceContainerHigh // Hover state (Web only)
-                                : "transparent",
+                                : (soft?.container ?? "transparent"),
                         },
                         // The checkbox dims itself in a multiple select.
                         optionDisabled && !multiple && { opacity: 0.38 },
@@ -457,6 +513,19 @@ const Select = ({
                         {!multiple && (
                           <View style={styles.innerContent}>
                             <View style={styles.leftSlot}>
+                              {!!option.dot && (
+                                <View
+                                  style={[
+                                    styles.dot,
+                                    {
+                                      backgroundColor: colorRoleTokens(
+                                        theme,
+                                        option.dot,
+                                      ).main,
+                                    },
+                                  ]}
+                                />
+                              )}
                               {!!option.icon && (
                                 <Icons
                                   name={option.icon}
@@ -469,19 +538,38 @@ const Select = ({
                                   style={styles.leadingIcon}
                                 />
                               )}
-                              <Text
-                                style={[
-                                  theme.typography.bodyLarge,
-                                  {
-                                    color: isSelected
-                                      ? theme.colors.primary
-                                      : theme.colors.onSurface,
-                                  },
-                                ]}
-                              >
-                                {option.label}
-                              </Text>
+                              <View style={styles.optionText}>
+                                <Text
+                                  style={[
+                                    theme.typography.bodyLarge,
+                                    {
+                                      color: soft
+                                        ? soft.onContainer
+                                        : isSelected
+                                          ? theme.colors.primary
+                                          : theme.colors.onSurface,
+                                    },
+                                  ]}
+                                >
+                                  {option.label}
+                                </Text>
+                                {!!option.description && (
+                                  <Text
+                                    style={[
+                                      theme.typography.bodySmall,
+                                      { color: theme.colors.onSurfaceVariant },
+                                    ]}
+                                  >
+                                    {option.description}
+                                  </Text>
+                                )}
+                              </View>
                             </View>
+                          </View>
+                        )}
+                        {!multiple && option.trailing != null && (
+                          <View style={styles.optionTrailing}>
+                            {option.trailing}
                           </View>
                         )}
                         {!multiple && isSelected && option.value != null && (
@@ -512,7 +600,7 @@ const Select = ({
 
 export default Select;
 
-const makeStyles = (theme: Theme, dense: boolean) =>
+const makeStyles = (theme: Theme, dense: boolean, height?: number) =>
   StyleSheet.create({
     wrapper: {
       marginBottom: dense ? 12 : 20,
@@ -520,7 +608,7 @@ const makeStyles = (theme: Theme, dense: boolean) =>
     selectContainer: {
       // No `height: "100%"`: its parents have no height, and on iOS and Android
       // it resolved to a tall box that `density` could not shrink.
-      minHeight: dense ? 40 : 52,
+      minHeight: height ?? (dense ? 40 : 52),
       borderRadius: 12,
       paddingHorizontal: 16,
       flexDirection: "row",
@@ -552,12 +640,24 @@ const makeStyles = (theme: Theme, dense: boolean) =>
     leadingIcon: {
       marginRight: 12,
     },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      marginRight: 12,
+    },
     // No height: "100%": inside the virtualized list it was measured against
     // the list, and every option grew to a third of it (seen on Android, 2/11).
     innerContent: {
       flex: 1,
       flexDirection: "column",
       justifyContent: "center",
+    },
+    optionText: {
+      flex: 1,
+    },
+    optionTrailing: {
+      marginLeft: 8,
     },
     menuContent: {
       minWidth: 150,

@@ -30,10 +30,25 @@ export interface StepperProps {
   onBack?: () => void;
   /** `"dots"` / `"progress"`: draws Next, which calls this. Disabled on the last step unless `submitStep`. */
   onNext?: () => void;
+  /**
+   * `"dots"` / `"progress"`: holds Next back while the step is not answered yet. It also
+   * holds the last step's submit button. Defaults to `false`.
+   */
+  nextDisabled?: boolean;
   /** The Back button's label. Defaults to "Back". */
   backLabel?: string;
   /** The Next button's label. Defaults to "Next". */
   nextLabel?: string;
+  /**
+   * `"dots"` / `"progress"`: style for the Back and Next buttons, after their own: a taller
+   * button (`paddingVertical`), a width.
+   */
+  buttonStyle?: object;
+  /**
+   * `"dots"` / `"progress"`: how Back and Next look while disabled, as `Button`'s
+   * `disabledTone`. Defaults to `"faded"`.
+   */
+  disabledTone?: "faded" | "neutral";
   /**
    * On the last step, Next becomes a filled `type="submit"` button: it
    * submits the enclosing `Form` instead of calling `onNext`. Outside a
@@ -63,8 +78,11 @@ const Stepper = ({
   variant = "steps",
   onBack,
   onNext,
+  nextDisabled = false,
   backLabel = "Back",
   nextLabel = "Next",
+  buttonStyle,
+  disabledTone,
   submitStep = false,
   onCancel,
 }: StepperProps) => {
@@ -129,6 +147,8 @@ const Stepper = ({
             <Button
               variant="text"
               iconName="chevron-left"
+              style={buttonStyle}
+              disabledTone={disabledTone}
               disabled={first ? !onCancel : !onBack}
               onClick={first ? onCancel : onBack}
             >
@@ -144,7 +164,11 @@ const Stepper = ({
               type={submit ? "submit" : "button"}
               iconName={submit ? undefined : "chevron-right"}
               iconPosition="end"
-              disabled={submit ? !inForm && !onNext : last || !onNext}
+              style={buttonStyle}
+              disabledTone={disabledTone}
+              disabled={
+                nextDisabled || (submit ? !inForm && !onNext : last || !onNext)
+              }
               onClick={submit && inForm ? undefined : onNext}
             >
               {nextLabel}

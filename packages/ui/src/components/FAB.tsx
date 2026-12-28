@@ -15,6 +15,7 @@ import { useTheme, getFocusRing } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { useStateLayer } from "./TouchableRipple";
 import { cornerStyle, type Corner } from "./internal/cornerPlacement";
+import { gradientStyle } from "../providers/gradient";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
@@ -49,6 +50,13 @@ export interface FABProps {
   variant?: FABVariant;
   /** Defaults to `"medium"`. */
   size?: FABSize;
+  /**
+   * `"container"` (the default) is the tonal `primaryContainer` fill, `"primary"` the
+   * solid `primary` one: the page's one main action. `"brand"` is the palette's gradient and
+   * its content colour, as `Button brand` (not drawn by `animated`; without a `gradient` in the
+   * palette it is `primary`).
+   */
+  tone?: "container" | "primary" | "brand";
   position?: FABPosition;
   placement?: FABPlacement;
   disabled?: boolean;
@@ -123,6 +131,7 @@ const StaticFab = ({
   onClick,
   variant = "icon",
   size = "medium",
+  tone = "container",
   position = "bottom-right",
   placement = "floating",
   disabled,
@@ -133,10 +142,22 @@ const StaticFab = ({
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
   const insets = useInsets();
-  const stateLayer = useStateLayer(
-    theme.colors.primaryContainer,
-    theme.colors.onPrimaryContainer,
-  );
+  const gradient =
+    tone === "brand" && theme.gradient
+      ? gradientStyle(theme.gradient.from, theme.gradient.to)
+      : undefined;
+  const solid = tone === "primary" || tone === "brand";
+  const fill = gradient
+    ? theme.gradient!.from
+    : solid
+      ? theme.colors.primary
+      : theme.colors.primaryContainer;
+  const onFill = gradient
+    ? theme.gradient!.on
+    : solid
+      ? theme.colors.onPrimary
+      : theme.colors.onPrimaryContainer;
+  const stateLayer = useStateLayer(fill, onFill);
 
   const m = METRICS[size];
   const isExtended = variant === "extended" && !!label;
@@ -166,24 +187,23 @@ const StaticFab = ({
         placement === "inline" ? null : cornerStyle(position, insets),
         // The M3 state layer, not a hex string with an alpha suffix glued on:
         // that only worked for 6-digit hex and skipped the press state.
-        { backgroundColor: stateLayer(state, disabled) },
+        // A gradient hides a background colour: its feedback is the ring alone.
+        gradient && !disabled
+          ? gradient
+          : { backgroundColor: stateLayer(state, disabled) },
         (state.hovered || state.pressed) && !disabled && getFocusRing(theme),
         disabled && styles.disabled,
         customStyle,
       ]}
     >
-      <Icons
-        name={icon}
-        size={m.icon}
-        color={theme.colors.onPrimaryContainer}
-      />
+      <Icons name={icon} size={m.icon} color={onFill} />
       {isExtended && (
         <Text
           style={[
             size === "large"
               ? theme.typography.titleLarge
               : theme.typography.labelLarge,
-            { color: theme.colors.onPrimaryContainer, marginLeft: m.labelGap },
+            { color: onFill, marginLeft: m.labelGap },
           ]}
         >
           {label}
@@ -198,6 +218,7 @@ const AnimatedFab = ({
   label,
   onClick,
   size = "medium",
+  tone = "container",
   extended = true,
   animateFrom = "right",
   iconMode = "static",
@@ -212,10 +233,12 @@ const AnimatedFab = ({
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
   const insets = useInsets();
-  const stateLayer = useStateLayer(
-    theme.colors.primaryContainer,
-    theme.colors.onPrimaryContainer,
-  );
+  const solid = tone === "primary" || tone === "brand";
+  const fill = solid ? theme.colors.primary : theme.colors.primaryContainer;
+  const onFill = solid
+    ? theme.colors.onPrimary
+    : theme.colors.onPrimaryContainer;
+  const stateLayer = useStateLayer(fill, onFill);
   const m = METRICS[size];
   const labelStyle =
     size === "large"
@@ -273,7 +296,7 @@ const AnimatedFab = ({
       style={[
         labelStyle,
         styles.label,
-        { color: theme.colors.onPrimaryContainer, opacity: labelOpacity },
+        { color: onFill, opacity: labelOpacity },
       ]}
     >
       {label}
@@ -342,7 +365,7 @@ const AnimatedFab = ({
         <Icons
           name={icon}
           size={m.icon}
-          color={theme.colors.onPrimaryContainer}
+          color={onFill}
           // Centres the glyph in the collapsed circle.
           style={{ marginHorizontal: (m.box - m.icon) / 2 }}
         />

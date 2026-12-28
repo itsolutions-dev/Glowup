@@ -1,7 +1,7 @@
 import React from "react";
 import { render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { Chip, ThemeProvider, palettes, type ThemePalette } from "..";
+import { Chip, ThemeProvider, palettes, useTheme, type ThemePalette } from "..";
 
 const iconSizes = async (
   palette: ThemePalette,
@@ -30,4 +30,55 @@ describe("Chip icon size", () => {
       expect(await iconSizes(palettes.databeasy, size)).toEqual([expected]);
     },
   );
+});
+
+describe("Chip label on a colour role", () => {
+  it("reads in the colour that sits on the filled role, not in the accent it is painted with", async () => {
+    let onInfo = "";
+    const Probe = () => {
+      onInfo = useTheme().theme.colors.onInfo;
+      return null;
+    };
+    const view = await render(
+      <ThemeProvider initialMode="light">
+        <Probe />
+        <Chip label="Sent" color="info" />
+        <Chip label="Plain" />
+      </ThemeProvider>,
+    );
+    const color = (label: string) =>
+      StyleSheet.flatten(view.getByText(label).props.style).color;
+    expect(color("Sent")).toBe(onInfo);
+    expect(color("Plain")).not.toBe(onInfo);
+  });
+
+  it("draws the label of a tonal role chip in its container's on-colour and an outlined one in the role", async () => {
+    let theme: ReturnType<typeof useTheme>["theme"];
+    const Probe = () => {
+      theme = useTheme().theme;
+      return null;
+    };
+    const view = await render(
+      <ThemeProvider initialMode="light">
+        <Probe />
+        <Chip label="Tonal" color="warning" variant="tonal" />
+        <Chip label="Outlined" color="success" variant="outlined" />
+      </ThemeProvider>,
+    );
+    const color = (label: string) =>
+      StyleSheet.flatten(view.getByText(label).props.style).color;
+    expect(color("Tonal")).toBe(theme!.colors.onWarningContainer);
+    expect(color("Outlined")).toBe(theme!.colors.success);
+  });
+
+  it("takes labelStyle on the label", async () => {
+    const view = await render(
+      <ThemeProvider>
+        <Chip label="Tag" size="xs" labelStyle={{ fontSize: 9 }} />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(view.getByText("Tag").props.style).fontSize).toBe(
+      9,
+    );
+  });
 });

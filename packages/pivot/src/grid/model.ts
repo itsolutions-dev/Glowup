@@ -2,6 +2,7 @@
 // (what a cell shows, which rows can open, the captions of the totals) are those of AuraPivot's
 // compact grid (components/PivotTable/PivotTable.tsx there), so both show the same report alike.
 import type { InternalSlice, FormatSnapshot } from "../core/PivotEngine";
+import type { TreeNode } from "../core/types";
 import {
   measureKeyOf,
   type AxisLeaf,
@@ -20,6 +21,26 @@ export interface GridColumn {
   nodeKey: string;
   label: string;
   isTotal: boolean;
+  canToggle: boolean;
+  isExpanded: boolean;
+  /** The measure the column carries: its `uniqueName` and its caption (none when the measures are not on the columns). */
+  measure?: string;
+  measureCaption?: string;
+  /** The column is the total of a group of columns (a year over its months) or the grand total: not one of the members. */
+  isGroupTotal?: boolean;
+}
+
+/**
+ * One cell of a header band, over `span` columns. A `member` is a value of a column field (a year, a month) and opens and
+ * closes when it has members under it; a `total` is the total of the group above it (`Total 2026`) or the grand total; a
+ * `blank` has nothing to say (the grand total column under its caption).
+ */
+export interface GridBandCell {
+  key: string;
+  label: string;
+  span: number;
+  kind: "member" | "total" | "blank";
+  nodeKey?: string;
   canToggle: boolean;
   isExpanded: boolean;
 }
@@ -50,6 +71,13 @@ export interface GridRow {
 export interface GridModel {
   columns: GridColumn[];
   rows: GridRow[];
+  /**
+   * With `bands`: the header as rows of cells, one for each column field from the outermost in, each cell over the columns it
+   * covers. The measures' captions are on the columns.
+   */
+  bands?: GridBandCell[][];
+  /** With `bands`: the caption of the first field of the rows, which the header's corner carries. */
+  corner?: string;
   /** No data row reaches the report (none loaded, or the filters leave none), or nothing to lay out. */
   empty: boolean;
 }
@@ -61,6 +89,10 @@ export interface GridModelInput {
   metadata?: Record<string, { caption?: string }>;
   locale?: string;
   localization?: LocalizationDictionary;
+  /** Build the header as bands (`GridModel.bands`), one for each field of the columns, the grand-total column and the group totals told apart. */
+  bands?: boolean;
+  /** Where the grand-total row goes: `top` (default), where the engine puts it, or `bottom`, after the last row. */
+  grandTotal?: "top" | "bottom";
 }
 
 const section = (t: unknown, name: string): Record<string, string> => {
@@ -76,6 +108,94 @@ export const gridStrings = (localization?: LocalizationDictionary) =>
 
 const RATIOS = new Set(["ratioTotal", "currentRatio"]);
 
+/** For each node of a tree, by key, the nodes from the outermost field down to it (the root is not one of them). */
+const pathsByKey = (root: TreeNode): Map<string, TreeNode[]> => {
+  const found = new Map<string, TreeNode[]>();
+  const walk = (node: TreeNode, path: TreeNode[]) => {
+    found.set(node.key, path);
+    (node.children || []).forEach((child) => walk(child, [...path, child]));
+  };
+  walk(root, []);
+  return found;
+};
+
+/**
+ * The header of the columns as bands. A column's node and the ones above it give its cell in each band from the outermost in;
+ * under its own band a group's total says `Total 2026`, and the grand total has its caption in the first and nothing under it.
+ * Neighbouring columns that give the same cell in a band are one cell over all of them.
+ */
+const bandsOf = ({
+  leaves,
+  root,
+  levels,
+  grandTotalCaption,
+  subtotalTemplate,
+}: {
+  leaves: AxisLeaf[];
+  root: TreeNode;
+  levels: number;
+  grandTotalCaption: string;
+  subtotalTemplate: string;
+}): GridBandCell[][] => {
+  const paths = pathsByKey(root);
+  const cellFor = (leaf: AxisLeaf, level: number): GridBandCell => {
+    if (leaf.depth < 0) {
+      return level === 0
+        ? {
+            key: "total",
+            label: grandTotalCaption,
+            span: 1,
+            kind: "total",
+            canToggle: false,
+            isExpanded: true,
+          }
+        : {
+            key: `blank:${level}`,
+            label: "",
+            span: 1,
+            kind: "blank",
+            canToggle: false,
+            isExpanded: true,
+          };
+    }
+    const own = leaf.nodeKey || leaf.key;
+    if (level > leaf.depth) {
+      return {
+        key: `${own}#total`,
+        label: subtotalTemplate.replace(
+          "{member}",
+          leaf.memberCaption ?? leaf.caption,
+        ),
+        span: 1,
+        kind: "total",
+        canToggle: false,
+        isExpanded: true,
+      };
+    }
+    // The node of this level: the leaf's own, or the one above it that many levels up.
+    const node = paths.get(own)?.[level];
+    return {
+      key: node?.key ?? `${own}:${level}`,
+      label: node?.caption ?? "",
+      span: 1,
+      kind: "member",
+      nodeKey: node?.key,
+      canToggle: (node?.children?.length ?? 0) > 0,
+      isExpanded: node?.isExpanded !== false,
+    };
+  };
+  return Array.from({ length: levels }, (_, level) => {
+    const cells: GridBandCell[] = [];
+    leaves.forEach((leaf) => {
+      const cell = cellFor(leaf, level);
+      const last = cells[cells.length - 1];
+      if (last && last.key === cell.key) last.span += 1;
+      else cells.push(cell);
+    });
+    return cells;
+  });
+};
+
 export const buildGridModel = ({
   matrix,
   slice,
@@ -83,6 +203,8 @@ export const buildGridModel = ({
   metadata,
   locale,
   localization,
+  bands = false,
+  grandTotal = "top",
 }: GridModelInput): GridModel => {
   const grid = section(localization, "grid");
 
@@ -143,6 +265,13 @@ export const buildGridModel = ({
     isTotal: !!c.isTotal,
     canToggle: hasChildren(c) && !c.isTotal && owns(c),
     isExpanded: c.isExpanded !== false,
+    ...(bands
+      ? {
+          measure: c.measureKey?.split(":")[0],
+          measureCaption: c.measureCaption,
+          isGroupTotal: !!c.isTotal || hasChildren(c),
+        }
+      : null),
   }));
 
   const cellOf = (row: AxisLeaf, col: AxisLeaf): GridCell => {
@@ -206,9 +335,28 @@ export const buildGridModel = ({
     };
   });
 
+  if (grandTotal === "bottom") {
+    const at = rows.findIndex((row) => row.isGrandTotal);
+    if (at >= 0) rows.push(...rows.splice(at, 1));
+  }
+
   return {
     columns,
     rows,
+    ...(bands
+      ? {
+          bands: bandsOf({
+            leaves: colLeaves,
+            root: matrix.colRoot,
+            levels: (slice.columns || []).filter(
+              (field) => field.uniqueName !== "Measures",
+            ).length,
+            grandTotalCaption: totalCaption,
+            subtotalTemplate: grid.subtotalCaptionTemplate || "{member} Total",
+          }),
+          corner: metadata?.[slice.rows?.[0]?.uniqueName]?.caption,
+        }
+      : null),
     empty:
       (matrix.sourceRows || []).length === 0 ||
       rows.length === 0 ||

@@ -235,13 +235,17 @@ draw a native shadow per level.
 
 Pressable content surface.
 
-| Prop               | Type                                             | Default  | Req | Description                        |
-| ------------------ | ------------------------------------------------ | -------- | --- | ---------------------------------- |
-| children           | ReactNode                                        | —        | ✓   |                                    |
-| variant            | `"elevated" \| "filled" \| "outlined" \| "glow"` | `filled` |     |                                    |
-| onClick            | () => void                                       |          |     | Makes it interactive (button role) |
-| accessibilityLabel | string                                           |          |     |                                    |
-| style              | ViewStyle                                        |          |     |                                    |
+| Prop               | Type                                             | Default  | Req | Description                                                                                                                          |
+| ------------------ | ------------------------------------------------ | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| children           | ReactNode                                        | —        | ✓   |                                                                                                                                      |
+| variant            | `"elevated" \| "filled" \| "outlined" \| "glow"` | `filled` |     |                                                                                                                                      |
+| onClick            | () => void                                       |          |     | Makes it interactive (button role)                                                                                                   |
+| accessibilityLabel | string                                           |          |     |                                                                                                                                      |
+| selected           | boolean                                          |          |     | The chosen one of a set: a primary border                                                                                            |
+| hoverOverlay       | ReactNode                                        |          |     | Covers the card, on a scrim, while the pointer or the keyboard focus is on it: a media tile's caption. Web only; it takes no touches |
+| overlayTone        | `"scrim" \| "primary"`                          | `scrim`  |     | The veil of the `hoverOverlay`: the `scrim` role at 60%, or `primary` at 70%, a blue that lets the tile show through |
+| elevation          | `1 \| 2 \| 3 \| 4 \| 5`                          |          |     | Lifts the card to a `Paper` level: that level's surface role and, on the web, its shadow from `theme.components.paper.shadow`, over the variant's. A tile on a page of another colour |
+| style              | ViewStyle                                        |          |     |                                                                                                                                      |
 
 ---
 
@@ -332,30 +336,35 @@ whole section.)
 
 ### Button
 
-| Prop               | Type                                          | Default              | Req | Description                                                                       |
-| ------------------ | --------------------------------------------- | -------------------- | --- | --------------------------------------------------------------------------------- |
-| children           | ReactNode                                     |                      |     | Label                                                                             |
-| onClick            | () => void                                    |                      |     |                                                                                   |
-| variant            | `"filled" \| "tonal" \| "outlined" \| "text"` | `filled`             |     |                                                                                   |
-| color              | `ButtonColor`                                 | `primary`            |     | Colour role, see below                                                            |
-| brand              | boolean                                       | `false`              |     | `filled` only: the palette's gradient and its content colour; one per screen      |
-| iconName           | icon                                          |                      |     | Leading/trailing icon                                                             |
-| iconPosition       | `"start" \| "end"`                            | `start`              |     | Icon side relative to the label                                                   |
-| iconStyle          | object                                        |                      |     |                                                                                   |
-| size               | number                                        | `theme.shape.medium` |     | Icon size                                                                         |
-| fullWidth          | boolean                                       | `false`              |     | Stretch to parent width                                                           |
-| disabled           | boolean                                       | `false`              |     |                                                                                   |
-| loading            | boolean                                       | `false`              |     | Shows inline spinner                                                              |
-| busy               | boolean                                       | `false`              |     | Blocks presses, aria-busy                                                         |
-| underlay           | ReactNode                                     |                      |     | Drawn behind the label                                                            |
-| labelStyle         | TextStyle                                     |                      |     | After the type style                                                              |
-| accessibilityLabel | string                                        |                      |     | Falls back to string child                                                        |
-| type               | `"button" \| "submit"`                        | `button`             |     | `"submit"` submits the enclosing `Form` after `onClick`; ignored outside a `Form` |
-| accessibilityHint  | string                                        |                      |     |                                                                                   |
-| testID             | string                                        |                      |     |                                                                                   |
-| style              | object                                        |                      |     |                                                                                   |
+| Prop               | Type                                                      | Default              | Req | Description                                                                                                                                     |
+| ------------------ | --------------------------------------------------------- | -------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| children           | ReactNode                                                 |                      |     | Label                                                                                                                                           |
+| onClick            | () => void                                                |                      |     |                                                                                                                                                 |
+| variant            | `"filled" \| "tonal" \| "outlined" \| "dashed" \| "text"` | `filled`             |     | `dashed` is an outlined button with a dashed outline: the "add" action of a list                                                                |
+| color              | `ButtonColor`                                             | `primary`            |     | Colour role, see below                                                                                                                          |
+| brand              | boolean                                                   | `false`              |     | `filled` only: the palette's gradient and its content colour; one per screen or per row                                                         |
+| surface            | `"default" \| "primary"`                                  | `default`            |     | `"primary"` is for a primary-coloured parent (a card on the brand colour): a `text` button reads in `onPrimary`, its hover and press layers drawn over the primary, not over a light surface that hides the label; other variants ignore it |
+| iconName           | icon                                                      |                      |     | Leading/trailing icon                                                                                                                           |
+| iconPosition       | `"start" \| "end"`                                        | `start`              |     | Icon side relative to the label                                                                                                                 |
+| endIconName        | icon                                                      |                      |     | A second icon at the very end, after the label and the badge: the caret of a button that opens a menu                                           |
+| badge              | number                                                    |                      |     | A count after the label; hidden at `0`                                                                                                          |
+| badgeColor         | `ColorRole`                                               | `error`              |     | The role of the `badge` pill                                                                                                                    |
+| iconStyle          | object                                                    |                      |     |                                                                                                                                                 |
+| size               | number                                                    | `theme.shape.medium` |     | Icon size                                                                                                                                       |
+| fullWidth          | boolean                                                   | `false`              |     | Stretch to parent width                                                                                                                         |
+| disabled           | boolean                                                   | `false`              |     |                                                                                                                                                 |
+| disabledTone       | `"faded" \| "neutral"`                                    | `faded`              |     | While disabled: `faded` keeps the colours at 38% opacity; `neutral` draws the M3 grey button (`onSurface` at 12% as the fill, 38% as the label) |
+| loading            | boolean                                                   | `false`              |     | Shows inline spinner                                                                                                                            |
+| busy               | boolean                                                   | `false`              |     | Blocks presses, aria-busy                                                                                                                       |
+| underlay           | ReactNode                                                 |                      |     | Drawn behind the label                                                                                                                          |
+| labelStyle         | TextStyle                                                 |                      |     | After the type style                                                                                                                            |
+| accessibilityLabel | string                                                    |                      |     | Falls back to string child                                                                                                                      |
+| type               | `"button" \| "submit"`                                    | `button`             |     | `"submit"` submits the enclosing `Form` after `onClick`; ignored outside a `Form`                                                               |
+| accessibilityHint  | string                                                    |                      |     |                                                                                                                                                 |
+| testID             | string                                                    |                      |     |                                                                                                                                                 |
+| style              | object                                                    |                      |     |                                                                                                                                                 |
 
-`brand` is the call to action of a screen: use it on one button per screen. It fills a `filled` button
+`brand` is the call to action of a screen: use it on one button per screen, or, in a list, on the same action of each row (one per screen or per row). It fills a `filled` button
 with the current scheme's `gradient` and sets the text to its `on` (hover and press tint it with an overlay of that colour); without a `gradient`, or in another
 variant, the button is drawn as usual.
 
@@ -592,22 +601,23 @@ positioning, to put the FAB in a toolbar or a card action row. `variant` picks t
 (a FAB that animates between an icon-only circle and a labelled pill). Drive `extended` from a
 scroll offset for the M3 shrink-on-scroll behaviour.
 
-| Prop        | Type                                                           | Default        | Req | Description                                                          |
-| ----------- | -------------------------------------------------------------- | -------------- | --- | -------------------------------------------------------------------- |
-| icon        | icon                                                           | —              | ✓   |                                                                      |
-| onClick     | () => void                                                     | —              | ✓   |                                                                      |
-| label       | string                                                         |                |     | The text of `extended` / `animated`; every variant's accessible name |
-| variant     | `"icon" \| "extended" \| "animated"`                           | `icon`         |     |                                                                      |
-| size        | `"small" \| "medium" \| "large"`                               | `medium`       |     | 40 / 56 / 96                                                         |
-| placement   | `"floating" \| "inline"`                                       | `floating`     |     | `inline` drops absolute positioning                                  |
-| position    | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `bottom-right` |     |                                                                      |
-| disabled    | boolean                                                        |                |     |                                                                      |
-| extended    | boolean                                                        | `true`         |     | `animated` only: shows the label, or collapses to the icon           |
-| animateFrom | `"left" \| "right"`                                            | `right`        |     | `animated` only: edge the label grows from                           |
-| iconMode    | `"static" \| "dynamic"`                                        | `static`       |     | `animated` only: icon stays put, or travels                          |
-| duration    | number (ms)                                                    | `150`          |     | `animated` only                                                      |
-| style       | ViewStyle                                                      |                |     |                                                                      |
-| testID      | string                                                         |                |     |                                                                      |
+| Prop        | Type                                                           | Default        | Req | Description                                                                                    |
+| ----------- | -------------------------------------------------------------- | -------------- | --- | ---------------------------------------------------------------------------------------------- |
+| icon        | icon                                                           | —              | ✓   |                                                                                                |
+| onClick     | () => void                                                     | —              | ✓   |                                                                                                |
+| label       | string                                                         |                |     | The text of `extended` / `animated`; every variant's accessible name                           |
+| variant     | `"icon" \| "extended" \| "animated"`                           | `icon`         |     |                                                                                                |
+| size        | `"small" \| "medium" \| "large"`                               | `medium`       |     | 40 / 56 / 96                                                                                   |
+| tone        | `"container" \| "primary" \| "brand"`                         | `container`    |     | `container` is the tonal fill; `primary` the solid primary one, for the page's one main action; `brand` the palette's gradient and its content colour, as `Button brand` (not `animated`) |
+| placement   | `"floating" \| "inline"`                                       | `floating`     |     | `inline` drops absolute positioning                                                            |
+| position    | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `bottom-right` |     |                                                                                                |
+| disabled    | boolean                                                        |                |     |                                                                                                |
+| extended    | boolean                                                        | `true`         |     | `animated` only: shows the label, or collapses to the icon                                     |
+| animateFrom | `"left" \| "right"`                                            | `right`        |     | `animated` only: edge the label grows from                                                     |
+| iconMode    | `"static" \| "dynamic"`                                        | `static`       |     | `animated` only: icon stays put, or travels                                                    |
+| duration    | number (ms)                                                    | `150`          |     | `animated` only                                                                                |
+| style       | ViewStyle                                                      |                |     |                                                                                                |
+| testID      | string                                                         |                |     |                                                                                                |
 
 ```tsx
 const [extended, setExtended] = useState(true);
@@ -625,11 +635,13 @@ const [extended, setExtended] = useState(true);
 
 FAB that expands a stack of labeled actions.
 
-| Prop     | Type                | Default        | Req | Description                    |
-| -------- | ------------------- | -------------- | --- | ------------------------------ |
-| actions  | `SpeedDialAction[]` | —              | ✓   | `{ id, label, icon, onPress }` |
-| mainIcon | icon                | —              | ✓   | Becomes a close icon when open |
-| position | same as FAB         | `bottom-right` |     |                                |
+| Prop      | Type                       | Default        | Req | Description                                                                                                                                                                                                            |
+| --------- | -------------------------- | -------------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| actions   | `SpeedDialAction[]`        | —              | ✓   | `{ id, label, icon, onPress }`                                                                                                                                                                                         |
+| mainIcon  | icon                       | —              | ✓   | Becomes a close icon when open                                                                                                                                                                                         |
+| position  | same as FAB                | `bottom-right` |     |                                                                                                                                                                                                                        |
+| tone      | `"container" \| "primary"` | `container`    |     | The trigger's fill, as `FAB`'s: `primary` is the solid primary one. While closed, the invisible actions let presses through to what is under them                                                                      |
+| placement | `"floating" \| "inline"`   | `floating`     |     | `inline` leaves the place to the parent (a corner of a grid, as `FAB placement="inline"`); `position` then only picks the side the labels open to. Open, its dismiss layer is the window's size, clipped by the parent |
 
 ### ToggleButton
 
@@ -657,8 +669,8 @@ Segmented button set (single or multi select).
 
 ### ButtonGroup
 
-M3 Expressive button group: `type="standard"` (spaced) or `"connected"` (joined, the successor of
-segmented buttons), single or `multiSelect`, sizes `xs`/`s`/`m`. Same `options`/`value` shape as
+M3 Expressive button group: `type="standard"` (spaced), `"connected"` (joined, the successor of
+segmented buttons) or `"segmented"` (one outlined track in the primary colour, the selected segment filled, no gap between them; `mode` does not apply), single or `multiSelect`, sizes `xxs` (24 px, the picked label in `labelMedium` and the others regular, no minimum width, for a control inside a row of text)/`xs`/`s`/`m`; `tone="neutral"` draws a segmented track in the outline colour with the unpicked labels in `onSurfaceVariant`, for answers that carry their own colour, and an option's `color` (a `ColorRole`) is the fill it takes while picked (yes green, no red). `height` (dp) and `paddingHorizontal` (dp) replace the size's; `quietLabels` draws a segmented control's unpicked labels in the regular weight (`bodyMedium`), the picked one in `labelLarge`'s. Same `options`/`value` shape as
 ToggleButtonGroup; selection changes shape as well as colour. Props: see the API reference on its page of the docs site (generated from the source).
 
 ### SplitButton
@@ -668,26 +680,98 @@ A primary action (`children`, `iconName`, `onPress`) joined to a trailing button
 
 ### Chip
 
-| Prop     | Type                                   | Default   | Req | Description                                                 |
-| -------- | -------------------------------------- | --------- | --- | ----------------------------------------------------------- |
-| label    | string                                 | —         | ✓   |                                                             |
-| onClick  | () => void                             |           |     | Makes body pressable                                        |
-| onClose  | () => void                             |           |     | Renders a trailing close (X)                                |
-| icon     | icon                                   |           |     | Leading icon                                                |
-| selected | boolean                                | `false`   |     | Shows check + tertiary tone                                 |
-| variant  | `"filled" \| "tonal" \| "outlined"`    | `filled`  |     |                                                             |
-| color    | `ColorRole`                            |           |     | Same roles as `Button`; omit for the neutral secondary look |
-| size     | `"small" \| "medium" \| "large"`       | `medium`  |     | 24 / 32 / 40px                                              |
-| border   | `"rounded" \| "squared" \| "circular"` | `rounded` |     | Corner shape; `rounded` is `theme.components.chip.radius`   |
-| disabled | boolean                                | `false`   |     |                                                             |
-| style    | object                                 |           |     |                                                             |
+| Prop        | Type                                     | Default   | Req | Description                                                                                                                                                                                                                                |
+| ----------- | ---------------------------------------- | --------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| label       | string                                   | —         | ✓   |                                                                                                                                                                                                                                            |
+| onClick     | () => void                               |           |     | Makes body pressable                                                                                                                                                                                                                       |
+| onClose     | () => void                               |           |     | Renders a trailing close (X)                                                                                                                                                                                                               |
+| icon        | icon                                     |           |     | Leading icon                                                                                                                                                                                                                               |
+| selected    | boolean                                  | `false`   |     | Shows check + tertiary tone                                                                                                                                                                                                                |
+| variant     | `"filled" \| "tonal" \| "outlined"`      | `filled`  |     |                                                                                                                                                                                                                                            |
+| color       | `ColorRole`                              |           |     | Same roles as `Button`; omit for the neutral secondary look                                                                                                                                                                                |
+| size        | `"xs" \| "small" \| "medium" \| "large"` | `medium`  |     | 16 / 24 / 32 / 40px; `xs` is a tag pill: the label alone, no icon, check, close, dot or count                                                                                                                                              |
+| count       | number                                   |           |     | A small count pill after the label: neutral, filled `primary` when `selected`; `0` is shown                                                                                                                                                |
+| dot         | `ColorRole \| string`                    |           |     | A dot before the label in the role's accent; a colour string (`#RRGGBB`) is drawn as it is, for a category with a colour of its own                                                                                                        |
+| showCheck   | boolean                                  | `true`    |     | The check of a `selected` chip; `false` leaves it out, the tone and the count alone showing the chip is on                                                                                                                                 |
+| countLook   | `"pill" \| "plain"`                      | `pill`    |     | How `count` is drawn: in a pill, or `plain`, the number alone in the label type, faint until `selected`                                                                                                                                    |
+| countTone   | `ColorRole \| "inverse"`                 |           |     | Paints the pill: a role draws its container with its `on` text (an urgent tally on a chip at rest); `inverse` a veil of the chip's own text colour over its fill (the tally of a solid chip). Left out, neutral, `primary` once `selected` |
+| tone        | `ColorRole`                              |           |     | Soft tint: the role's container behind, its `on` container colour for the label; any variant, wins over `color`                                                                                                                            |
+| toneOpacity | number                                   |           |     | With `tone`: the container drawn at this opacity (0 to 1) over what is behind, a paler tint; the label keeps its colour                                                                                                                    |
+| fillOpacity | number                                   |           |     | With `variant="filled"` and `color`: the accent drawn at this opacity (0 to 1) over what is behind, a lighter solid; the label keeps its colour |
+| outlineOpacity | number                                |           |     | With `variant="outlined"`: the outline drawn at this opacity (0 to 1) over what is behind, a paler line; the label keeps its colour |
+| border      | `"rounded" \| "squared" \| "circular"`   | `rounded` |     | Corner shape; `rounded` is `theme.components.chip.radius`                                                                                                                                                                                  |
+| disabled    | boolean                                  | `false`   |     |                                                                                                                                                                                                                                            |
+| style       | object                                   |           |     |                                                                                                                                                                                                                                            |
+| note        | string                                   |           |     | A small caption after the label (a person's role): the label's colour at 70%, in the body's regular weight; not drawn for `xs`                                                |
+| labelStyle  | `StyleProp<TextStyle>`                   |           |     | Overrides the label's text style (a regular `bodySmall` in place of the small label's medium)                                                                                                                                              |
 
 ### ChipGroup
 
 A set of filter chips with the selection handled: single (optionally `required`) or `multiple`,
 wrapping or scrolling (`wrap`). Chips report radio/checkbox semantics. `onChange` receives the
 selected value, or the array of values with `multiple`; `variant` is the chips' look (`outlined` by
-default). Props: see the API reference on its page of the docs site (generated from the source).
+default). An option may carry `count`, `dot` and `tone`, passed to its chip. Props: see the API reference on its page of the docs site (generated from the source).
+
+### FilterDropdownChip
+
+A filter pill with a chevron that opens a single-choice `Menu`: outlined while no option is set, tonal and carrying the option (`Branch · North`) once one is. Choosing the option already set clears it. Built on `Button` and `Menu`.
+
+| Prop     | Type                                 | Default | Req | Description                                                    |
+| -------- | ------------------------------------ | ------- | --- | -------------------------------------------------------------- |
+| label    | string                               | —       | ✓   | The filter's name, drawn on the pill                           |
+| options  | `{ value: string; label: string }[]` | —       | ✓   | The choices                                                    |
+| value    | `string \| null`                     | `null`  |     | The chosen option's `value`                                    |
+| onChange | `(value: string \| null) => void`    | —       | ✓   | The chosen `value`; `null` when the set option is chosen again |
+| disabled | boolean                              | `false` |     |                                                                |
+| compact  | boolean                              | `false` |     | A smaller pill: the name in `bodySmall`, a 14 px chevron, neutral while no option is set, 28 px high, no outer margin |
+
+```tsx
+<FilterDropdownChip
+  label={t("branch")}
+  options={branches.map((b) => ({ value: b.id, label: b.name }))}
+  value={branch}
+  onChange={setBranch}
+/>
+```
+
+### FilterButton
+
+The button that opens a list's filters: outlined at rest, tonal with a count badge while filtering (`count` above 0).
+
+| Prop    | Type       | Default | Req | Description                              |
+| ------- | ---------- | ------- | --- | ---------------------------------------- |
+| label   | string     | —       | ✓   | The button's text                        |
+| count   | number     |         |     | Active filters; left out or `0`, at rest |
+| onPress | () => void | —       | ✓   |                                          |
+| look    | `"default" \| "strong"` | `default` |     | `strong`: a pill in the primary colour with the label at the start and the funnel at the end; while filtering it is filled and the count sits in a pill of its own in place of the funnel |
+| width   | number     |         |     | With `look="strong"`, a fixed width in dp, kept at rest and while filtering |
+
+```tsx
+<FilterButton
+  label={t("filters")}
+  count={active.length}
+  onPress={openFilters}
+/>
+```
+
+### SortButton
+
+The sort key and its direction as one outlined button with an up or down arrow.
+
+| Prop               | Type              | Default | Req | Description                                      |
+| ------------------ | ----------------- | ------- | --- | ------------------------------------------------ |
+| label              | string            | —       | ✓   | What the list is sorted by                       |
+| direction          | `"asc" \| "desc"` | —       | ✓   | `asc` draws an up arrow, `desc` a down one       |
+| onToggle           | () => void        | —       | ✓   | The caller flips the direction                   |
+| accessibilityLabel | string            |         |     | Spoken in place of `label`, to say the direction |
+
+```tsx
+<SortButton
+  label={t("code")}
+  direction={dir}
+  onToggle={() => setDir(dir === "asc" ? "desc" : "asc")}
+/>
+```
 
 ---
 
@@ -697,33 +781,35 @@ default). Props: see the API reference on its page of the docs site (generated f
 
 Single-line text field, outlined or filled; supports affixes, icons, number mode. Multi-line text is `InputArea`.
 
-| Prop                       | Type                     | Default    | Req | Description                                                                                             |
-| -------------------------- | ------------------------ | ---------- | --- | ------------------------------------------------------------------------------------------------------- |
-| value                      | string                   | —          | ✓   |                                                                                                         |
-| onChange                   | (text) => void           | —          | ✓   |                                                                                                         |
-| label                      | string                   |            |     |                                                                                                         |
-| placeholder                | string                   |            |     |                                                                                                         |
-| type                       | `"text" \| "number"`     | `text`     |     | number = decimal keypad + sanitizing                                                                    |
-| variant                    | `"outlined" \| "filled"` | `outlined` |     | The look of the box: `filled` is tinted, with its border only on focus / error, like `PinInput`'s cells |
-| labelPlacement             | `"inside" \| "outside"`  | `outside`  |     | `outside` draws the label above the box, `inside` small within it; independent of `variant`             |
-| fullWidth                  | boolean                  | `true`     |     | `false` shrinks the field to its content                                                                |
-| precision                  | number                   |            |     | Decimal places (number type)                                                                            |
-| prefix / suffix            | string                   |            |     | Inline affix text                                                                                       |
-| leadingIcon / trailingIcon | icon                     |            |     |                                                                                                         |
-| onTrailingIconPress        | () => void               |            |     | A bare, unlabelled icon: use `endAdornment` for a real control                                          |
-| endAdornment               | ReactNode                |            |     | Any element at the end of the field, after `suffix` or `trailingIcon`: an `IconButton`, a spinner       |
-| inputProps                 | `InputTextInputProps`    |            |     | `TextInput` hints and handlers: `autoComplete`, `autoFocus`, `onKeyPress`, `testID`… (see below)        |
-| inputRef                   | `Ref<TextInput>`         |            |     | A ref to the underlying `TextInput`, to focus it or select its text                                     |
-| error                      | string                   |            |     | Error message + error styling                                                                           |
-| helperText                 | string                   |            |     | Hidden while error shown                                                                                |
-| required                   | boolean                  |            |     | Asterisk on label                                                                                       |
-| disabled                   | boolean                  |            |     |                                                                                                         |
-| readonly                   | boolean                  |            |     |                                                                                                         |
-| secureTextEntry            | boolean                  |            |     | Password mode: hides the text, and keeps it out of `accessibilityValue`                                 |
-| maxLength                  | number                   |            |     |                                                                                                         |
-| minHeight                  | number                   | `56`       |     |                                                                                                         |
-| onFocus / onBlur           | () => void               |            |     |                                                                                                         |
-| style                      | ViewStyle                |            |     |                                                                                                         |
+| Prop                       | Type                     | Default    | Req | Description                                                                                                                                                    |
+| -------------------------- | ------------------------ | ---------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| value                      | string                   | —          | ✓   |                                                                                                                                                                |
+| onChange                   | (text) => void           | —          | ✓   |                                                                                                                                                                |
+| label                      | string                   |            |     |                                                                                                                                                                |
+| placeholder                | string                   |            |     |                                                                                                                                                                |
+| type                       | `"text" \| "number"`     | `text`     |     | number = decimal keypad + sanitizing                                                                                                                           |
+| variant                    | `"outlined" \| "filled"` | `outlined` |     | The look of the box: `filled` is tinted, with its border only on focus / error, like `PinInput`'s cells                                                        |
+| labelPlacement             | `"inside" \| "outside"`  | `outside`  |     | `outside` draws the label above the box, `inside` small within it; independent of `variant`                                                                    |
+| fullWidth                  | boolean                  | `true`     |     | `false` shrinks the field to its content                                                                                                                       |
+| precision                  | number                   |            |     | Decimal places (number type)                                                                                                                                   |
+| prefix / suffix            | string                   |            |     | Inline affix text                                                                                                                                              |
+| leadingIcon / trailingIcon | icon                     |            |     |                                                                                                                                                                |
+| onTrailingIconPress        | () => void               |            |     | A bare, unlabelled icon: use `endAdornment` for a real control                                                                                                 |
+| endAdornment               | ReactNode                |            |     | Any element at the end of the field, after `suffix` or `trailingIcon`: an `IconButton`, a spinner                                                              |
+| inputProps                 | `InputTextInputProps`    |            |     | `TextInput` hints and handlers: `autoComplete`, `autoFocus`, `onKeyPress`, `testID`… (see below)                                                               |
+| inputRef                   | `Ref<TextInput>`         |            |     | A ref to the underlying `TextInput`, to focus it or select its text                                                                                            |
+| error                      | string                   |            |     | Error message + error styling                                                                                                                                  |
+| helperText                 | string                   |            |     | Hidden while error shown                                                                                                                                       |
+| required                   | boolean                  |            |     | Asterisk on label                                                                                                                                              |
+| disabled                   | boolean                  |            |     |                                                                                                                                                                |
+| readonly                   | boolean                  |            |     |                                                                                                                                                                |
+| locked                     | boolean                  | `false`    |     | A value the system writes, shown and not edited: a dashed outline on a quiet fill, the text in `onSurfaceVariant`, read only. Not `disabled`: it is not dimmed |
+| secureTextEntry            | boolean                  |            |     | Password mode: hides the text, and keeps it out of `accessibilityValue`                                                                                        |
+| maxLength                  | number                   |            |     |                                                                                                                                                                |
+| textSize                   | `"regular" \| "large"`   | `regular`  |     | `large` keeps the text at 16 px in a dense field (14 px otherwise), in its 40 px box                                                                           |
+| minHeight                  | number                   | `56`       |     |                                                                                                                                                                |
+| onFocus / onBlur           | () => void               |            |     |                                                                                                                                                                |
+| style                      | ViewStyle                |            |     |                                                                                                                                                                |
 
 `endAdornment` is not clipped by the field and takes its own touches, so it holds a real control: an
 `IconButton` with its own accessible name, a spinner, a unit picker. `inputProps` hands the underlying
@@ -751,6 +837,7 @@ it a fixed height; `minRows` and `maxRows` let it grow with its text.
 | labelPlacement             | `"inside" \| "outside"`  | `outside`  |     | As `Input`                                                                                          |
 | fullWidth                  | boolean                  | `true`     |     | `false` shrinks the field to its content                                                            |
 | density                    | `"normal" \| "dense"`    | `normal`   |     | 14 px text and less padding when dense                                                              |
+| textSize                   | `"regular" \| "small"`   | `regular`  |     | `small` draws the text in `bodySmall` (12/16) in place of the density's 16 (14 dense)               |
 | leadingIcon / trailingIcon | icon                     |            |     |                                                                                                     |
 | onTrailingIconPress        | () => void               |            |     | A bare, unlabelled icon                                                                             |
 | inputProps                 | `InputTextInputProps`    |            |     | `TextInput` hints and handlers, as `Input`                                                          |
@@ -874,36 +961,47 @@ Escape drops it.
 
 Dropdown built on Popover; single or multi select, optional chip display.
 
-| Prop                | Type                               | Default            | Req | Description                                                                                 |
-| ------------------- | ---------------------------------- | ------------------ | --- | ------------------------------------------------------------------------------------------- |
-| options             | `Option[]`                         | —                  | ✓   | `{ id, label, value, icon? }`                                                               |
-| value               | any                                | —                  |     | Selected value, `null` for none; with `multiple`, the array of selected `value`s            |
-| onChange            | (value) => void                    | —                  |     | The picked `value`, `null` when cleared; with `multiple`, the new array on every toggle     |
-| label               | string                             |                    |     |                                                                                             |
-| placeholder         | string                             | `Select an option` |     |                                                                                             |
-| variant             | `"outlined" \| "filled"`           | `outlined`         |     | The look of the box, as `Input`                                                             |
-| labelPlacement      | `"inside" \| "outside"`            | `outside`          |     | `inside` draws the label small above the value; independent of `variant`                    |
-| fullWidth           | boolean                            | `true`             |     | `false` shrinks the select to its content                                                   |
-| nullable            | boolean                            | `false`            |     | Clear button; picking the selected option again deselects                                   |
-| emptyMessage        | string                             | `No options`       |     | Shown in the open list when `options` is empty                                              |
-| disabledOptions     | `RegExp` \| `(string \| number)[]` |                    |     | Values that stay visible but cannot be picked (a pattern is tested against `String(value)`) |
-| error               | string                             |                    |     |                                                                                             |
-| disabled            | boolean                            |                    |     |                                                                                             |
-| multiple            | boolean                            | `false`            |     | `value` and `onChange` then carry arrays                                                    |
-| showAsChips         | boolean                            | `false`            |     | Render selection as chips                                                                   |
-| style / optionStyle | object                             |                    |     |                                                                                             |
+| Prop                | Type                               | Default            | Req | Description                                                                                  |
+| ------------------- | ---------------------------------- | ------------------ | --- | -------------------------------------------------------------------------------------------- |
+| options             | `Option[]`                         | —                  | ✓   | `{ id, label, value, icon?, description?, trailing?, tone?, dot? }`: see below                     |
+| value               | any                                | —                  |     | Selected value, `null` for none; with `multiple`, the array of selected `value`s             |
+| onChange            | (value) => void                    | —                  |     | The picked `value`, `null` when cleared; with `multiple`, the new array on every toggle      |
+| label               | string                             |                    |     |                                                                                              |
+| placeholder         | string                             | `Select an option` |     |                                                                                              |
+| variant             | `"outlined" \| "filled"`           | `outlined`         |     | The look of the box, as `Input`                                                              |
+| labelPlacement      | `"inside" \| "outside"`            | `outside`          |     | `inside` draws the label small above the value; independent of `variant`                     |
+| fullWidth           | boolean                            | `true`             |     | `false` shrinks the select to its content                                                    |
+| nullable            | boolean                            | `false`            |     | Clear button; picking the selected option again deselects                                    |
+| emptyMessage        | string                             | `No options`       |     | Shown in the open list when `options` is empty                                               |
+| disabledOptions     | `RegExp` \| `(string \| number)[]` |                    |     | Values that stay visible but cannot be picked (a pattern is tested against `String(value)`)  |
+| error               | string                             |                    |     |                                                                                              |
+| disabled            | boolean                            |                    |     |                                                                                              |
+| multiple            | boolean                            | `false`            |     | `value` and `onChange` then carry arrays                                                     |
+| showAsChips         | boolean                            | `false`            |     | Render selection as chips                                                                    |
+| style / optionStyle | object                             |                    |     |                                                                                              |
+| quietLabel          | boolean                            | `false`            |     | Draws the label above the field in `onSurfaceVariant`, as `Input` does, instead of `primary` |
+| fieldTrailing       | boolean                            | `false`            |     | Draws the selected option's `trailing` on the closed field too, before the arrow (a currency chip); single select only |
+| height              | number                             |                    |     | The control's height in px, in place of the density's 40 (dense) or 52, for a field in a tighter row |
+
+An option may carry a `description` (a second line under the label), a `trailing` node (a count, a badge,
+at the end of the row, before the check) and a `tone` (`ColorRole`: the row tinted with the role's container,
+its text in the `on` container colour). They draw in the open list of a single select; `multiple` rows are
+checklists and ignore them. A `dot` (`ColorRole`) draws an 8 px dot in the role's accent before the label, in the open list and
+on the closed field (a category with a colour, a pipeline stage); single select only.
 
 ### Checkbox
 
-| Prop          | Type                | Default | Req | Description |
-| ------------- | ------------------- | ------- | --- | ----------- |
-| checked       | boolean             | —       | ✓   |             |
-| onValueChange | (value) => void     | —       | ✓   |             |
-| label         | string              |         |     |             |
-| labelPosition | `"left" \| "right"` | `right` |     |             |
-| indeterminate | boolean             |         |     | Mixed state |
-| disabled      | boolean             |         |     |             |
-| error         | boolean             |         |     |             |
+| Prop               | Type                  | Default  | Req | Description                                                                             |
+| ------------------ | --------------------- | -------- | --- | --------------------------------------------------------------------------------------- |
+| checked            | boolean               | —        | ✓   |                                                                                         |
+| onValueChange      | (value) => void       | —        | ✓   |                                                                                         |
+| label              | string                |          |     |                                                                                         |
+| accessibilityLabel | string                |          |     | The name of a box with no visible `label`; defaults to `label`                          |
+| labelPosition      | `"left" \| "right"`   | `right`  |     |                                                                                         |
+| indeterminate      | boolean               |          |     | Mixed state                                                                             |
+| density            | `"normal" \| "dense"` | `normal` |     | `dense` drops the 8 px above and below the 40 px touch area: a box in the row of a list |
+| disabled           | boolean               |          |     |                                                                                         |
+| error              | boolean               |          |     |                                                                                         |
 
 ### CheckboxGroup
 
@@ -931,13 +1029,14 @@ owns the array of checked values.
 
 RadioButton:
 
-| Prop             | Type                | Default | Req | Description |
-| ---------------- | ------------------- | ------- | --- | ----------- |
-| selected         | boolean             | —       | ✓   |             |
-| onPress          | () => void          | —       | ✓   |             |
-| label            | string              |         |     |             |
-| labelPosition    | `"left" \| "right"` | `right` |     |             |
-| disabled / error | boolean             |         |     |             |
+| Prop             | Type                | Default | Req | Description                                                                                                                       |
+| ---------------- | ------------------- | ------- | --- | --------------------------------------------------------------------------------------------------------------------------------- |
+| selected         | boolean             | —       | ✓   |                                                                                                                                   |
+| onPress          | () => void          | —       | ✓   |                                                                                                                                   |
+| label            | string              |         |     |                                                                                                                                   |
+| labelPosition    | `"left" \| "right"` | `right` |     |                                                                                                                                   |
+| disabled / error | boolean             |         |     |                                                                                                                                   |
+| dense            | boolean             | `false` |     | A 24 px box with a 16 px circle and no padding around it, for a radio set in a dense row (`RecordCompare look="banded"` uses it). |
 
 RadioGroup:
 
@@ -972,20 +1071,23 @@ The thumb is sized and placed from the track (inside its border), so it stays wi
 
 ### Slider
 
-| Prop              | Type            | Default | Req      | Description                                    |
-| ----------------- | --------------- | ------- | -------- | ---------------------------------------------- |
-| value             | number          | —       | ✓        |                                                |
-| onValueChange     | (value) => void | —       | ✓        |                                                |
-| onSlidingComplete | (value) => void |         |          |                                                |
-| min               | number          | `0`     |          |                                                |
-| max               | number          | `100`   |          |                                                |
-| step              | number          |         |          | 0/undefined = continuous                       |
-| label             | string          |         |          |                                                |
-| showValueLabel    | boolean         |         |          |                                                |
-| marks             | boolean         |         |          | Ticks at each step (needs step)                |
-| interaction       | `"both"         | "drag"  | "click"` | `both`                                         |     | What a pointer may do: drag the thumb, jump to the pressed point, or both |
-| disabled          | boolean         |         |          | Blocks pointer, keyboard and assistive actions |
-| style             | ViewStyle       |         |          |                                                |
+| Prop              | Type                    | Default   | Req      | Description                                                                                                                                                                                                          |
+| ----------------- | ----------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| value             | number                  | —         | ✓        |                                                                                                                                                                                                                      |
+| onValueChange     | (value) => void         | —         | ✓        |                                                                                                                                                                                                                      |
+| onSlidingComplete | (value) => void         |           |          |                                                                                                                                                                                                                      |
+| min               | number                  | `0`       |          |                                                                                                                                                                                                                      |
+| max               | number                  | `100`     |          |                                                                                                                                                                                                                      |
+| step              | number                  |           |          | 0/undefined = continuous                                                                                                                                                                                             |
+| label             | string                  |           |          |                                                                                                                                                                                                                      |
+| showValueLabel    | boolean                 |           |          |                                                                                                                                                                                                                      |
+| marks             | boolean                 |           |          | Ticks at each step (needs step)                                                                                                                                                                                      |
+| color             | `ColorRole`             | `primary` |          | The filled track and the thumb                                                                                                                                                                                       |
+| valueLabel        | `"drag"` \| `"always"`  |           |          | The value bubble over the thumb: while dragging, or always. Left out, it shows while dragging when `showValueLabel` is set                                                                                           |
+| interaction       | `"both"                 | "drag"    | "click"` | `both`                                                                                                                                                                                                               |     | What a pointer may do: drag the thumb, jump to the pressed point, or both |
+| look              | `"default"` \| `"soft"` | `default` |          | `soft`: an 8 px track filled with the role's container deepened towards its colour (65/35), a 16 px white thumb ringed in the same colour, the value bubble in it as a drop pointing at the thumb with a dark number |
+| disabled          | boolean                 |           |          | Blocks pointer, keyboard and assistive actions                                                                                                                                                                       |
+| style             | ViewStyle               |           |          |                                                                                                                                                                                                                      |
 
 On the web the slider is focusable (`role="slider"`, `aria-valuenow/min/max`): arrows step,
 Page Up / Down move ten steps, Home / End go to the ends, whatever `interaction` is. On native
@@ -995,31 +1097,41 @@ it is `adjustable` with increment / decrement actions.
 
 Numeric field with +/- steppers. (Distinct from progress spinners in §6.)
 
-| Prop     | Type          | Default | Req | Description |
-| -------- | ------------- | ------- | --- | ----------- |
-| value    | number        | —       | ✓   |             |
-| onChange | (val) => void | —       | ✓   |             |
-| label    | string        |         |     |             |
-| step     | number        | `1`     |     |             |
-| min      | number        | `0`     |     |             |
-| max      | number        | `100`   |     |             |
-| disabled | boolean       |         |     |             |
+| Prop     | Type                            | Default  | Req | Description                                                                                                                  |
+| -------- | ------------------------------- | -------- | --- | ---------------------------------------------------------------------------------------------------------------------------- |
+| value    | number                          | —        | ✓   |                                                                                                                              |
+| onChange | (val) => void                   | —        | ✓   |                                                                                                                              |
+| label    | string                          |          |     |                                                                                                                              |
+| step     | number                          | `1`      |     |                                                                                                                              |
+| min      | number                          | `0`      |     |                                                                                                                              |
+| max      | number                          | `100`    |     |                                                                                                                              |
+| disabled | boolean                         |          |     |                                                                                                                              |
+| format   | (value) => string               |          |     | How the number is written when not focused (`8` as `"08:00"`); the value stays a number, and focusing shows the plain number |
+| stepper  | boolean                         | `true`   |     | `false` leaves out the minus and plus buttons: a plain field for an amount or a range                                        |
+| align    | `"left" \| "center" \| "right"` | `center` |     | Where the number sits; `right` for amounts, `left` for a field read like text                                                |
+| prefix   | string                          |          |     | Text before the number inside the field, in the quiet colour: a currency sign |
+| suffix   | string                          |          |     | Text after the number inside the field, in the quiet colour: a unit |
+| density  | `"normal" \| "dense"`           | `normal` |     | `dense` is a 40 px field with 14 px text (52 px otherwise), 12 px under it: a quantity in the row of a list                  |
+| compact  | boolean                         | `false`  |     | A 28 px field with an 8 px corner and nothing under it: a number set in the line of a row of text                            |
+| style    | ViewStyle                       |          |     | The wrapper's: `{ flex: 1 }` to fill a row; it is 160 wide otherwise                                                         |
 
 ### SearchBar
 
-| Prop         | Type           | Default   | Req | Description                                                                                  |
-| ------------ | -------------- | --------- | --- | -------------------------------------------------------------------------------------------- |
-| value        | string         | —         | ✓   |                                                                                              |
-| onChange     | (text) => void | —         | ✓   | Waits for `debounceTime` when set; submit and clear report at once                           |
-| onSubmit     | (text) => void |           |     |                                                                                              |
-| onClear      | () => void     |           |     | After clear button empties field                                                             |
-| placeholder  | string         | `Search`  |     |                                                                                              |
-| icon         | icon           | `magnify` |     | Glyph at the start of the bar                                                                |
-| debounceTime | number (ms)    | `0`       |     | How long the user must stop typing before `onChange` fires; the field itself updates at once |
-| showLoading  | boolean        | `false`   |     | A progress indicator replaces the clear button                                               |
-| disabled     | boolean        |           |     |                                                                                              |
-| autoFocus    | boolean        |           |     |                                                                                              |
-| style        | ViewStyle      |           |     |                                                                                              |
+| Prop         | Type                     | Default   | Req | Description                                                                                  |
+| ------------ | ------------------------ | --------- | --- | -------------------------------------------------------------------------------------------- |
+| value        | string                   | —         | ✓   |                                                                                              |
+| onChange     | (text) => void           | —         | ✓   | Waits for `debounceTime` when set; submit and clear report at once                           |
+| onSubmit     | (text) => void           |           |     |                                                                                              |
+| onClear      | () => void               |           |     | After clear button empties field                                                             |
+| placeholder  | string                   | `Search`  |     |                                                                                              |
+| icon         | icon                     | `magnify` |     | Glyph at the start of the bar                                                                |
+| debounceTime | number (ms)              | `0`       |     | How long the user must stop typing before `onChange` fires; the field itself updates at once |
+| showLoading  | boolean                  | `false`   |     | A progress indicator replaces the clear button                                               |
+| variant      | `"filled" \| "outlined"` | `filled`  |     | `outlined` has no tint, only the outline, on the surface                                     |
+| density      | `"normal" \| "dense"`    | `normal`  |     | `dense` is a 32 px bar beside buttons in a toolbar or a header; `normal` is 56 px            |
+| disabled     | boolean                  |           |     |                                                                                              |
+| autoFocus    | boolean                  |           |     |                                                                                              |
+| style        | ViewStyle                |           |     |                                                                                              |
 
 ### DateTimePicker / DatePicker / TimePicker
 
@@ -1044,6 +1156,9 @@ only public pickers; the calendar and the clock they are built from are not expo
 | presentation        | `"auto" \| "popover" \| "dialog"`          | `auto`        |     | Web only: docked to the field, or a centred dialog. `auto` picks the dialog on a touch device or under 600 px                                                                                                          |
 | fieldVariant        | `"outlined" \| "filled"`                   | `outlined`    |     | The look of the field's box, as `variant` on `Input` (`variant` here is default or static)                                                                                                                             |
 | label               | string                                     |               |     | Also labels the typed-entry field inside the dialog                                                                                                                                                                    |
+| density             | `"normal" \| "dense"`                      | `normal`      |     | `dense` draws the field 40 px high instead of 52. Only this prop sets it: the `ThemeProvider`'s density does not reach the picker                                                                                      |
+| showIcon            | boolean                                    | `true`        |     | `false` draws the field without its calendar or clock icon. The icon is what opens a typed field, so without it the field is not typed in (`inputEnabled` is ignored) and a press anywhere on it opens the picker      |
+| dateFormat          | `"text" \| "numeric"`                      | `text`        |     | How the closed field writes a single date, a date and time (the time after the digits: `27/08/2026 09:00`) or the two ends of a range: the locale's words, or digits in its field order (`27/08/2026`), as a typed field does                                                                                      |
 | mode                | `"date" \| "datetime" \| "time"`           | `date`        |     | `datetime` collects the day, then the time                                                                                                                                                                             |
 | selectionMode       | `"single" \| "range" \| "multiple"`        | `single`      |     | Ignored when `mode="time"`                                                                                                                                                                                             |
 | validRange          | `{ startDate?, endDate?, disabledDates? }` |               |     | Inclusive bounds compared at day granularity                                                                                                                                                                           |
@@ -1123,26 +1238,30 @@ Selecting files and, with an `onUpload`, uploading them with a progress bar, ret
 On web it is a drop target and a file dialog. On native the library has no picker, so the app passes
 `onPick`. The file list is kept by the component, or controlled with `value` and `onChange`.
 
-| Prop         | Type                                              | Default     | Description                                                                                                                                                                                                                   |
-| ------------ | ------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| value        | `UploadFile[]`                                    |             | The files in the list. Give it with `onChange` to control the list                                                                                                                                                            |
-| defaultValue | `UploadFile[]`                                    |             | The files the list starts with, when it is not controlled                                                                                                                                                                     |
-| onChange     | (files) => void                                   |             | Called with the whole list whenever it changes: files added or removed, a status or a progress moved                                                                                                                          |
-| accept       | string                                            |             | What may be picked, written like the `accept` of an `<input type="file">` (`"image/*,.pdf"`). It filters the web file dialog and is checked on every file added, on every platform (a drop, or what `onPick` returns)         |
-| multiple     | boolean                                           | `false`     | Allows several files. Without it a new file replaces the one in the list                                                                                                                                                      |
-| maxSize      | number                                            |             | The largest file, in bytes: a bigger one is rejected                                                                                                                                                                          |
-| maxFiles     | number                                            |             | How many files the list may hold with `multiple`: the ones past it are rejected                                                                                                                                               |
-| disabled     | boolean                                           | `false`     |                                                                                                                                                                                                                               |
-| variant      | `"dropzone" \| "button"`                          | `dropzone`  | A dashed area to drop files on or press, or a plain button (a drop on it still works on web)                                                                                                                                  |
-| onUpload     | `(file, { onProgress, signal }) => Promise<void>` |             | Uploads each new file; see below. Without it files are only collected, as `"pending"`, for you to send with a form                                                                                                            |
-| onReject     | (rejections) => void                              |             | Called with the files that were not added (too large, wrong type, past `maxFiles`). Without it the reasons are shown under the field                                                                                          |
-| onPick       | `() => Promise<PickedFile[]>`                     |             | The native adapter: opens a picker and resolves the files chosen (an empty list for none). The app wires `@its/glowup-device/media-picker` or a document picker here. On web it replaces the browser's file dialog when given |
-| label        | string                                            |             | A label above the field                                                                                                                                                                                                       |
-| prompt       | string                                            | per variant | What the dropzone or the button says: "Drag files here or click to browse" in a web dropzone, else "Choose files" ("Choose a file" without `multiple`)                                                                        |
-| helperText   | string                                            |             | Supporting text below the field; hidden while an error is shown                                                                                                                                                               |
-| error        | string                                            |             | An error message under the field, in the error colour. A non-empty one replaces the rejection messages                                                                                                                        |
-| style        | ViewStyle                                         |             |                                                                                                                                                                                                                               |
-| testID       | string                                            |             | The trigger gets `${testID}-trigger`, the web file input `${testID}-input`                                                                                                                                                    |
+| Prop                  | Type                                              | Default                | Description                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| value                 | `UploadFile[]`                                    |                        | The files in the list. Give it with `onChange` to control the list                                                                                                                                                            |
+| defaultValue          | `UploadFile[]`                                    |                        | The files the list starts with, when it is not controlled                                                                                                                                                                     |
+| onChange              | (files) => void                                   |                        | Called with the whole list whenever it changes: files added or removed, a status or a progress moved                                                                                                                          |
+| accept                | string                                            |                        | What may be picked, written like the `accept` of an `<input type="file">` (`"image/*,.pdf"`). It filters the web file dialog and is checked on every file added, on every platform (a drop, or what `onPick` returns)         |
+| multiple              | boolean                                           | `false`                | Allows several files. Without it a new file replaces the one in the list                                                                                                                                                      |
+| maxSize               | number                                            |                        | The largest file, in bytes: a bigger one is rejected                                                                                                                                                                          |
+| maxFiles              | number                                            |                        | How many files the list may hold with `multiple`: the ones past it are rejected                                                                                                                                               |
+| disabled              | boolean                                           | `false`                |                                                                                                                                                                                                                               |
+| variant               | `"dropzone" \| "button"`                          | `dropzone`             | A dashed area to drop files on or press, or a plain button (a drop on it still works on web)                                                                                                                                  |
+| onUpload              | `(file, { onProgress, signal }) => Promise<void>` |                        | Uploads each new file; see below. Without it files are only collected, as `"pending"`, for you to send with a form                                                                                                            |
+| onReject              | (rejections) => void                              |                        | Called with the files that were not added (too large, wrong type, past `maxFiles`). Without it the reasons are shown under the field                                                                                          |
+| onPick                | `() => Promise<PickedFile[]>`                     |                        | The native adapter: opens a picker and resolves the files chosen (an empty list for none). The app wires `@its/glowup-device/media-picker` or a document picker here. On web it replaces the browser's file dialog when given |
+| label                 | string                                            |                        | A label above the field                                                                                                                                                                                                       |
+| prompt                | string                                            | per variant            | What the dropzone or the button says: "Drag files here or click to browse" in a web dropzone, else "Choose files" ("Choose a file" without `multiple`)                                                                        |
+| size                  | `"default" \| "large"`                            | `default`              |                                                                                                                                                                                                                               | `large` is a roomier dropzone for a dialog of its own: a 48 px primary icon, body-large prompt, 40 px of padding, a quiet outline on a tinted surface |
+| icon                  | icon                                              | `cloud-upload-outline` |                                                                                                                                                                                                                               | The dropzone's glyph                                                                                                                                  |
+| hint                  | string                                            |                        |                                                                                                                                                                                                                               | A line of its own in the dropzone after the prompt (the formats it takes); replaces the size limits it would write                                    |
+| orLabel / browseLabel | string                                            |                        |                                                                                                                                                                                                                               | `browseLabel` draws an outlined button, in capitals, in the dropzone (it opens the picker like the rest of the zone); `orLabel` is the word before it |
+| helperText            | string                                            |                        | Supporting text below the field; hidden while an error is shown                                                                                                                                                               |
+| error                 | string                                            |                        | An error message under the field, in the error colour. A non-empty one replaces the rejection messages                                                                                                                        |
+| style                 | ViewStyle                                         |                        |                                                                                                                                                                                                                               |
+| testID                | string                                            |                        | The trigger gets `${testID}-trigger`, the web file input `${testID}-input`                                                                                                                                                    |
 
 - **No picker on native.** Without `onPick`, native draws no way to add files: nothing at all, or only
   the list when it holds files.
@@ -1467,6 +1586,169 @@ under the pointer is previewed on hover.
 
 ---
 
+### ChoiceCard / ChoiceCardGroup
+
+One option of a single choice drawn as a card with a title and a note (a send format, a plan). Alone it follows `selected` and `onPress`; inside a `ChoiceCardGroup` it follows the group's `value`. A `disabled` card is dimmed with a dashed outline and takes no press. `role="radio"`.
+
+| Prop (ChoiceCard) | Type       | Default | Req | Description                                       |
+| ----------------- | ---------- | ------- | --- | ------------------------------------------------- |
+| title             | string     | —       | ✓   |                                                   |
+| note              | string     |         |     | A line under the title                            |
+| icon              | icon       |         |     |                                                   |
+| selected          | boolean    | `false` |     | In a group, the group's `value` decides instead   |
+| disabled          | boolean    | `false` |     | Dashed and dimmed; no press                       |
+| onPress           | () => void |         |     |                                                   |
+| onDisabledPress   | () => void |         |     | A `disabled` card reports its press here, choosing nothing and staying dashed and dimmed: the place to say why it is off |
+| value             | string     |         |     | Inside a group: what the group reports on a press |
+| look              | `"card" \| "tile"` | `card`  |     | `tile`: a short centred tile for a few options side by side: title over note, no check or icon; the chosen one has a 2 px primary outline, a faint primary tint and its note in primary |
+
+| Prop (ChoiceCardGroup) | Type                      | Default | Req | Description                        |
+| ---------------------- | ------------------------- | ------- | --- | ---------------------------------- |
+| value                  | `string \| null`          |         |     | The chosen card's `value`          |
+| onChange               | `(value: string) => void` | —       | ✓   |                                    |
+| direction              | `"row" \| "column"`       | `row`   |     | `row` gives the cards equal widths |
+| accessibilityLabel     | string                    |         |     | Names the group (`radiogroup`)     |
+
+```tsx
+<ChoiceCardGroup value={format} onChange={setFormat}>
+  <ChoiceCard value="xlsx" title="Excel" note={t("attached")} />
+  <ChoiceCard value="body" title={t("inBody")} />
+  <ChoiceCard value="pdf" title="PDF" disabled />
+</ChoiceCardGroup>
+```
+
+### WeekdayPicker
+
+The seven days of the week as round buttons, Monday first, lettered by the locale with `Intl` (`L M M G V S D` in Italian), named in full for a screen reader. Days are ISO numbered, 1 = Monday … 7 = Sunday. Several at once (each press toggles, the value stays sorted) or, with `single`, one.
+
+| Prop     | Type                        | Default | Req | Description                 |
+| -------- | --------------------------- | ------- | --- | --------------------------- |
+| value    | `number[]`                  | —       | ✓   | The chosen days             |
+| onChange | `(value: number[]) => void` | —       | ✓   | With `single`, `[day]`      |
+| single   | boolean                     | `false` |     | One day at a time (`radio`) |
+| disabled | boolean                     | `false` |     |                             |
+| locale   | string                      | device  |     | Letters and names           |
+| compact  | boolean                     | `false` |     | 28 px circles 4 px apart with the letters in `labelMedium` (the chosen one medium weight, the others regular); a disabled day is drawn in the `outlineVariant` border and `outline` letter instead of faded |
+
+```tsx
+<WeekdayPicker value={days} onChange={setDays} locale="it" />
+```
+
+### RecurrenceEditor
+
+When a send repeats: once or repeating, every N days, weeks or months, on which weekdays (a `WeekdayPicker`, enabled only for a weekly rule), and how it ends, on a date or after a number of occurrences. It owns no state: `value` is the caller's and `onChange` gets the whole new recurrence. With `t`, a sentence under the fields says what it adds up to. All text is the caller's: `labels` for the fields, `t` for the sentence.
+
+`describeRecurrence(value, t, locale?)` writes that sentence on its own. It asks `t(key, values)` for `once`; for `daily`, `weekly` or `monthly` with `interval`, `days` and `end` (the last two already written, or `""`); and for the fragments `onDays` (`days`: «lunedì e giovedì», from `Intl` in `locale`), `untilDate` (`date`) and `afterCount` (`count`). Word order and plurals stay in the caller's templates.
+
+| Prop     | Type                          | Default | Req | Description                                                   |
+| -------- | ----------------------------- | ------- | --- | ------------------------------------------------------------- |
+| value    | `Recurrence`                  | —       | ✓   | `{ repeats, frequency, interval, days, end, endDate, count }` |
+| onChange | `(value: Recurrence) => void` | —       | ✓   | The whole new recurrence                                      |
+| labels   | `RecurrenceEditorLabels`      | —       | ✓   | Every text the editor draws                                   |
+| t        | `RecurrenceTranslate`         |         |     | Draws the summary sentence through `describeRecurrence`       |
+| locale   | string                        | device  |     | Day letters, dates, the sentence                              |
+| endField | boolean                       | `true`  |     | `false` leaves out the date or count field after the end choice (the labels then carry them) |
+| disabled | boolean                       | `false` |     |                                                               |
+
+```tsx
+const t = (key, values = {}) =>
+  i18n[key].replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+// i18n.weekly = "Invia ogni {interval} settimane{days}{end}."  i18n.onDays = " di {days}"
+
+<RecurrenceEditor
+  value={rule}
+  onChange={setRule}
+  labels={labels}
+  t={t}
+  locale="it"
+/>;
+```
+
+### TokenTextEditor
+
+A text with variables in it. The stored value is plain text with `{Entity.Key}` placeholders; each is drawn as a removable pill (its label from `tokens`) in the text. On the web the text is a `contenteditable` with a pill, a cross included, in the line; on iOS and Android the field edits the placeholders as written and the variables are chips under it. A ref gives `insert(key)`, which puts a variable at the cursor, or where it last was after the focus moved to a list elsewhere, and `focus()`. `countCharacters(value)` is the length without the placeholders, since each is replaced when the message goes out; `splitTokens(value)` cuts the text into plain runs and variables.
+
+| Prop        | Type                               | Default | Req | Description                                      |
+| ----------- | ---------------------------------- | ------- | --- | ------------------------------------------------ |
+| value       | string                             | —       | ✓   | With `{Entity.Key}` placeholders                 |
+| onChange    | `(value: string) => void`          | —       | ✓   |                                                  |
+| tokens      | `{ key: string; label: string }[]` | —       | ✓   | The labels; an unknown key is drawn as it is     |
+| label       | string                             |         |     |                                                  |
+| placeholder | string                             |         |     | Shown while empty                                |
+| removeLabel | string                             |         |     | Prefix of each pill's cross, for a screen reader |
+| height      | number                             | `160`   |     | The text scrolls inside                          |
+| disabled    | boolean                            | `false` |     | No cross on the pills                            |
+| pillLook    | `"tonal" \| "chip"`               | `tonal` |     | `chip`: a grey pill (110 px at least) with a round cross, as a mail editor draws its fields. Web                  |
+| inputStyle  | CSS properties                     |         |     | Web: CSS over the text box's own (padding, border, a line height of `1.6`) |
+
+```tsx
+const editor = useRef<TokenTextEditorHandle>(null);
+
+<TokenTextEditor ref={editor} value={text} onChange={setText} tokens={tokens} />
+<Typography>{`${t("chars")} ${countCharacters(text)}`}</Typography>
+<Button onClick={() => editor.current?.insert("Cliente.Referente")}>Referente</Button>
+```
+
+### RecipientInput
+
+The address line of a message. Each address becomes a chip when a comma, a semicolon, a space or Enter ends it, or the field loses focus; a pasted list is split into its addresses; an address already there is not added twice; Backspace on the empty field takes the last chip out; an address that does not look like one (`validate`, a plain `a@b.c` check by default) is drawn as an error. `cc` and `bcc` add rows of their own, with a list and a label each.
+
+| Prop        | Type                           | Default | Req | Description                  |
+| ----------- | ------------------------------ | ------- | --- | ---------------------------- |
+| value       | `string[]`                     | —       | ✓   | The first row's addresses    |
+| onChange    | `(value: string[]) => void`    | —       | ✓   | The whole new list           |
+| label       | string                         | —       | ✓   | The first row's label        |
+| cc / bcc    | `{ value, onChange, label }`   |         |     | A row under the first        |
+| placeholder | string                         |         |     | In the first row while empty |
+| validate    | `(address: string) => boolean` |         |     | Replaces the default check   |
+| disabled    | boolean                        | `false` |     |                              |
+
+```tsx
+<RecipientInput
+  label={t("to")}
+  value={to}
+  onChange={setTo}
+  cc={{ label: "Cc", value: cc, onChange: setCc }}
+/>
+```
+
+### EmailComposer
+
+Writes a message: a `RecipientInput` line (with `cc` / `bcc`), the subject, a toolbar with a template choice, an attach button and the sender's signature, and the body with the names of what is attached. It owns no state and sends nothing; `footer` is where the app puts its send button.
+
+| Prop                        | Type                                 | Default | Req              | Description                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------ | ------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| to / onToChange             | `string[]` / `(value) => void`       | —       | ✓                | The recipients                                                                                                                                                                                                                                                                                                                                         |
+| cc / bcc                    | `RecipientRow`                       |         |                  | As in `RecipientInput`                                                                                                                                                                                                                                                                                                                                 |
+| subject / onSubjectChange   | string / `(value) => void`           | —       | ✓                |                                                                                                                                                                                                                                                                                                                                                        |
+| templates                   | `{ value, label }[]`                 | —       | ✓                | Ready-made messages                                                                                                                                                                                                                                                                                                                                    |
+| template / onTemplateChange | `string \| null` / `(value) => void` | `null`  | ✓ (the callback) | The chosen template; `null` clears                                                                                                                                                                                                                                                                                                                     |
+| onAttach                    | `() => void`                         | —       | ✓                | The app opens its picker                                                                                                                                                                                                                                                                                                                               |
+| attachments                 | `string[]`                           |         |                  | Names, as chips under the body                                                                                                                                                                                                                                                                                                                         |
+| signature                   | string                               | —       | ✓                | In the toolbar's corner                                                                                                                                                                                                                                                                                                                                |
+| body / onBodyChange         | string / `(value) => void`           | —       | ✓                |                                                                                                                                                                                                                                                                                                                                                        |
+| labels                      | `EmailComposerLabels`                | —       | ✓                | `to`, `subject`, `template`, `attach`, `body`, `recipients?`                                                                                                                                                                                                                                                                                           |
+| readOnly                    | boolean                              | `false` |                  | A reply the app has drafted, shown to send as it is: the address and subject are text lines, the template a pill that opens its menu (the first template stands for none, ticked while nothing is chosen), the body text with `labels.body` in its place while empty. No field to type in; the `on…Change` callbacks of the fields are then not needed |
+| footer                      | ReactNode                            |         |                  | After the body                                                                                                                                                                                                                                                                                                                                         |
+
+```tsx
+<EmailComposer
+  to={to}
+  onToChange={setTo}
+  subject={subject}
+  onSubjectChange={setSubject}
+  templates={templates}
+  template={template}
+  onTemplateChange={setTemplate}
+  onAttach={openPicker}
+  signature={signature}
+  body={body}
+  onBodyChange={setBody}
+  labels={labels}
+  footer={<Button onClick={send}>{t("send")}</Button>}
+/>
+```
+
 ### HelperText
 
 Supporting text under a form control. `Input`, `FormControl`, `PinInput`, `Autocomplete`
@@ -1488,41 +1770,65 @@ the accessibility tree.
 
 ### Avatar
 
-| Prop                        | Type                                                | Default    | Req | Description                                                            |
-| --------------------------- | --------------------------------------------------- | ---------- | --- | ---------------------------------------------------------------------- |
-| source                      | image source                                        |            |     | Image; else initials; else icon                                        |
-| name                        | string                                              |            |     | Initials fallback; also a tooltip on hover (web) / long press (native) |
-| icon                        | icon                                                | `account`  |     | Icon fallback                                                          |
-| size                        | number \| `"small" \| "medium" \| "large"`          | `medium`   |     | A pixel size, or 32 / 40 / 56                                          |
-| variant                     | `"circular" \| "rounded" \| "square"`               | `circular` |     |                                                                        |
-| status                      | `"online" \| "offline" \| "busy" \| "away" \| null` |            |     | Status dot                                                             |
-| backgroundColor / textColor | string                                              |            |     |                                                                        |
-| onClick                     | () => void                                          |            |     |                                                                        |
+| Prop                        | Type                                                | Default    | Req | Description                                                                                             |
+| --------------------------- | --------------------------------------------------- | ---------- | --- | ------------------------------------------------------------------------------------------------------- |
+| source                      | image source                                        |            |     | Image; else initials; else icon                                                                         |
+| name                        | string                                              |            |     | Initials fallback; also a tooltip on hover (web) / long press (native)                                  |
+| initials                    | string                                              |            |     | Drawn in place of the initials worked out from `name` (one letter where two would crowd a small circle); `name` still names the avatar |
+| icon                        | icon                                                | `account`  |     | Icon fallback                                                                                           |
+| size                        | number \| `"small" \| "medium" \| "large"`          | `medium`   |     | A pixel size, or 32 / 40 / 56                                                                           |
+| variant                     | `"circular" \| "rounded" \| "square"`               | `circular` |     |                                                                                                         |
+| status                      | `"online" \| "offline" \| "busy" \| "away" \| null` |            |     | Status dot                                                                                              |
+| placeholder                 | boolean                                             | `false`    |     | An empty slot: dashed `outline` ring, a dash instead of picture, initials or icon (an unassigned owner) |
+| backgroundColor / textColor | string                                              |            |     |                                                                                                         |
+| onClick                     | () => void                                          |            |     |                                                                                                         |
+
+### AvatarGroup
+
+Avatars overlapped in a row with a surface ring, up to `max` and then a `+k` bubble for the rest. Each avatar names its person as a tooltip, and the bubble names the people it stands for. The bubble is a button only with `onPressMore`.
+
+| Prop        | Type                                       | Default | Req | Description                                   |
+| ----------- | ------------------------------------------ | ------- | --- | --------------------------------------------- |
+| people      | `{ name: string; source?: ImageSource; initials?: string }[]` | —       | ✓   | `initials` is drawn in place of the initials of `name`, as `Avatar`'s |
+| max         | number                                     | —       | ✓   | Avatars drawn; the others are counted in `+k` |
+| size        | `number \| "small" \| "medium" \| "large"` | `small` |     | As `Avatar`                                   |
+| showMore    | boolean                                    | `true`  |     | `false` draws nothing for the people past `max`: the caller says how many there are beside the group |
+| onPressMore | () => void                                 |         |     | Makes the `+k` bubble a button                |
+
+```tsx
+<AvatarGroup people={squad.members} max={5} onPressMore={openMembers} />
+```
 
 ### Badge
 
 Small count/dot overlay (position it over its target).
 
-| Prop     | Type                                                           | Default | Description                                                          |
-| -------- | -------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
-| count    | number                                                         |         | Omit → dot                                                           |
-| size     | `"small" \| "large"`                                           | `large` | small = dot                                                          |
-| max      | number                                                         | `99`    | Shows `max+` when exceeded                                           |
-| showZero | boolean                                                        | `false` | Render at count 0                                                    |
-| color    | `ColorRole`                                                    | `error` | Same roles as `Button`                                               |
-| position | `"top-right" \| "bottom-right" \| "top-left" \| "bottom-left"` |         | Pins the badge to that corner of its parent, overlapping it slightly |
-| visible  | boolean                                                        | `true`  |                                                                      |
-| style    | any                                                            |         |                                                                      |
+| Prop     | Type                                                           | Default | Description                                                                                              |
+| -------- | -------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| count    | number                                                         |         | Omit → dot                                                                                               |
+| size     | `"small" \| "large"`                                           | `large` | small = dot                                                                                              |
+| max      | number                                                         | `99`    | Shows `max+` when exceeded                                                                               |
+| showZero | boolean                                                        | `false` | Render at count 0                                                                                        |
+| color    | `ColorRole`                                                    | `error` | Same roles as `Button`                                                                                   |
+| position | `"top-right" \| "bottom-right" \| "top-left" \| "bottom-left"` |         | Pins the badge to that corner of its parent, overlapping it slightly                                     |
+| inline   | boolean                                                        | `false` | Draws it in the flow of its parent, beside what it marks (a dot before an amount), not absolutely placed |
+| visible  | boolean                                                        | `true`  |                                                                                                          |
+| style    | any                                                            |         |                                                                                                          |
 
 ### StatusBadge
 
 Small labeled status pill (own semantic colors, light/dark aware).
 
-| Prop  | Type                                | Default   | Req | Description                    |
-| ----- | ----------------------------------- | --------- | --- | ------------------------------ |
-| label | string                              | —         | ✓   |                                |
-| type  | `"success" \| "error" \| "warning"` | `success` |     |                                |
-| icon  | icon                                |           |     | Override default per-type icon |
+| Prop       | Type                                | Default   | Req | Description                                                                                                                                                                       |
+| ---------- | ----------------------------------- | --------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| label      | string                              | —         | ✓   |                                                                                                                                                                                   |
+| type       | `"success" \| "error" \| "warning"` | `success` |     |                                                                                                                                                                                   |
+| icon       | icon \| boolean                     | `true`    |     | Override default per-type icon; `false` draws the label alone                                                                                                                     |
+| tabular    | boolean                             | `false`   |     | Tabular figures, so the digits of a count line up in a column of badges                                                                                                           |
+| capitalize | boolean                             | `true`    |     | `false` draws the label as given instead of capitalising each word: a sentence, an amount                                                                                         |
+| solid      | boolean                             | `false`   |     | Fills the pill with the state's solid colour and its `on` text, for a flag that must stand out from its row; ignored with `toneFrom`                                              |
+| look       | `"default" \| "pill"`               | `default` |     | `pill` is the badge of a list row: a rounder, roomier pill (11/3 padding) with its label in the state's own colour (`error`, `warning`…) at a medium weight over the same tinted container; with `solid` or `toneFrom` the colours stay theirs |
+| note       | string                              | —         |     | A second, quieter piece of text after the label, in the same colour and in the regular weight at `labelSmall`: «da 27 giorni» after «Scaduto € 10.920». It is read with the label |
 
 ### Blink
 
@@ -1551,29 +1857,87 @@ Virtualized, sortable grid: sortable columns, reorder, density, loading, empty s
 
 **DataGrid or Table?** `Table` is for simple data tables, drawn all at once. `DataGrid` is for large sortable grids: a virtualised list with sorting, column reorder, `renderCell` and infinite scroll. They are separate components and share `tableTitle`, `width`, `height`, `rowsPerPage`, `hover`, `selected`, `onClick` and `emptyMessage`; a column may be spelled `alignment` / `fallback` in both.
 
-| Prop                           | Type                          | Default  | Req | Description                                                                                                                                    |
-| ------------------------------ | ----------------------------- | -------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| data                           | any[]                         | —        | ✓   | Row objects                                                                                                                                    |
-| columns                        | `ColumnDefinition[]`          | —        | ✓   | `{ id, label, width?, sortable?, align? \| alignment?, fallback?, renderCell? }`                                                               |
-| tableTitle                     | string                        |          |     | Heading above the header row                                                                                                                   |
-| width                          | DimensionValue                |          |     | Fills the container by default                                                                                                                 |
-| height                         | DimensionValue                |          |     | The header stays in place and the rows scroll under it                                                                                         |
-| rowsPerPage                    | number                        |          |     | Pages the rows under a `Pagination`; back to page 1 when it or the row count changes. Do not combine with `onEndReached`                       |
-| hover                          | boolean                       | `false`  |     | Highlights the row under the pointer, on web                                                                                                   |
-| selected                       | number \| number[]            |          |     | Row indexes in `data` (not in the page shown); they follow the order of `data`                                                                 |
-| onClick                        | (row, index) => void          |          |     | Makes the rows pressable, with the button role: keep controls of their own out of the cells                                                    |
-| loading                        | boolean                       | `false`  |     |                                                                                                                                                |
-| density                        | `"normal" \| "dense"`         | `normal` |     |                                                                                                                                                |
-| sortColumn                     | string                        |          |     |                                                                                                                                                |
-| sortDirection                  | `"asc" \| "desc"`             |          |     |                                                                                                                                                |
-| onSort                         | (columnId, direction) => void |          |     |                                                                                                                                                |
-| onColumnReorder                | (newColumns) => void          |          |     | The order is kept by column id: an inline `columns` array does not undo it                                                                     |
-| onEndReached                   | () => void                    |          |     | Infinite scroll                                                                                                                                |
-| onEndReachedThreshold          | number                        |          |     |                                                                                                                                                |
-| emptyMessage                   | ReactNode                     |          |     | Shown when empty & not loading                                                                                                                 |
-| emptyState                     | ReactNode                     |          |     | Drawn instead of `emptyMessage` when empty & not loading: an illustration, a call to action                                                    |
-| fit                            | boolean                       | `false`  |     | Fits the box: a column without `width` is at least 96 px (else 150), text cells compact and ellipsized, sideways scroll only past the minimums |
-| style / rowStyle / headerStyle | ViewStyle                     |          |     |                                                                                                                                                |
+| Prop                               | Type                                             | Default         | Req | Description                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------ | --------------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data                               | any[]                                            | —               | ✓   | Row objects                                                                                                                                                |
+| columns                            | `ColumnDefinition[]`                             | —               | ✓   | `{ id, label, width?, flex?, minWidth?, sortable?, align? \| alignment?, fallback?, renderCell? }`; `flex` is a weight as in `2fr`, and wins over `width`  |
+| tableTitle                         | string                                           |                 |     | Heading above the header row                                                                                                                               |
+| width                              | DimensionValue                                   |                 |     | Fills the container by default                                                                                                                             |
+| height                             | DimensionValue                                   |                 |     | The header stays in place and the rows scroll under it                                                                                                     |
+| rowsPerPage                        | number                                           |                 |     | Pages the rows under a `Pagination`; back to page 1 when it or the row count changes. Do not combine with `onEndReached`                                   |
+| hover                              | boolean                                          | `false`         |     | Highlights the row under the pointer, on web                                                                                                               |
+| selected                           | number \| number[]                               |                 |     | Row indexes in `data` (not in the page shown); they follow the order of `data`                                                                             |
+| onClick                            | (row, index) => void                             |                 |     | Makes the rows pressable, with the button role: keep controls of their own out of the cells                                                                |
+| loading                            | boolean                                          | `false`         |     |                                                                                                                                                            |
+| density                            | `"normal" \| "dense"`                            | `normal`        |     |                                                                                                                                                            |
+| variant                            | `"outlined" \| "plain"`                          | `outlined`      |     | `plain` is the table as the content of a card: no frame, no rounded corners, no line between columns, only the dividers between rows                       |
+| sortColumn                         | string                                           |                 |     |                                                                                                                                                            |
+| sortDirection                      | `"asc" \| "desc"`                                |                 |     |                                                                                                                                                            |
+| onSort                             | (columnId, direction) => void                    |                 |     |                                                                                                                                                            |
+| onColumnReorder                    | (newColumns) => void                             |                 |     | The order is kept by column id: an inline `columns` array does not undo it                                                                                 |
+| onEndReached                       | () => void                                       |                 |     | Infinite scroll                                                                                                                                            |
+| onEndReachedThreshold              | number                                           |                 |     |                                                                                                                                                            |
+| emptyMessage                       | ReactNode                                        |                 |     | Shown when empty & not loading                                                                                                                             |
+| emptyState                         | ReactNode                                        |                 |     | Drawn instead of `emptyMessage` when empty & not loading: an illustration, a call to action                                                                |
+| fit                                | boolean                                          | `false`         |     | Fits the box: a column without `width` is at least 96 px (else 150), text cells compact and ellipsized, sideways scroll only past the minimums             |
+| hideHeader                         | boolean                                          | `false`         |     | Leaves out the header row: a list that is only its rows (a queue)                                                                                          |
+| selection                          | `{ selected: Key[]; onChange(keys) }`            |                 |     | A column of checkboxes with a "select all" one in the header; `Key` is the row's `id`, else its index. A ticked row is drawn selected                      |
+| bulkBar                            | (keys) => ReactNode                              |                 |     | Drawn instead of the header row while at least one row is ticked: "n selected" and the actions on them                                                     |
+| renderSubRows                      | (row) => ReactNode                               |                 |     | A chevron in the first column unfolds the node under its row (`null`: no chevron). Line child rows up with `DataGridRowCells`                              |
+| expanded / onExpandedChange        | Key[] / (keys) => void                           |                 |     | The unfolded rows. Left out, the grid keeps them itself and `onExpandedChange` only reports                                                                |
+| headerAfterChevron                 | boolean                                          | `false`         |     | With `renderSubRows`: the first header label lines up with the text of its cells, after the chevron                                                        |
+| reorderable / onReorder            | boolean / (from, to) => void                     | `false`         |     | A handle column; a row is dragged between the others and `onReorder` moves it as `splice` does. Draws every row: for short lists, not with `sections`      |
+| footerRow                          | ReactNode                                        |                 |     | Fixed under the rows, outside their scroll: totals. Lay it out with `DataGridRowCells`                                                                     |
+| listFooter                         | ReactNode                                        |                 |     | Drawn after the last row inside the scrolling list, reached by scrolling to the end: the line under an endless list that says how many rows are loaded     |
+| rowActions                         | (row, index) => DataGridRowAction[] \| ReactNode |                 |     | Icon buttons (always shown), or any node (a delete button, a kebab `Menu`): shown on hover or keyboard focus, held while its menu is open, always on touch |
+| revealRowActions / rowActionsWidth | `"always" \| "hover"` / number                   | per result / 96 |     | Overrides when the actions show; the width of the column for a node, which cannot be measured                                                              |
+| style / headerStyle                | ViewStyle                                        |                 |     |                                                                                                                                                            |
+| compactHeader                      | boolean                                          | `false`         |     | The header row is 32 px high instead of 48, for a dense grid in a card                                                                                     |
+| striped                            | boolean                                          | `true`          |     | Shades every second row; `false` draws the rows on the plain surface, for a grid that answers the pointer with its hover tint alone |
+| cellPadding                        | number                                           | `12`            |     | The horizontal padding of the cells and of the header labels, in px, for a grid in a roomier card                                                          |
+| rowStyle                           | style \| (row, index) => style                   |                 |     | One style for every row, or a function of the row (a dimmed closed row, a warned one) returning a style or an array                                        |
+
+```tsx
+// The leads list: ticking rows turns the header into a bar of actions
+<DataGrid
+  data={leads}
+  columns={columns}
+  selection={{ selected, onChange: setSelected }}
+  bulkBar={(keys) => (
+    <>
+      <Typography variant="labelLarge">{keys.length} selected</Typography>
+      <Button variant="text" label="Assign" onClick={assign} />
+    </>
+  )}
+/>
+
+// A queue with no header, columns weighted like 2fr 1fr, a delete on hover
+<DataGrid
+  hideHeader
+  data={queue}
+  columns={[
+    { id: "who", label: "Who", flex: 2 },
+    { id: "what", label: "What", flex: 1 },
+    { id: "when", label: "When", width: 110 },
+  ]}
+  rowStyle={(row) => (row.closed ? { opacity: 0.55 } : undefined)}
+  rowActions={(row) => <IconButton icon="delete" accessibilityLabel="Delete" onClick={() => remove(row)} />}
+/>
+
+// Sub rows lined up with their parent's columns
+<DataGrid
+  data={campaigns}
+  columns={columns}
+  renderSubRows={(row) =>
+    row.sends.map((send) => (
+      <DataGridRowCells key={send.id} cells={{ name: send.channel, count: send.count }} />
+    ))
+  }
+  footerRow={<DataGridRowCells cells={{ name: "Total", count: total }} />}
+/>
+```
+
+`DataGridRowCells` (`cells: Record<columnId, ReactNode>`, `actions?`, `onClick?`, `style?`) draws a row whose cells sit in the grid's columns, whatever their widths and order, with the handle, checkbox and action columns around them; `actions` is what the row shows in the action column, at its end (a delete button on a sub row), and left out the column stays empty. Only inside a `DataGrid`.
 
 ### Table / TableHead / TableRow / TableHeaderCell / TableCell
 
@@ -1582,21 +1946,22 @@ an empty state and paging. Without `columns` it is only the container of the pri
 table whose rows the caller lays out. Either way it carries the table/row/columnheader/cell
 roles, so a screen reader on web can navigate it; `DataGrid` is assembled from the same primitives.
 
-| Prop         | Type                 | Default             | Req | Description                                                                                                                                                          |
-| ------------ | -------------------- | ------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| columns      | `TableColumn[]`      |                     |     | `{ id, label, alignment?, fallback?, width? }`; giving them makes the table data driven                                                                              |
-| data         | `TableRowData[]`     |                     |     | Rows as `{ [column id]: cell }`. Text and numbers are drawn in the theme's type, any other node as given                                                             |
-| tableTitle   | string               |                     |     | Heading above the header row; also the table's accessible name                                                                                                       |
-| width        | DimensionValue       | fills the container |     | When the columns add up to more, the table scrolls sideways                                                                                                          |
-| height       | DimensionValue       | as tall as its rows |     | With it the rows scroll under a header that stays in place                                                                                                           |
-| rowsPerPage  | number               |                     |     | Slices `data` into pages and shows a `Pagination` under the table; the page goes back to the first when `rowsPerPage` or the number of rows changes. Unset: one page |
-| hover        | boolean              | `false`             |     | Highlights the row under the pointer (web); a row with `onClick` also highlights while pressed                                                                       |
-| selected     | number \| number[]   |                     |     | Indexes in `data` of the rows drawn as selected (a position in `data`, not in the page shown)                                                                        |
-| emptyMessage | ReactNode            | `No data`           |     | Shown under the header when `data` is empty                                                                                                                          |
-| onClick      | (row, index) => void |                     |     | Called with the row and its index in `data`; makes the rows pressable (button role)                                                                                  |
-| children     | ReactNode            |                     |     | The primitives, when there are no `columns`                                                                                                                          |
-| style        | ViewStyle            |                     |     |                                                                                                                                                                      |
-| testID       | string               |                     |     |                                                                                                                                                                      |
+| Prop         | Type                    | Default             | Req | Description                                                                                                                                                          |
+| ------------ | ----------------------- | ------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| columns      | `TableColumn[]`         |                     |     | `{ id, label, alignment?, fallback?, width? }`; giving them makes the table data driven                                                                              |
+| data         | `TableRowData[]`        |                     |     | Rows as `{ [column id]: cell }`. Text and numbers are drawn in the theme's type, any other node as given                                                             |
+| tableTitle   | string                  |                     |     | Heading above the header row; also the table's accessible name                                                                                                       |
+| width        | DimensionValue          | fills the container |     | When the columns add up to more, the table scrolls sideways                                                                                                          |
+| height       | DimensionValue          | as tall as its rows |     | With it the rows scroll under a header that stays in place                                                                                                           |
+| rowsPerPage  | number                  |                     |     | Slices `data` into pages and shows a `Pagination` under the table; the page goes back to the first when `rowsPerPage` or the number of rows changes. Unset: one page |
+| hover        | boolean                 | `false`             |     | Highlights the row under the pointer (web); a row with `onClick` also highlights while pressed                                                                       |
+| variant      | `"outlined" \| "plain"` | `outlined`          |     | As `DataGrid`'s                                                                                                                                                      |
+| selected     | number \| number[]      |                     |     | Indexes in `data` of the rows drawn as selected (a position in `data`, not in the page shown)                                                                        |
+| emptyMessage | ReactNode               | `No data`           |     | Shown under the header when `data` is empty                                                                                                                          |
+| onClick      | (row, index) => void    |                     |     | Called with the row and its index in `data`; makes the rows pressable (button role)                                                                                  |
+| children     | ReactNode               |                     |     | The primitives, when there are no `columns`                                                                                                                          |
+| style        | ViewStyle               |                     |     |                                                                                                                                                                      |
+| testID       | string                  |                     |     |                                                                                                                                                                      |
 
 A column: `id` is the field of each row it shows; `label` the header (text or any node);
 `alignment` `"left"` (default), `"center"` or `"right"`; `fallback` is drawn in a cell whose value is
@@ -1622,7 +1987,7 @@ shares the free width of the table with the others, never narrower than 120 px.
 ```
 
 The primitives: `TableRow` takes `onClick`, `hover`, `selected` and `testID`; `TableHeaderCell` takes
-`sortable` / `sortDirection` / `onClick`; both kinds of cell take `align`, `width` (default 150) and
+`padding` (the label's horizontal padding, 12 by default), `sortable` / `sortDirection` / `onClick`; both kinds of cell take `align`, `width` (default 150) and
 `flex` (share the row's free width, `width` then being the narrowest the cell gets); `TableCell` takes
 `textSize` (`"regular"`, `bodyMedium`, or `"compact"`, at `components.table.compactCellFontSize`). The header
 row's background and its text's type role are `components.table` tokens (§1.4). Props: see the
@@ -1636,20 +2001,24 @@ the `action` is a sibling of the row's button, not inside it. A bare icon, chip 
 the row; a control in it (an `IconButton`, a `Switch`) runs its own handler and never the row's.
 The row's accessible name is its texts, not the action's.
 
-| Prop                                                     | Type              | Default | Req | Description                                                                                                 |
-| -------------------------------------------------------- | ----------------- | ------- | --- | ----------------------------------------------------------------------------------------------------------- |
-| primaryText                                              | ReactNode         | —       | ✓   | The first line. Text is drawn in the theme's type; any other node as given                                  |
-| secondaryText                                            | ReactNode         |         |     | Second line below `primaryText`, text or any node                                                           |
-| onClick                                                  | () => void        |         |     | Makes the whole row a button, with hover/press states. A control in the `action` does not press it          |
-| icon                                                     | icon \| ReactNode |         |     | Leading slot: a glyph name, or any node (an `Avatar`, a `Checkbox`)                                         |
-| action                                                   | ReactNode         |         |     | Trailing slot: a value, a `Switch`, an `IconButton`, a chevron. `disabled` does not disable a control in it |
-| primaryTextStyle / secondaryTextStyle                    | TextStyle         |         |     | Merged after the type of the text, when it is text                                                          |
-| indicatorColor                                           | string            |         |     | A coloured bar on the left edge, for a status or a priority                                                 |
-| dimmed                                                   | boolean           | `false` |     | Faded, for a row that is removed or inactive; still pressable                                               |
-| trailingWidth                                            | number            |         |     | Fixes the width of the `action` slot and right-aligns it, so a column of rows lines its actions up          |
-| disabled                                                 | boolean           | `false` |     | Fades the row and stops it being pressed                                                                    |
-| itemContainerStyle / itemPressedStyle / itemHoveredStyle | object            |         |     | Style overrides                                                                                             |
-| testID                                                   | string            |         |     |                                                                                                             |
+| Prop                                                     | Type              | Default | Req | Description                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ----------------- | ------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| primaryText                                              | ReactNode         | —       | ✓   | The first line. Text is drawn in the theme's type; any other node as given                                                                                                                                             |
+| secondaryText                                            | ReactNode         |         |     | Second line below `primaryText`, text or any node                                                                                                                                                                      |
+| onClick                                                  | () => void        |         |     | Makes the whole row a button, with hover/press states. A control in the `action` does not press it                                                                                                                     |
+| icon                                                     | icon \| ReactNode |         |     | Leading slot: a glyph name, or any node (an `Avatar`, a `Checkbox`)                                                                                                                                                    |
+| action                                                   | ReactNode         |         |     | Trailing slot: a value, a `Switch`, an `IconButton`, a chevron. `disabled` does not disable a control in it                                                                                                            |
+| primaryTextStyle / secondaryTextStyle                    | TextStyle         |         |     | Merged after the type of the text, when it is text                                                                                                                                                                     |
+| indicatorColor                                           | string            |         |     | A coloured bar on the left edge, for a status or a priority                                                                                                                                                            |
+| selected                                                 | boolean           | `false` |     | The selected row, in every `variant`: the `secondaryContainer` fill and a `primary` outline (the width every row's border has), so it differs from a `contained` row at rest. Announced as selected on a pressable row |
+| hoverActions                                             | ReactNode         |         |     | Shown only while the pointer or focus is in the row, before the `action`; they keep their place, stay while a `Menu` opened from them is open, and are always shown where nothing hovers (touch)                       |
+| hoverActionsLayout                                       | `"beside" \| "stacked"` | `beside` |     | With `hoverActions`: `beside` puts them before the `action` on one line; `stacked` puts them over it in a column at the row's end, the tools on the first line and the value on the second |
+| dimmed                                                   | boolean           | `false` |     | Faded, for a row that is removed or inactive; still pressable                                                                                                                                                          |
+| trailingWidth                                            | number            |         |     | Fixes the width of the `action` slot and right-aligns it, so a column of rows lines its actions up                                                                                                                     |
+| dense                                                    | boolean           | `false` |     | A row for a dense list (a panel, a list in a dialog): leaves out the 4 px the row keeps around its box, so it is 8 px shorter and flush with its list |
+| disabled                                                 | boolean           | `false` |     | Fades the row and stops it being pressed                                                                                                                                                                               |
+| itemContainerStyle / itemPressedStyle / itemHoveredStyle | object            |         |     | Style overrides                                                                                                                                                                                                        |
+| testID                                                   | string            |         |     |                                                                                                                                                                                                                        |
 
 ```tsx
 <ListItem
@@ -1780,7 +2149,7 @@ Expandable section with animated height, on the `medium2` Motion token (§1.8).
 | expanded           | boolean                     | `false`    |     | Starts the panel open. The accordion keeps its own state, toggled by a press on the header, and follows the prop again whenever it changes |
 | onClick            | (expanded) => void          |            |     | Called on every press of the header with the new state                                                                                     |
 | icon               | icon \| ReactNode           | chevron    |     | The icon at the end of the header, drawn as given; the default chevron turns upside down while open, a custom icon does not                |
-| variant            | `"outlined" \| "contained"` | `outlined` |     | A bordered panel on the surface, or a filled tonal one without a border                                                                    |
+| variant            | `"outlined" \| "contained" \| "plain"` | `outlined` |     | A bordered panel on the surface, a filled tonal one without a border, or `plain`: no panel, a row of body text (12 above and below) whose chevron points right while shut and down while open |
 | style / titleStyle | style                       |            |     |                                                                                                                                            |
 
 ### Carousel
@@ -1800,16 +2169,537 @@ Paged horizontal slider.
 
 A single labelled metric with an optional trend delta.
 
-| Prop       | Type                                | Default                                             | Req | Description                                                                                |
-| ---------- | ----------------------------------- | --------------------------------------------------- | --- | ------------------------------------------------------------------------------------------ |
-| label      | string                              | —                                                   | ✓   | What the number measures                                                                   |
-| value      | string                              | —                                                   | ✓   | Pre-formatted by the caller                                                                |
-| delta      | string                              |                                                     |     | e.g. `"12.5%"`                                                                             |
-| trend      | `"up" \| "down" \| "flat"`          |                                                     |     | Direction of `delta`: the arrow, and the colour unless `trendColor` is set                 |
-| trendColor | theme colour token \| colour string | up `success`, down `error`, flat `onSurfaceVariant` |     | Colour of the arrow and `delta`. For a metric where down is good, pass the colour yourself |
-| direction  | `"column" \| "row"`                 | `column`                                            |     | `row` puts the label and the value on one line, the delta right behind the value           |
-| helpText   | string                              |                                                     |     |                                                                                            |
-| icon       | icon                                |                                                     |     |                                                                                            |
+| Prop       | Type                                | Default                                             | Req | Description                                                                                   |
+| ---------- | ----------------------------------- | --------------------------------------------------- | --- | --------------------------------------------------------------------------------------------- |
+| label      | string                              | —                                                   | ✓   | What the number measures                                                                      |
+| value      | string                              | —                                                   | ✓   | Pre-formatted by the caller                                                                   |
+| delta      | string                              |                                                     |     | e.g. `"12.5%"`                                                                                |
+| trend      | `"up" \| "down" \| "flat"`          |                                                     |     | Direction of `delta`: the arrow, and the colour unless `trendColor` is set                    |
+| trendColor | theme colour token \| colour string | up `success`, down `error`, flat `onSurfaceVariant` |     | Colour of the arrow and `delta`. For a metric where down is good, pass the colour yourself    |
+| direction  | `"column" \| "row"`                 | `column`                                            |     | `row` puts the label and the value on one line, the delta right behind the value              |
+| helpText   | string                              |                                                     |     |                                                                                               |
+| icon       | icon                                |                                                     |     |                                                                                               |
+| tone       | `ColorRole`                         |                                                     |     | The number in the role's accent (`error` for an overdue count); `valueColor` wins             |
+| overline   | boolean                             | `false`                                             |     | The label in small letter-spaced capitals, for a metric that heads a block of figures         |
+| compact    | boolean                             | `false`                                             |     | The number in `headlineSmall` instead of `headlineMedium`, for a tile in a column of cards    |
+| onPress    | () => void                          |                                                     |     | Makes the whole metric one button (`role="button"`), for a tile that opens the list behind it |
+
+### MetricTile
+
+One figure of a row of metrics: a coloured dot and a label, the value with a small `share`, a thin bar, and a line of context. A button only with `onPress`; `selected` tints the tile and the value. `drop` goes in the error colour with `dropWarning`.
+
+| Prop        | Type                                | Default | Req | Description                     |
+| ----------- | ----------------------------------- | ------- | --- | ------------------------------- |
+| color       | theme colour token \| colour string | —       | ✓   | The dot and the bar             |
+| label       | string                              | —       | ✓   |                                 |
+| value       | string                              | —       | ✓   | Pre-formatted by the caller     |
+| share       | string                              |         |     | A small figure beside the value |
+| bar         | number                              |         |     | 0 to 1; left out, no bar        |
+| drop        | string                              |         |     | A line under the bar            |
+| dropWarning | boolean                             | `false` |     | `drop` in the error colour      |
+| selected    | boolean                             | `false` |     |                                 |
+| compact     | boolean                             | `false` |     | Closer: 8 above and below, 6 between lines, the figure at 22/28 |
+| onPress     | () => void                          |         |     | Makes the tile one button       |
+
+### FunnelSteps
+
+A funnel as a row of `MetricTile`s separated by hairlines. Each step after the first shows its share of the step before (whole percent), a bar of its share of the first step, and what was lost; the loss is flagged in the error colour when it is over `dropWarning` (a share of the first step). Pressing a step selects it, pressing it again reports `null`. Wrap it in a `Paper`.
+
+| Prop        | Type                                               | Default    | Req | Description                                   |
+| ----------- | -------------------------------------------------- | ---------- | --- | --------------------------------------------- |
+| steps       | `{ key, label, value: number, color, caption? }[]` | —          | ✓   | `caption` is the line under the first step    |
+| selected    | `string \| null`                                   | `null`     |     | The `key` of the step that is on              |
+| onSelect    | `(key: string \| null) => void`                    |            |     | Left out, read only                           |
+| dropWarning | number                                             | `0.3`      |     | Flag a loss over this share of the first step |
+| formatDrop  | `(lost, previous) => string`                       | `−${lost}` |     | The line under a step; where the wording goes |
+| locale      | string                                             | device     |     | Figures are formatted with `Intl`             |
+| formatValue | `(value: number) => string`                        | `Intl`     |     | Writes a figure, where `Intl`'s grouping will not do |
+| compact     | boolean                                            | `false`    |     | Closer tiles: 8 above and below, 6 between the lines, the figures at 22/28 |
+
+```tsx
+<FunnelSteps
+  steps={[
+    {
+      key: "sent",
+      label: t("sent"),
+      value: 3752,
+      color: "info",
+      caption: t("ofRecipients", { n: 3752 }),
+    },
+    { key: "delivered", label: t("delivered"), value: 3638, color: "success" },
+  ]}
+  formatDrop={(lost, previous) =>
+    t("dropVs", { lost, previous: previous.label })
+  }
+  selected={step}
+  onSelect={setStep}
+/>
+```
+
+### StatusTile
+
+A status card: an accent bar in a colour role, the title with a state chip, one big number with its unit, a line of context, and one action across the foot.
+
+| Prop      | Type                                             | Default   | Req | Description                    |
+| --------- | ------------------------------------------------ | --------- | --- | ------------------------------ |
+| accent    | `ColorRole`                                      | —         | ✓   | The bar along the top          |
+| title     | string                                           | —         | ✓   |                                |
+| status    | `{ label: string; tone: ColorRole; solid?: boolean }` | —    | ✓   | A chip beside the title; `solid` (with `look="compact"`) paints it in the role's own colour, not tinted |
+| count     | string                                           | —         | ✓   | The big number; `"—"` for none |
+| unit      | string                                           |           |     | Small text after the number    |
+| caption   | string                                           |           |     | A line under the number        |
+| countTone | `ColorRole`                                      | `primary` |     | Colour of the number           |
+| action    | `{ label; icon?; onPress; loading?; disabled?; brand? }` | —         | ✓   | A full-width button; `brand` draws it in the palette's gradient |
+| look      | `"default" \| "compact"`                         | `default` |     | `compact` is a tile for a row of several, flush to its edges: 12/14 padding with 6 px between the lines and the button flush with the text, the title in `labelLarge`, the state as a circular chip (tinted, or in the role's own colour with `status.solid`), the number in `titleLarge`, the unit and caption in the small label type in regular weight, a 12 px button label |
+| onPress   | () => void                                       |           |     | Makes the whole tile pressable (picking it filters what is beside it); the action keeps its own press |
+| selected  | boolean                                          | `false`   |     | The tile is the one picked: a 2 px primary outline over its edge, moving nothing |
+
+### ScorePill
+
+A score tinted by the band it falls in. `sm` is a pill for a list row (version and score); `lg` is a circle with the score and, beside it, a `caption` and version over the band's name; the score and the name are in the band's own colour, the circle in its tint.
+
+| Prop         | Type                       | Default | Req | Description                                                                                   |
+| ------------ | -------------------------- | ------- | --- | --------------------------------------------------------------------------------------------- |
+| score        | `number \| string`         | —       | ✓   |                                                                                               |
+| version      | string                     |         |     | The model the score comes from                                                                |
+| band         | `{ label: string; color }` | —       | ✓   | `color` is a theme colour token or a colour string                                            |
+| size         | `"sm" \| "lg"`             | —       | ✓   |                                                                                               |
+| caption      | string                     |         |     | `lg` only: the word before the version                                                        |
+| versionBadge | boolean                    | `false` |     | `sm` only: the version in a small rounded box on `surface` before the score, the pill centred |
+| versionMuted | boolean                    | `false` |     | With `versionBadge`: the box greyed, for a model that is not the current one                  |
+
+### ValueLegend
+
+Rows of a coloured dot, a label and a value at the right end, each with an optional signed `delta` (`success` above zero, `error` below, neutral at zero). A chart's key, the factors of a score, or a plain legend with no chart.
+
+| Prop     | Type                                                                               | Default  | Req | Description                                                                                                                                                                                                                                      |
+| -------- | ---------------------------------------------------------------------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| rows     | `{ color, label: string, value: string, delta?: number \| string, valueColor? }[]` | —        | ✓   | A numeric `delta` is formatted with `Intl`, signed; `valueColor` (a theme token or a colour string) tints the value, `onSurface` otherwise; `labelColor` tints the label in the same way, `onSurface` otherwise (`onSurfaceVariant` in `inline`) |
+| layout   | `"column" \| "inline"`                                                             | `column` |     | `inline` sets the rows side by side in a wrapping line, each value right after its label: the key under a bar                                                                                                                                    |
+| locale   | string                                                                             | device   |     |                                                                                                                                                                                                                                                  |
+| dense    | boolean                                                                            | `false`  |     | Rows 4 px apart instead of 8, for a legend in a narrow panel (`column` layout)                                                                                                                                                                   |
+| small    | boolean                                                                            | `false`  |     | The text in `bodySmall` and `labelMedium`, the layout staying a column                                                                                                                                                                           |
+| dotShape | `"round" \| "square"`                                                              | `round`  |     | `square` draws each mark as a 8 px square with a 2 px corner, for a key of bands                                                                                                                                                                 |
+
+### ContactMethod
+
+One way to reach a contact on one line: the channel's icon, the address or number in use (cut with an ellipsis when it is long, in the regular weight) and a control at the end that changes which one is in use. A contact with nothing on the channel shows `fallback`, muted, and keeps the control. The control takes no height of its own, so a stack of lines stays compact.
+
+| Prop        | Type           | Default                          | Req | Description                                                              |
+| ----------- | -------------- | -------------------------------- | --- | ------------------------------------------------------------------------ |
+| icon        | glyph name     | —                                | ✓   | The channel, before the value: `at` for an address, `phone` for a number |
+| value       | string \| null |                                  |     | The address or number in use; empty draws `fallback`                     |
+| fallback    | string         | —                                | ✓   | Drawn in `outlineVariant` when there is no value («Non disponibile»)     |
+| onChange    | () => void     |                                  |     | Pressed to change the value; left out, there is no control               |
+| changeLabel | string         |                                  |     | The accessible name of the control; give it with `onChange`              |
+| changeIcon  | glyph name     | `swap-horizontal-circle-outline` |     | The control's glyph, `primary`                                           |
+| style       | ViewStyle      |                                  |     |                                                                          |
+| testID      | string         |                                  |     | The control is `${testID}-change`                                        |
+
+```tsx
+<HStack spacing="m">
+  <ContactMethod
+    icon="at"
+    value={email}
+    fallback="Non disponibile"
+    changeLabel="Cambia indirizzo"
+    onChange={openEmails}
+  />
+  <ContactMethod
+    icon="phone"
+    value={phone}
+    fallback="Non disponibile"
+    changeLabel="Cambia numero"
+    onChange={openPhones}
+  />
+</HStack>
+```
+
+### SegmentedProgress
+
+A progress bar cut in `total` equal segments, the first `filled` in `color` (clamped to `0..total`). `role="progressbar"`.
+
+| Prop      | Type                                                           | Default   | Req | Description                                                                                                                                                                      |
+| --------- | -------------------------------------------------------------- | --------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| total     | number                                                         | —         | ✓   |                                                                                                                                                                                  |
+| filled    | number                                                         | —         | ✓   |                                                                                                                                                                                  |
+| color     | theme colour token \| colour string                            | `primary` |     | The done segments                                                                                                                                                                |
+| segments  | `(theme colour token \| colour string \| null \| undefined)[]` |           |     | The colour of each segment by place, for answers that carry their own (yes green, no red); a place left out, `null` or `undefined` is still to do. Replaces `filled` and `color` |
+| thickness | number                                                         | `4`       |     | The height of the segments, in px                                                                                                                                                |
+
+### StagePath
+
+The stages of a pipeline as equal pill segments: the passed ones neutral with their colour as a dot, the current one tinted in its colour, the ones to come dimmed. Without `onSelect` it is read only (no buttons). `look="quiet"` is the slim path of a detail page: 28 px segments 4 px apart, the current stage alone in the medium weight with a dark dot, the passed ones regular with their colour as the dot, the ones to come faint in every part.
+
+| Prop     | Type                         | Default   | Req | Description                             |
+| -------- | ---------------------------- | --------- | --- | --------------------------------------- |
+| stages   | `{ label: string; color }[]` | —         | ✓   |                                         |
+| current  | number                       | —         | ✓   | Index of the current stage              |
+| onSelect | `(index: number) => void`    |           |     | Makes every segment a button            |
+| look     | `"default" \| "quiet"`       | `default` |     | `quiet`: the slim path of a detail page |
+
+### KanbanBoard
+
+Columns of cards that move between them: the stages of a pipeline. Each column has a head (the count of its cards, the name, a caption chip), optional totals under it, and a list that scrolls inside the column while the board scrolls sideways. A card is picked up by mouse or a long press and dropped on a column. It brings its own `DragDropProvider` unless it is inside one, and scopes its drag ids to the board, so two boards in one provider do not collide. No horizontal auto-scroll while dragging yet.
+
+| Prop        | Type                                                                                                          | Default | Req | Description                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| columns     | `{ key: string; title: string; caption?: string; figures?: { label; value; emphasis? }[]; color?; empty? }[]` | —       | ✓   | `figures` are pre-formatted totals, labels in capitals, the value of one with `emphasis` in the primary colour; `color` (a `#RRGGBB` string or a theme colour token) tints the head, `secondary` by default; `empty` is drawn in the list of a column with no cards |
+| items       | T[]                                                                                                           | —       | ✓   |                                                                                                                                                                                                                                                                     |
+| columnOf    | `(item) => string`                                                                                            | —       | ✓   | The `key` of the item's column; an item in no column is not drawn                                                                                                                                                                                                   |
+| renderCard  | `(item) => ReactNode`                                                                                         | —       | ✓   | The card; a `Card` or a `Paper`. A press on it still reaches its own `onClick`                                                                                                                                                                                      |
+| onMove      | `(item, column, index) => void`                                                                               | —       | ✓   | A card was dropped on `column`; `index` is where it lands among that column's cards with the dragged one taken out. Not called for a drop that leaves it where it is                                                                                                |
+| itemKey     | `(item, index) => string \| number`                                                                           | index   |     | The item's identity for the drag; without it the index in `items`, so keep the order stable while a card is held                                                                                                                                                    |
+| columnWidth | number                                                                                                        | `288`   |     | Px                                                                                                                                                                                                                                                                  |
+| headVariant | `"tonal" \| "solid"`                                                                                          | `tonal` |     | `tonal` is the soft tint of the column colour; `solid` the colour itself with the text that reads on it (a heat scale over the stages)                                                                                                                              |
+
+```tsx
+<KanbanBoard
+  columns={stages.map((s) => ({
+    key: s.id,
+    title: s.name,
+    caption: `${s.probability}%`,
+    color: s.color,
+    figures: [{ label: "Value", value: money(total(s)) }],
+  }))}
+  items={deals}
+  columnOf={(deal) => deal.stage}
+  itemKey={(deal) => deal.id}
+  renderCard={(deal) => <DealCard deal={deal} />}
+  onMove={(deal, stage, index) => setDeals(moveDeal(deals, deal, stage, index))}
+/>
+```
+
+### TreeGrid
+
+A `DataGrid` whose rows nest: each level is indented in the first column, which also carries the chevron that folds the rows under it; the other columns keep their widths all the way down, so a parent's figures and its children's line up (a forecast by company, branch, team, person). The rows unfolded are the caller's. A cell after the first can be selected. Sorting, paging and the rest of `DataGrid` are not passed through.
+
+| Prop                                  | Type                                                  | Default  | Req | Description                                                                                                    |
+| ------------------------------------- | ----------------------------------------------------- | -------- | --- | -------------------------------------------------------------------------------------------------------------- |
+| rows                                  | T[]                                                   | —        | ✓   | The roots                                                                                                      |
+| columns                               | `ColumnDefinition[]`                                  | —        | ✓   | As `DataGrid`'s; the first one carries the tree. `renderCell(value, row, index)` gets the row itself           |
+| getChildren                           | `(row) => T[] \| undefined`                           | —        | ✓   | The rows under a row; none or an empty list makes it a leaf (no chevron)                                       |
+| expanded / onExpandedChange           | `Key[]` / `(keys) => void`                            | —        | ✓   | The unfolded rows, by key                                                                                      |
+| getKey                                | `(row) => Key`                                        | `row.id` |     | A row's identity                                                                                               |
+| selectedCell / onSelectCell           | `{ row: Key; column: string }` / `(cell) => void`     |          |     | `onSelectCell` makes the cells after the first pressable; the selected one is drawn in the secondary container |
+| indent                                | number                                                | `24`     |     | Px per level                                                                                                   |
+| columns[].selectable                  | boolean                                               | `true`   |     | `false`: the column's cells are plain content, not buttons                                                     |
+| chevronOnLeaves                       | boolean                                               | `false`  |     | A closed chevron, not pressable, on a leaf too                                                                 |
+| cellPadding                           | number                                                | `8`      |     | Px each side of a selectable cell; given, the cell spans its weighted column                                   |
+| density / height / footerRow          | as `DataGrid`                                         |          |     | `footerRow`: the totals, under the rows, laid out with `DataGridRowCells`                                      |
+| variant / compactHeader / headerStyle | as `DataGrid`                                         |          |     | `plain` for a grid that is a card's content; a 32 px header; a style for the header row                        |
+| rowStyle                              | `ViewStyle \| (row, depth) => ViewStyle \| undefined` |          |     | One style for every row, or a function of the row and its depth (a tint on the root)                           |
+
+```tsx
+<TreeGrid
+  rows={scopes}
+  columns={[
+    { id: "name", label: "Scope", flex: 2 },
+    {
+      id: "q4",
+      label: "Q4",
+      align: "right",
+      renderCell: (_v, scope) => <Forecast value={scope.q4} />,
+    },
+  ]}
+  getChildren={(scope) => scope.children}
+  expanded={open}
+  onExpandedChange={setOpen}
+  selectedCell={cell}
+  onSelectCell={setCell}
+/>
+```
+
+### ActivityFeed
+
+The activities of a record: a disc with the type's icon (tinted by `color`), the title with its chips, when and who at the right, the subject, the body cut to two lines with a quote bar, and chips for the outcome and the stage move (`from → to`). With `tree` the items read as a chain of cause and effect: depth-first order (a child right after its parent), indented by `depth`, joined with elbow lines that carry on to later siblings and past ancestors, and a «because» chip by the title. It does not scroll: put it in a scroll area.
+
+| Prop     | Type                                                                                                                                                                                                                                                  | Default   | Req | Description                                                                                                                                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| items    | `{ key?, icon, color, title, meta?, when, who, subject?, body?, outcome?, move?: { from; to }, depth?, because? }[]`; `meta` and `outcome` are a string, or `{ label, tone }` with a colour role that tints the chip (a pending outcome in `warning`) | —         | ✓   | `when` is pre-formatted; `depth` and `because` count only with `tree`                                                                                                                                                               |
+| tree     | boolean                                                                                                                                                                                                                                               | `false`   |     | Indent, elbow lines and the «because» chip                                                                                                                                                                                          |
+| density  | `"regular" \| "compact"`                                                                                                                                                                                                                              | `regular` |     | `compact`: a 28 px disc, the subject and the text in `bodySmall`, every chip a 16 px tag pill with no vertical margin and a regular `bodySmall` label                                                                               |
+| chipTone | `ColorRole`                                                                                                                                                                                                                                           |           |     | The tone of the chips given as plain text (`meta`, `outcome`) and of the «because» chip (`"neutral"` for a flat grey tag). Left out: the secondary look, and the primary tint for «because». `{ label, tone }` chips keep their own |
+| gutter   | number                                                                                                                                                                                                                                                | `0`       |     | Horizontal padding inside each row, so the dividers still run edge to edge (padding on the feed would inset them)                                                                                                                   |
+| onPress  | `(index) => void`                                                                                                                                                                                                                                     |           |     | Makes the items pressable                                                                                                                                                                                                           |
+
+```tsx
+<ActivityFeed
+  tree
+  items={activities.map((a) => ({
+    icon: a.icon,
+    color: a.system ? "outline" : "primary",
+    title: a.title,
+    when: formatDate(a.at),
+    who: a.who,
+    body: a.note,
+    because: a.parent ? a.reason : undefined,
+    depth: a.depth,
+  }))}
+/>
+```
+
+### DayTimeline
+
+A schedule in three layouts. `list`: one day's events as rows, as in a phone agenda. `grid`: a column per day of `days` on a grid of hours, overlapping events side by side, as in a desktop calendar's day and week views; each day's heading shows the weekday, the date (with `now`, today's in a disc of the primary colour) and, with `labels.events`, how many events the day has; `now` draws a red line across today's column at the current time. `month`: the weeks of `month`, a few events per day and «+N» for the rest. With `onEventChange` the grid's and the month's events can be dragged to another time or day, and with `resizable` a handle at the foot of a grid event drags its end. `look="calendar"` draws the grid and the month as a desktop calendar's: see the `look` row.
+
+| Prop           | Type                                                                                      | Default             | Req | Description                                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------- | ------------------- | --- | ------------------------------------------------------------------------------------------------------------------------- |
+| events         | `{ id, title, start, end, overline?, note?, detail?, color?, canceled?, completed?, editable? }[]` |                     | ✓   | In any order; the grid and the month place each event on the day it starts. `color` is a `#RRGGBB`                        |
+| layout         | `"list" \| "grid" \| "month"`                                                             | `"list"`            |     | How the events are laid out                                                                                               |
+| look           | `"default" \| "calendar"`                                                                 | `"default"`         |     | `calendar`: grid with a 64 dp hour column, each label (the closing hour's too) centred on its line, no half-hour lines, 8 dp above the first hour and 40 under the last; headings with the weekday in spaced capitals over the date in a disc and the count (`outline` for a free day); today's column untinted; cards inset 3 dp, text centred, a `detail` second line, the title in bold, a real dot for a completed event, at least 24 dp tall, its tint the event's colour at 12% and its text that colour shaded by a fifth (light scheme). Month: days that share the height, a round disc for today, the weekend tinted, 11 dp one-line events and a quiet «+N» |
+| days           | `Date[]`                                                                                  | today               |     | The grid's columns, in the order given                                                                                    |
+| month          | `Date`                                                                                    | today               |     | Any day of the month the month layout shows                                                                               |
+| weekDays       | `number[]`                                                                                | all seven           |     | The month's weekdays as `getDay()` numbers, from the first day of the week                                                |
+| startHour      | number                                                                                    | `8`                 |     | The grid's first hour                                                                                                     |
+| endHour        | number                                                                                    | `20`                |     | The hour the grid ends at                                                                                                 |
+| hourHeight     | number                                                                                    | `48`                |     | Height of an hour in the grid, in dp                                                                                      |
+| step           | number                                                                                    | `30`                |     | Minutes a press, a move or a resize snaps to                                                                              |
+| maxPerDay      | number                                                                                    | `3`                 |     | The month's events per day before «+N»                                                                                    |
+| now            | `Date`                                                                                    |                     |     | Grid: a red line across the column of that day at that time, that day is today and its date is in a disc. None without it. In the month, `look="calendar"` only: that day is today |
+| locale         | string                                                                                    | the device's        |     | Weekday names and first day of the week                                                                                   |
+| firstDayOfWeek | number                                                                                    | the locale's        |     | 0 = Sunday … 6 = Saturday                                                                                                 |
+| onEventPress   | `(event) => void`                                                                         |                     |     | Makes each card a button                                                                                                  |
+| onEventChange  | `(event, { start, end }) => void`                                                         |                     |     | Makes events draggable; update `events` here                                                                              |
+| resizable      | boolean                                                                                   | `false`             |     | With `onEventChange`, a handle drags a grid event's end                                                                   |
+| onSlotPress    | `(start: Date) => void`                                                                   |                     |     | A press on an empty part of the grid (time snapped to `step`) or of a month's day                                         |
+| onDayPress     | `(day: Date) => void`                                                                     |                     |     | A press on a day's heading in the grid or its number in the month                                                         |
+| loading        | boolean                                                                                   | `false`             |     | A list skeleton in place of the events                                                                                    |
+| emptyState     | `EmptyStateProps`                                                                         | «Nothing scheduled» |     | Shown when there are no events                                                                                            |
+| labels         | `{ canceled?, completed?, more?(count), resize?, events?(count) }`                        | English             |     | Words for another language; `events` is the line under each grid day's heading («4 eventi»), none without it              |
+
+```tsx
+<DayTimeline
+  layout="grid"
+  days={week}
+  events={appointments}
+  now={now}
+  locale="it-IT"
+  startHour={8}
+  endHour={19}
+  labels={{ events: (n) => `${n} eventi` }}
+  onEventPress={openAppointment}
+  onSlotPress={newAppointmentAt}
+/>
+```
+
+### StateMatrix
+
+A grid of rows by columns whose cells are in one of a few states: the permissions of each role, the consents of a person by channel and purpose. The header stays while the rows scroll (give it a `height`), rows can be groups that fold, a cell can be locked (a lock replaces its state and it takes no press), columns can be dimmed, a row warned or muted, and the states can be drawn as a legend. It draws no wording of its own: state names, the legend and every label are props. Cells are named `"row, column: state"` for a screen reader (text labels only; a node label falls back to its key).
+
+| Prop                        | Type                                                          | Default     | Req | Description                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------- | ----------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rows                        | `{ key, label, caption?, trailing?, emphasis?, children? }[]` | —           | ✓   | `children` makes the row a group (a header that folds them); `emphasis`: `"warning"` tints the row, `"muted"` dims it                                                                                                                                                                                                                                       |
+| columns                     | `{ key, label, caption? }[]`                                  | —           | ✓   | `caption` is a second, smaller line                                                                                                                                                                                                                                                                                                                         |
+| states                      | `{ key, color, icon?, label }[]`                              | —           | ✓   | `color` is a theme colour token or a colour string                                                                                                                                                                                                                                                                                                          |
+| value                       | `(rowKey, columnKey) => stateKey \| null \| undefined`        | —           | ✓   | A key that is none of the states draws an empty cell                                                                                                                                                                                                                                                                                                        |
+| onCell                      | `(rowKey, columnKey) => void`                                 |             |     | Makes the cells pressable                                                                                                                                                                                                                                                                                                                                   |
+| locked                      | `(rowKey, columnKey) => boolean`                              |             |     |                                                                                                                                                                                                                                                                                                                                                             |
+| inert                       | `(rowKey, columnKey) => boolean`                              |             |     | A cell drawn as it is but not pressable and without a lock: the cells of an obsolete row                                                                                                                                                                                                                                                                    |
+| detail                      | `(rowKey, columnKey) => ReactNode`                            |             |     | A line under the icon: a date                                                                                                                                                                                                                                                                                                                               |
+| dimColumns                  | string[]                                                      |             |     | Column keys drawn dimmed                                                                                                                                                                                                                                                                                                                                    |
+| legend / lockedLabel        | `"top" \| "bottom"` / string                                  |             |     | A key built from `states`, and the lock's name when `lockedLabel` is given                                                                                                                                                                                                                                                                                  |
+| keyHeader / keyWidth        | ReactNode / DimensionValue                                    | — / `"32%"` |     | The corner over the key column and its width                                                                                                                                                                                                                                                                                                                |
+| variant                     | `"default" \| "soft" \| "compact"`                             | `default`   |     | `compact` is a dense page grid: 30 px cells with a 6 px corner and 12 px between them, each filled with 14% of its state's colour (or the state's `fill`) and the icon in the state's own colour, a hairline under every row and a 2 px rule at the start of its key, column names in the medium label, group headers in small spaced capitals with room above, a warned row lightly tinted, the legend's swatches bare. `soft` is a roomy grid for a dialog: no line under the header, column names in small spaced capitals over a caption in `outline` in the regular weight, 40 px cells with a 12 px corner and 8 px between them, each filled with 14% of its state's colour (or the state's `fill`, as given), the icon in the state's own colour and the detail in `outline` |
+| expanded / onExpandedChange | `string[]` / `(keys) => void`                                 |             |     | The groups unfolded. Left out, the matrix keeps them, all unfolded to start with                                                                                                                                                                                                                                                                            |
+| height                      | DimensionValue                                                |             |     | Fixed height: the header stays and the rows scroll                                                                                                                                                                                                                                                                                                          |
+
+`StateMatrixLegend` is the key on its own, for a place the matrix's `legend` does not reach (the foot of a dialog beside its button): props `states`, `lockedLabel` (the lock is in the key only with it), `variant` (`soft` sets each state as its bare icon in the state's colour and a small label; `compact` as a bare square in its 14% tint), `style`, `testID`.
+
+```tsx
+<StateMatrix
+  height={560}
+  keyHeader={t("permission")}
+  rows={groups}
+  columns={roles}
+  states={[
+    { key: "allow", color: "success", icon: "check", label: t("allowed") },
+    { key: "deny", color: "error", icon: "minus", label: t("denied") },
+    { key: "none", color: "outline", label: t("noRule") },
+  ]}
+  value={(permission, role) => grants[permission]?.[role] ?? "none"}
+  onCell={cycle}
+  legend="top"
+/>
+```
+
+### RecordCompare
+
+Two versions of a record side by side, field by field, with the choice of which one a field keeps: the merge of two duplicate customers. The fields that differ come first, each with a picker between its two values (a value is also pressable); a missing value reads `emptyLabel`. The fields whose values are the same are folded under a line that opens them, then drawn dimmed with `identicalMark` between. The caller keeps the choices; every word is a prop. It does not scroll.
+
+| Prop                                   | Type                                              | Default          | Req | Description                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------- | ---------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a / b                                  | `Record<string, unknown>`                         | —                | ✓   | The records, read by `field.key`                                                                                                                  |
+| fields                                 | `{ key, label, format?: (value) => ReactNode }[]` | —                | ✓   | Without `format` a value is drawn as text; format dates and amounts here                                                                          |
+| side                                   | `(fieldKey) => "a" \| "b"`                        | —                | ✓   | The side a field keeps                                                                                                                            |
+| onPick                                 | `(fieldKey, side) => void`                        | —                | ✓   |                                                                                                                                                   |
+| showIdentical                          | boolean                                           | —                | ✓   | Whether the identical fields are drawn                                                                                                            |
+| onShowIdenticalChange / identicalLabel | `(show) => void` / string                         |                  |     | Both make the folding line; its text is the label («3 identical fields»)                                                                          |
+| identicalMark                          | string                                            |                  |     | Between the two values of an identical field                                                                                                      |
+| emptyLabel                             | string                                            | —                | ✓   | Drawn for a value that is `null`, `undefined` or `""`                                                                                             |
+| look                                   | `"outlined" \| "banded"`                          | `outlined`       |     | `banded`: the whole line is tinted and set off by a rule, the value kept is on the surface in a heavy outline, the other struck through and faint |
+| columns                                | `{ label?, picker?, gap?, inset? }`               | 160 / 72 / 8 / 0 |     | The widths of a line in px: its label, the picker between the values, the gap, and the room at the sides (also the folding line's)                |
+
+```tsx
+<RecordCompare
+  a={first}
+  b={second}
+  fields={fields}
+  side={(field) => keep[field] ?? "a"}
+  onPick={(field, side) => setKeep({ ...keep, [field]: side })}
+  showIdentical={showSame}
+  onShowIdenticalChange={setShowSame}
+  identicalLabel={t("identicalFields", { count })}
+  emptyLabel={t("empty")}
+/>
+```
+
+### RepeatableRows
+
+A list of form rows the user adds to and takes from: the threshold bands of a score factor, the phone numbers of a contact. It owns no data: the rows are the caller's, `renderRow` draws the fields of one, a dashed button adds, an icon button beside each row removes.
+
+| Prop        | Type                               | Default   | Req | Description                                                        |
+| ----------- | ---------------------------------- | --------- | --- | ------------------------------------------------------------------ |
+| rows        | T[]                                | —         | ✓   |                                                                    |
+| renderRow   | `(row, index) => ReactNode`        | —         | ✓   | The fields; the remove button is added beside them                 |
+| onAdd       | `() => void`                       | —         | ✓   |                                                                    |
+| onRemove    | `(index) => void`                  | —         | ✓   |                                                                    |
+| addLabel    | string                             | —         | ✓   | The add button's label                                             |
+| removeLabel | string                             | —         | ✓   | The remove buttons' accessible name and tooltip                    |
+| rowKey      | `(row, index) => string \| number` | index     |     | Without it the fields' own state follows the position, not the row |
+| minRows     | number                             | `0`       |     | At or below this count the remove buttons are disabled             |
+| removable   | `(row, index) => boolean`          | every row |     | A row for which it returns `false` has no remove button            |
+
+```tsx
+<RepeatableRows
+  rows={bands}
+  rowKey={(band) => band.id}
+  renderRow={(band, i) => (
+    <HStack spacing="s">
+      <NumberField
+        label={t("from")}
+        value={band.from}
+        onChange={(v) => edit(i, { from: v })}
+      />
+      <NumberField
+        label={t("points")}
+        value={band.points}
+        onChange={(v) => edit(i, { points: v })}
+      />
+    </HStack>
+  )}
+  onAdd={addBand}
+  onRemove={removeBand}
+  addLabel={t("addBand")}
+  removeLabel={t("removeBand")}
+/>
+```
+
+### MessageView
+
+A received message, read: the sender's `Avatar`, the subject, who it is from and when, the text, its attachments as chips and the replies already sent as a thread (a primary rule on the left) under it. `banner` goes between the header and the text (what the CRM did with the message), `children` after the replies (a composer opened in place). The text scrolls inside.
+
+| Prop        | Type                               | Default | Req | Description                                                                        |
+| ----------- | ---------------------------------- | ------- | --- | ---------------------------------------------------------------------------------- |
+| from        | string                             | —       | ✓   | The sender's name                                                                  |
+| address     | string                             |         |     | After the name                                                                     |
+| when        | string                             | —       | ✓   | Written as the caller wants it                                                     |
+| subject     | string                             | —       | ✓   |                                                                                    |
+| body        | `string \| string[]`               | —       | ✓   | An array is a paragraph each                                                       |
+| mutedLast   | boolean                            | `false` |     | The last paragraph in the muted colour: the closing and the signature              |
+| avatarName  | string                             |         |     | What the avatar takes its initials from when `from` is not the right text for them |
+| attachments | `{ name, size?, onClick? }[]`      |         |     |                                                                                    |
+| replies     | `{ who, when, body, trailing? }[]` |         |     | `trailing`: a chip or an action                                                    |
+| banner      | ReactNode                          |         |     |                                                                                    |
+
+```tsx
+<MessageView
+  from="Giulia Bertani"
+  address="g@x.it"
+  when="oggi 10:14"
+  subject={subject}
+  body={paragraphs}
+  attachments={[{ name: "capitolato.pdf", size: "2,4 MB" }]}
+  replies={replies}
+/>
+```
+
+### DevicePreview
+
+A frame to look at a message in before it is sent. `phone`: a handset whose screen holds the text as a bubble on the right, under `title` (a string child is drawn in the bubble's type). `desktop`: a window with its three dots and `title` (the subject) in the title bar, over the page, any node, which scrolls. It draws no content of its own.
+
+| Prop     | Type                   | Default               | Req | Description                           |
+| -------- | ---------------------- | --------------------- | --- | ------------------------------------- |
+| kind     | `"phone" \| "desktop"` | —                     | ✓   |                                       |
+| children | ReactNode              | —                     | ✓   | The bubble's text, or the page        |
+| title    | string                 |                       |     | The bubble's heading, or the window's |
+| height   | number                 | 480 phone, 400 window |     |                                       |
+| size     | `"default" \| "large"` | `default`             |     | `large`: the device as the pane's own: white and raised, rounded at 73 px (a handset cut by the lower edge of its pane), larger type, the window's page at most 600 px wide; it takes the width and height its parent gives |
+| titleIcon | glyph                 |                       |     | A glyph before the window's `title`, with `size="large"` |
+
+```tsx
+<DevicePreview kind="phone" title={t("preview")}>{body}</DevicePreview>
+<DevicePreview kind="desktop" title={subject}><EmailBlockRenderer blocks={blocks} /></DevicePreview>
+```
+
+### EmailBlockRenderer
+
+The structure of an email or a landing page, drawn: `img` (a placeholder that names it by `alt`, or the `source`), `title`, `paragraph` (a `{Entity.Key}` in it is a pill with its label from `tokens`), `button` and `container` (a bordered box with a `title`, a `content` and a `button`). An array in `blocks` is a row of blocks side by side; a row of buttons stays a row of buttons.
+
+| Prop   | Type                             | Default | Req | Description                                   |
+| ------ | -------------------------------- | ------- | --- | --------------------------------------------- |
+| blocks | `(EmailBlock \| EmailBlock[])[]` | —       | ✓   | Top to bottom                                 |
+| tokens | `{ key, label }[]`               | `[]`    |     | The pills' labels; an unknown key is as it is |
+| look   | `"card" \| "page"`               | `card`  |     | `page`: laid out as a mail client does: rows with 4% of the width round them, a title at 32, text at 16 on a 1.7 line, buttons as pills, a container as a plain column, pictures at 1.5, a variable as a grey pill with a cross |
+
+```tsx
+<EmailBlockRenderer
+  tokens={tokens}
+  blocks={[
+    { type: "img", alt: "Intestazione" },
+    { type: "title", content: "Listino 2027" },
+    { type: "paragraph", content: "Gentile {Cliente.Referente}, …" },
+    [
+      { type: "button", text: "Scarica" },
+      { type: "button", text: "Preventivo" },
+    ],
+  ]}
+/>
+```
+
+### FlowCanvas
+
+A flow as a tree, top to bottom: a vertical trunk of step cards with a «+» between each pair, and a fork wherever a step has two or more links out, each branch under its label. A branch that stops on a step that is not `terminal` carries `endLabel` («no exit») and a «+» to add one. `renderNode` draws what is inside a card; the card, its press, the primary border of the `selected` one and the error border of an `invalid` one are the canvas's. It owns no data and is as wide as its widest fork: put it in a scroll view.
+
+| Prop        | Type                                     | Default | Req | Description                                                          |
+| ----------- | ---------------------------------------- | ------- | --- | -------------------------------------------------------------------- |
+| nodes       | `{ id, invalid?, terminal? }[]`          | —       | ✓   | Any other field goes to `renderNode`                                 |
+| edges       | `{ from, to, label? }[]`                 | —       | ✓   | A step is drawn once; the roots are the steps nothing leads to       |
+| renderNode  | `(node, { selected }) => ReactNode`      | —       | ✓   |                                                                      |
+| onInsert    | `({ from, to: string \| null }) => void` | —       | ✓   | A step goes after `from`, before `to`; `null` is the end of a branch |
+| selected    | `string \| null`                         | `null`  |     | The chosen step's `id`                                               |
+| onSelect    | `(id: string) => void`                   | —       | ✓   |                                                                      |
+| insertLabel | string                                   | —       | ✓   | The «+» buttons' accessible name                                     |
+| endLabel    | string                                   | —       | ✓   | «Nessuna uscita»                                                     |
+| nodeWidth   | number                                   | `320`   |     | Card width                                                           |
+| look        | `"default" \| "compact"`                 | `"default"` |  | `"compact"`: 10 px connectors, a 20 px «+», cards on the surface colour with a hairline and 10/12 padding, a bracket joining the legs of a fork, no line after the «+» ending a leg |
+| fill        | boolean                                  | `false` |     | The canvas takes the width it is given and the legs of a fork share it in equal parts, nested forks included, instead of each being as wide as its card |
+| legGap      | number                                   | `spacing.l` |  | The space between the legs of a fork                                 |
+
+```tsx
+<FlowCanvas
+  nodes={steps}
+  edges={links}
+  selected={id}
+  onSelect={setId}
+  renderNode={(step) => (
+    <ListItem primaryText={step.title} secondaryText={step.detail} />
+  )}
+  onInsert={({ from, to }) => openPicker(from, to)}
+  insertLabel={t("addStep")}
+  endLabel={t("noExit")}
+/>
+```
 
 ### CaptionValue
 
@@ -2000,15 +2890,34 @@ Its radius, padding and web shadow are `theme.components.snackbar` (§1.4); the 
 
 Inline prominent message with up to two actions.
 
-| Prop        | Type                                          | Default   | Req | Description                |
-| ----------- | --------------------------------------------- | --------- | --- | -------------------------- |
-| visible     | boolean                                       | —         | ✓   |                            |
-| message     | string                                        | —         | ✓   |                            |
-| type        | `"default" \| "info" \| "warning" \| "error"` | `default` |     |                            |
-| icon        | icon                                          |           |     | Overrides per-type default |
-| actions     | `{ label, onPress }[]`                        |           |     | Right-aligned, ≤ 2         |
-| dismissable | boolean                                       | `false`   |     | Close (X); needs onDismiss |
-| onDismiss   | () => void                                    |           |     |                            |
+| Prop        | Type                                                       | Default   | Req | Description                                                                                                                                                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------- | --------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| visible     | boolean                                                    | —         | ✓   |                                                                                                                                                                                                                                                                                                               |
+| message     | string                                                     | —         | ✓   |                                                                                                                                                                                                                                                                                                               |
+| title       | string                                                     |           |     | A heading over the message in the label type: what the banner says, before how                                                                                                                                                                                                                                |
+| type        | `"default" \| "info" \| "success" \| "warning" \| "error"` | `default` |     |                                                                                                                                                                                                                                                                                                               |
+| icon        | icon                                                       |           |     | Overrides per-type default                                                                                                                                                                                                                                                                                    |
+| actions     | `{ label, onPress }[]`                                     |           |     | Right-aligned, ≤ 2                                                                                                                                                                                                                                                                                            |
+| items       | `{ text, onPress? }[]`                                     |           |     | Lines under the message; those with `onPress` are underlined links (a validation strip of problems to fix)                                                                                                                                                                                                    |
+| dense       | boolean                                                    | `false`   |     | Compact: 8 dp padding, `bodySmall`, a 20 dp icon                                                                                                                                                                                                                                                              |
+| layout      | `"banner" \| "strip" \| "band"`                            | `banner`  |     | `band`: a tinted band across a pane, square, with no line under it, the icon and the `actions` at the top of the row; `strip`: a one-line tinted strip for a narrow card, rounded, with the `actions` on the message's row at its end in the type's text colour                                               |
+| tone        | `"soft" \| "solid"`                                        | `soft`    |     | `solid` fills the banner with the type's own colour and sets the text and icon in the colour that reads on it, rounded, with the `actions` on the message's row (as `strip`): a closed state that takes the page over (converted, disqualified). The `default` type has no colour of its own and stays tinted |
+| toneOpacity | number                                                     |           |     | The tint drawn at this opacity (0 to 1) over what is behind, a paler band; text and icon keep their colours. The counterpart of `Chip toneOpacity`; a solid banner and one on a primary parent ignore it                                                                                                      |
+| emphasis    | string                                                     |           |     | A part of `message` drawn in bold: its first occurrence, a figure in a sentence; left out, or not found, the message is plain text |
+| look        | `"default" \| "compact"`                                   | `"default"` |     | `"compact"` tightens a `band` into a strip over a pane: a 16 dp icon, the title in `labelMedium`, links in the type's colour, 10/20 padding and a hairline under it at 28% |
+| surface     | `"default" \| "primary"`                                   | `default` |     | `primary` is for a primary-coloured parent: a rounded (`shape.small`) tint with `onPrimary` text: `onPrimary` over the primary parent at the library's pressed state-layer weight (`getStateColor`, 12%), whatever the `type` (which then only picks the icon)                                                |
+| iconTone    | `"accent" \| "soft"`                                       | `accent`  |     | With `surface="primary"` and a type of its own: `soft` draws the icon in the type's container colour, a light tint that reads on the primary, where the accent of a `warning` or an `error` is too dark to                                                                                  |
+| dismissable | boolean                                                    | `false`   |     | Close (X); needs onDismiss                                                                                                                                                                                                                                                                                    |
+| onDismiss   | () => void                                                 |           |     |                                                                                                                                                                                                                                                                                                               |
+
+```tsx
+<Banner
+  visible
+  type="warning"
+  message="3 problems stop the journey from starting."
+  items={[{ text: "Step 2 has no template", onPress: () => goTo(2) }]}
+/>
+```
 
 ### Portal / Portal.Host
 
@@ -2040,31 +2949,64 @@ Centred dialog surface. It fades in and grows from 95% with `medium2` and leaves
 (Motion tokens, §1.8); `animationType="none"` is instant and a full-screen dialog slides. The close control is an icon in the header (`closeIcon`), which `onClose`
 turns on; a dialog with `actions` has its own way out and can hide it.
 
-| Prop                 | Type                                   | Default  | Req | Description                                                                                                                                         |
-| -------------------- | -------------------------------------- | -------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| visible              | boolean                                | —        | ✓   | Whether the dialog is on screen                                                                                                                     |
-| children             | ReactNode \| string                    | —        | ✓   | Body (string → styled text)                                                                                                                         |
-| title                | string                                 |          |     |                                                                                                                                                     |
-| icon                 | `IconSource`                           |          |     | Hero glyph above the title; centres the header                                                                                                      |
-| onClose              | () => void                             |          |     | Asks the dialog to close: the close icon, a click on the backdrop, Escape (web) and Android back. Without it `visible` stays up to the app          |
-| closeIcon            | glyph name \| ReactElement \| `false`  | `close`  |     | The close icon in the header, shown while `onClose` is set; `false` hides it. Hidden, a dialog without `actions` falls back to a `closeText` button |
-| closeText            | string                                 | `Close`  |     | Accessible name of the close icon, and the label of the fallback close button                                                                       |
-| disableEscapeKeyDown | boolean                                | `false`  |     | Keeps Escape (web) and Android back from calling `onClose`; for a decision the user must not skip                                                   |
-| disableBackdropClick | boolean                                | `false`  |     | Keeps a click on the backdrop from calling `onClose`                                                                                                |
-| width                | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `md`     |     | How wide the dialog may grow on a wide window: 360 / 480 / 560 / 800 / 1100 px (it is 85% of the window up to that). Ignored by `fullScreen`        |
-| height               | number \| `"60%"`                      |          |     | A fixed height for the card, in px or as a percentage of the window; the body scrolls. Never past 90% of the window. Ignored by `fullScreen`        |
-| scrollable           | boolean                                | `false`  |     | Scrolls the body when the content is taller than the dialog                                                                                         |
-| form                 | boolean                                | `false`  |     | Wraps the body and `actions` in a `Form`, so a `Button type="submit"` in `actions` (or Enter in a field, on web) calls `onSubmit`                   |
-| onSubmit             | () => void                             |          |     | Called when the `form` is submitted; only used with `form`                                                                                          |
-| actions              | ReactNode                              |          |     | Trailing action row; replaces the fallback close button. In a full-screen dialog it moves into the header                                           |
-| fullScreen           | boolean                                | `false`  |     | M3 full-screen dialog: close, title and `actions` in a header row, scrolling body                                                                   |
-| role                 | `"dialog" \| "alertdialog"`            |          |     | ARIA role of the card: `alertdialog` is for a dialog that interrupts for an answer (see `AlertDialog`)                                              |
-| describedBy          | string                                 |          |     | The `nativeID` of the element that describes the dialog, set as `aria-describedby`; only used with `role`                                           |
-| initialFocus         | `"auto" \| "actions"`                  | `auto`   |     | Web: where focus goes once open: the modal's focus trap's pick, or the first control of `actions`                                                   |
-| animationType        | `"none" \| "slide" \| "fade"`          | `fade`   |     |                                                                                                                                                     |
-| transparent          | boolean                                | `true`   |     |                                                                                                                                                     |
-| slotStyles           | `DialogSlotStyles`                     |          |     | Style overrides, merged after the dialog's own: `backdrop`, `container`, `header`, `title`, `content`, `actions`                                    |
-| testID               | string                                 | `dialog` |     | Root; the scrim gets `${testID}-scrim`, the close icon `${testID}-close`, the form `${testID}-form`                                                 |
+| Prop                 | Type                                             | Default  | Req | Description                                                                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------ | -------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| visible              | boolean                                          | —        | ✓   | Whether the dialog is on screen                                                                                                                                                                                                                           |
+| children             | ReactNode \| string                              | —        | ✓   | Body (string → styled text)                                                                                                                                                                                                                               |
+| title                | string                                           |          |     |                                                                                                                                                                                                                                                           |
+| overline             | string                                           |          |     | A small line above the title: the kind of record (`LEAD` over `Nuovo lead`). Not drawn by `fullScreen`                                                                                                                                                    |
+| subtitle             | ReactNode                                        |          |     | A line under the title: text is `bodyMedium` in `onSurfaceVariant`, any other node as it is. Not drawn by `fullScreen`                                                                                                                                    |
+| headerActions        | ReactNode                                        |          |     | Controls in the header, before the close icon (a menu, a toggle); the title keeps clear of them. Not drawn by `fullScreen`                                                                                                                                |
+| headerActionsAlign   | `"end" \| "start"`                               | `end`    |     | `start`: the `headerActions` follow the title block, centred on it, with the close icon still at the end (a confidence chip and what matched, beside the title of a comparison)                                                                           |
+| icon                 | `IconSource`                                     |          |     | Hero glyph above the title; centres the header                                                                                                                                                                                                            |
+| onClose              | () => void                                       |          |     | Asks the dialog to close: the close icon, a click on the backdrop, Escape (web) and Android back. Without it `visible` stays up to the app                                                                                                                |
+| closeIcon            | glyph name \| ReactElement \| `false`            | `close`  |     | The close icon in the header, shown while `onClose` is set; `false` hides it. Hidden, a dialog without `actions` falls back to a `closeText` button                                                                                                       |
+| closeText            | string                                           | `Close`  |     | Accessible name of the close icon, and the label of the fallback close button                                                                                                                                                                             |
+| disableEscapeKeyDown | boolean                                          | `false`  |     | Keeps Escape (web) and Android back from calling `onClose`; for a decision the user must not skip                                                                                                                                                         |
+| disableBackdropClick | boolean                                          | `false`  |     | Keeps a click on the backdrop from calling `onClose`                                                                                                                                                                                                      |
+| width                | `"xs" \| "sm" \| "md" \| "lg" \| "xl" \| "full"` | `md`     |     | How wide the dialog may grow on a wide window: 360 / 480 / 560 / 800 / 1100 px (it is 85% of the window up to that); `full` fills the window inside the overlay's 16 px padding, in width and height (`height` still wins). Ignored by `fullScreen`       |
+| compactHeader        | boolean                                          | `false`  |     | A start-aligned header: the overline in capitals (`labelSmall`, spaced), the title `titleSmall` on one line, the subtitle at the start; an `icon` goes before the title; no fallback Close button without a close icon. Default: centred `headlineMedium` |
+| titleSize            | `"small" \| "medium" \| "large"`                 | `small`  |     | The title with `compactHeader`: `titleSmall`, `titleMedium` (16/24) or its weight at `headlineSmall`'s size (24/32)                                                                                                                                       |
+| overlineSize         | `"small" \| "medium"`                            | `small`  |     | The overline with `compactHeader`: `labelSmall`, or `labelLarge` (14/20) over a `large` title                                                                                                                                                             |
+| titleAccessory       | ReactNode                                        |          |     | An element beside the title on its row (a status chip); with `compactHeader` only                                                                                                                                                                         |
+| headerRule           | boolean                                          | `true`   |     | `false` leaves out the rule under the header and the room above it: a card whose body follows straight on. Ignored by `fullScreen`                                                                                                           |
+| maxWidth             | number                                           |          |     | A width limit in px in place of `width`'s (`720` for a form of two columns). Ignored by `fullScreen`                                                                                                                                                      |
+| maxHeight            | number \| `"90%"`                                | `90%`    |     | The most the card may grow, in px or as a percentage of the room inside the overlay: a form that wants more of a short window than 90%. Ignored by `fullScreen`                                                                                           |
+| position             | `"center" \| "bottomEnd"`                        | `center` |     | `bottomEnd` is a card in the bottom end corner that is not modal: no `Modal`, so no focus trap, and neither Escape nor Android back closes it. Drawn in the `PortalHost` (inline, over its parent, without one). Ignored by `fullScreen`                  |
+| scrim                | `"normal" \| "light" \| "none"`                  | `normal` |     | The layer behind: the `scrim` role at 32%, at 16%, or none. `none` with `bottomEnd` leaves the page usable around the card. Ignored by `fullScreen`                                                                                                       |
+| height               | number \| `"60%"`                                |          |     | A fixed height for the card, in px or as a percentage of the window; the body scrolls. Never past 90% of the window. Ignored by `fullScreen`                                                                                                              |
+| scrollable           | boolean                                          | `false`  |     | Scrolls the body when the content is taller than the dialog                                                                                                                                                                                               |
+| form                 | boolean                                          | `false`  |     | Wraps the body and `actions` in a `Form`, so a `Button type="submit"` in `actions` (or Enter in a field, on web) calls `onSubmit`                                                                                                                         |
+| onSubmit             | () => void                                       |          |     | Called when the `form` is submitted; only used with `form`                                                                                                                                                                                                |
+| actions              | ReactNode                                        |          |     | Trailing action row, up to three buttons; replaces the fallback close button. In a full-screen dialog it moves into the header                                                                                                                            |
+| fullScreen           | boolean                                          | `false`  |     | M3 full-screen dialog: close, title and `actions` in a header row, scrolling body                                                                                                                                                                         |
+| headerTone           | `"surface" \| "primary"`                        | `surface`|     | With `fullScreen`: `primary` draws the header as a primary bar: the `icon` before the title, title and close icon in `onPrimary`, the close control at the end                                                                                                |
+| bodyLayout           | `"scroll" \| "fill"`                            | `scroll` |     | With `fullScreen`: `fill` leaves the body unpadded and unscrolled, the children filling the room under the header (panes that scroll on their own)                                                                                                       |
+| role                 | `"dialog" \| "alertdialog"`                      |          |     | ARIA role of the card: `alertdialog` is for a dialog that interrupts for an answer (see `AlertDialog`)                                                                                                                                                    |
+| describedBy          | string                                           |          |     | The `nativeID` of the element that describes the dialog, set as `aria-describedby`; only used with `role`                                                                                                                                                 |
+| initialFocus         | `"auto" \| "actions"`                            | `auto`   |     | Web: where focus goes once open: the modal's focus trap's pick, or the first control of `actions`                                                                                                                                                         |
+| animationType        | `"none" \| "slide" \| "fade"`                    | `fade`   |     |                                                                                                                                                                                                                                                           |
+| transparent          | boolean                                          | `true`   |     |                                                                                                                                                                                                                                                           |
+| slotStyles           | `DialogSlotStyles`                               |          |     | Style overrides, merged after the dialog's own: `backdrop`, `overlay` (the layer holding the card: its padding is the card's room from the window edges), `container`, `header`, `title`, `content`, `actions`                                                                                                                                          |
+| testID               | string                                           | `dialog` |     | Root; the scrim gets `${testID}-scrim`, the close icon `${testID}-close`, the form `${testID}-form`                                                                                                                                                       |
+
+**Corner card.** `position="bottomEnd"` draws the dialog as a card pinned 16 dp from the bottom end corner,
+over the page and not as a modal. With `scrim="light"` the page is dimmed under it (an incoming call);
+with `scrim="none"` the page around it keeps taking touches and focus.
+
+```tsx
+<Dialog
+  visible={ringing}
+  position="bottomEnd"
+  scrim="light"
+  width="xs"
+  overline="Chiamata in arrivo"
+  title="Cantina di Novellara"
+  onClose={hangUp}
+>
+  …
+</Dialog>
+```
 
 **Role and focus.** Left out, `role` leaves the card with none of its own, and react-native-web's modal
 supplies `dialog`. With `role`, the card is labelled by its `title` (`aria-labelledby`) and described by
@@ -2238,6 +3180,9 @@ Anchored action menu, animated as a `Popover` (Motion tokens, §1.8).
 | dividers       | boolean                  | `false`                                      |     | A divider between every pair of items, on top of any `dividerAbove`                                                                  |
 | selected       | string[]                 |                                              |     | The `id`s of the items drawn as selected: a tinted row with a check mark. Items are not marked until you pass it, even as `[]`       |
 | onClick        | (item: MenuItem) => void |                                              |     | Called with the clicked item, after the item's own `onClick`                                                                         |
+| dense          | boolean                  | `false`                                      |     | A list row's menu: labels in `bodyMedium`, 8 above and below and 16 at the sides, the card as wide as its widest label               |
+
+An item's `tone` (a `ColorRole`) draws its label and icon in the role's accent, for an item that turns something back on (`success`); `destructive` wins over it, and a selected item keeps its own colour. An item's `iconTone` (a `ColorRole`) colours the icon alone and leaves the label in its own colour (a dot per pipeline stage); `tone`, `destructive` and the selected look win over it.
 
 ### Skeleton
 
@@ -2295,12 +3240,14 @@ The determinate bar grows with `transform: scaleX` from its leading edge (native
 
 Placeholder for empty content.
 
-| Prop        | Type                            | Default         | Req | Description |
-| ----------- | ------------------------------- | --------------- | --- | ----------- |
-| title       | string                          | —               | ✓   |             |
-| icon        | icon                            | `inbox-outline` |     |             |
-| description | string                          |                 |     |             |
-| action      | `{ label, onPress, iconName? }` |                 |     | CTA button  |
+| Prop        | Type                            | Default         | Req | Description                                                                                         |
+| ----------- | ------------------------------- | --------------- | --- | --------------------------------------------------------------------------------------------------- |
+| title       | string                          | —               | ✓   |                                                                                                     |
+| icon        | icon                            | `inbox-outline` |     |                                                                                                     |
+| description | string                          |                 |     |                                                                                                     |
+| action      | `{ label, onPress, iconName? }` |                 |     | CTA button                                                                                          |
+| variant     | `"default" \| "plain"`          | `default`       |     | `plain` is a bare icon, quiet text and an outlined action, for the empty result of a list in a card |
+| size        | `"default" \| "large"`          | `default`       |     | `large`: a 90 px icon and the message in `bodyLarge`, 16 apart: the invitation that fills a pane |
 
 ### Collapse
 
@@ -2474,19 +3421,23 @@ itself. Props: see the API reference on its page of the docs site (generated fro
 
 Top tab bar with an animated indicator; text-only or icon tabs.
 
-| Prop        | Type                      | Default   | Req | Description                                                                                                            |
-| ----------- | ------------------------- | --------- | --- | ---------------------------------------------------------------------------------------------------------------------- |
-| tabs        | `string[]` \| `TabItem[]` | —         | ✓   | `{ label, icon?, key?, disabled? }`; give an icon to every tab or to none                                              |
-| activeTab   | number (index)            | `0`       |     | The active tab by position; ignored when `activeKey` is given                                                          |
-| activeKey   | string                    |           |     | The active tab by its `key`, for tabs that come and go                                                                 |
-| onChange    | (index, key?) => void     | —         | ✓   | Called with the pressed tab's position and, when it has one, its `key`                                                 |
-| showBorders | boolean                   | `false`   |     | Dividers between the tabs and, in `rounded`, an outline around the track                                               |
-| size        | `"sm" \| "md" \| "lg"`    | `md`      |     | The height and the type of the tabs                                                                                    |
-| fullWidth   | boolean                   | `true`    |     | `true` shares the width equally between the tabs; `false` sizes each tab to its label, and the bar scrolls when needed |
-| height      | number \| string          |           |     | Overrides the height of the bar (dp or a percentage)                                                                   |
-| width       | number \| string          |           |     | Overrides the width of the bar (dp or a percentage)                                                                    |
-| color       | `ColorRole`               | `primary` |     | Colour role of the indicator and of the selected tab                                                                   |
-| testID      | string                    |           |     |                                                                                                                        |
+| Prop             | Type                      | Default   | Req | Description                                                                                                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------- | --------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tabs             | `string[]` \| `TabItem[]` | —         | ✓   | `{ label, icon?, key?, disabled?, badge?, badgeColor? }`; give an icon to every tab or to none. `badge` (a number or a short text, `0` too) is a pill after the label: the role's container on the active tab, neutral on the others; `badgeColor` (a `ColorRole`) tints it in that role's container whether the tab is active or not |
+| activeTab        | number (index)            | `0`       |     | The active tab by position; ignored when `activeKey` is given                                                                                                                                                                                                                                                                         |
+| activeKey        | string                    |           |     | The active tab by its `key`, for tabs that come and go                                                                                                                                                                                                                                                                                |
+| onChange         | (index, key?) => void     | —         | ✓   | Called with the pressed tab's position and, when it has one, its `key`                                                                                                                                                                                                                                                                |
+| showBorders      | boolean                   | `false`   |     | Dividers between the tabs and, in `rounded`, an outline around the track                                                                                                                                                                                                                                                              |
+| pill             | `"solid" \| "raised"`   | `solid`   |     | In `rounded`: `solid` fills the active tab with the colour role (label in its `on` colour); `raised` lifts a surface pill off the track with a shadow and writes the label in the role colour |
+| size             | `"sm" \| "md" \| "lg"`    | `md`      |     | The height and the type of the tabs                                                                                                                                                                                                                                                                                                   |
+| fullWidth        | boolean                   | `true`    |     | `true` shares the width equally between the tabs; `false` sizes each tab to its label, and the bar scrolls when needed                                                                                                                                                                                                                |
+| height           | number \| string          |           |     | Overrides the height of the bar (dp or a percentage)                                                                                                                                                                                                                                                                                  |
+| width            | number \| string          |           |     | Overrides the width of the bar (dp or a percentage)                                                                                                                                                                                                                                                                                   |
+| color            | `ColorRole`               | `primary` |     | Colour role of the indicator and of the selected tab                                                                                                                                                                                                                                                                                  |
+| trailing         | ReactNode                 |           |     | At the end of the bar, after the tabs, which share the room it leaves: a total, a button, a menu (`${testID}-trailing`)                                                                                                                                                                                                               |
+| labelStyle       | TextStyle                 |           |     | A style for the label of every tab, over the size's own: a bar of large headings (18 px) where the size's type is too small. The colour stays the tab's                                                                                                                                                                               |
+| activeLabelStyle | TextStyle                 |           |     | A further style for the label of the active tab only, over `labelStyle`: its weight (bold on the one that is open)                                                                                                                                                                                                                    |
+| testID           | string                    |           |     |                                                                                                                                                                                                                                                                                                                                       |
 
 ### Breadcrumbs
 
@@ -2495,6 +3446,8 @@ Top tab bar with an animated indicator; text-only or icon tabs.
 | items     | `BreadcrumbItem[]` | —               | ✓   | `{ id, label, icon?, onPress? }` |
 | separator | icon               | `chevron-right` |     |                                  |
 | maxItems  | number             |                 |     | Collapse middle behind ellipsis  |
+| separatorText | string         |                 |     | Text between items (`/`) in place of the glyph |
+| look      | `"quiet" \| "link"` | `quiet`       |     | `link`: the items that open something in the primary colour, an 18 px icon, 10 px round each separator, the current item medium |
 
 ### Pagination
 
@@ -2515,13 +3468,17 @@ Top tab bar with an animated indicator; text-only or icon tabs.
 
 Progress steps, in a row or a column.
 
-| Prop       | Type                               | Default | Req | Description                                                                                                        |
-| ---------- | ---------------------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------ |
-| steps      | `string[]` \| `{ label, icon? }[]` | —       | ✓   |                                                                                                                    |
-| activeStep | number (index)                     | —       | ✓   | Steps before it are completed                                                                                      |
-| direction  | `"row" \| "column"`                | `row`   |     | `row` lays the steps side by side, the label under each circle; `column` stacks them, the label beside each circle |
-| onClick    | (stepIndex) => void                |         |     | Called with the pressed step's position; makes the steps tappable                                                  |
-| style      | object                             |         |     |                                                                                                                    |
+| Prop         | Type                               | Default | Req | Description                                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| steps        | `string[]` \| `{ label, icon? }[]` | —       | ✓   |                                                                                                                                                                                                                                                   |
+| variant      | `"steps" \| "dots" \| "progress"`  | `steps` |     | `dots` is only a row of dots, the current one in `primary`: the foot of a procedure. With `onBack` / `onNext` (and `submitStep`, `onCancel`) it sits between Back and Next buttons, as the foot of a wizard; `steps` can be a count (`steps={5}`) |
+| activeStep   | number (index)                     | —       | ✓   | Steps before it are completed                                                                                                                                                                                                                     |
+| nextDisabled | boolean                            | `false` |     | `dots` / `progress`: holds Next (and the last step's submit button) until the step is answered                                                                                                                                                    |
+| buttonStyle  | object                             |         |     | `dots` / `progress`: style for Back and Next after their own: a taller button, a width                                                                                                                                                            |
+| disabledTone | `"faded" \| "neutral"`             | `faded` |     | `dots` / `progress`: how Back and Next look while disabled, as `Button`'s `disabledTone`                                                                                                                                                          |
+| direction    | `"row" \| "column"`                | `row`   |     | `row` lays the steps side by side, the label under each circle; `column` stacks them, the label beside each circle                                                                                                                                |
+| onClick      | (stepIndex) => void                |         |     | Called with the pressed step's position; makes the steps tappable                                                                                                                                                                                 |
+| style        | object                             |         |     |                                                                                                                                                                                                                                                   |
 
 ---
 
@@ -2637,7 +3594,10 @@ nor inside one is a plain `View`.
 Places its children on a grid of cells from layout data, as a dashboard or a detail page does: each
 child, matched by its `key`, takes the columns (`x`, `w`) and rows (`y`, `h`) its entry in `layout`
 names. Cells left empty stay empty. An item is as tall as its rows (`h × rowHeight + (h − 1) × gap`);
-content taller than that scrolls inside it. Below `stackBelow` the children stack full width in
+content taller than that scrolls inside it, except an overflow of up to `gap` (a 56 dp button in a
+48 dp row), which is drawn as it is, with no scroll bar (on the web; where only a `ScrollView`
+scrolls it is clipped). The item's element tree does not change with its content, so a child keeps its
+state as it grows. Below `stackBelow` the children stack full width in
 reading order (rows top to bottom, then left to right), each at its content's height.
 
 Placement needs no measured width: each item's left and right edges are percentages of the grid's
@@ -2650,30 +3610,43 @@ into the grid.
 
 | Prop       | Type               | Default    | Description                                                                                                                                              |
 | ---------- | ------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| layout     | `GridLayoutItem[]` | (required) | `{ id, x, y, w, h, auto?, fill? }` per child, `id` = the child's `key`                                                                                   |
+| layout     | `GridLayoutItem[]` | (required) | `{ id, x, y, w, h, auto?, fill?, bounded? }` per child, `id` = the child's `key`                                                                         |
 | columns    | number             | `12`       | Columns the width is divided into                                                                                                                        |
 | rowHeight  | number             | `48`       | Height of one row, in dp                                                                                                                                 |
 | gap        | number             | `16`       | Space between columns and between rows, in dp                                                                                                            |
 | stackBelow | `SizeClass`        | `"medium"` | Below this window size class, the children stack                                                                                                         |
-| fillHeight | number             |            | The height an item marked `fill` fills; left out, the grid takes its parent's (`flex: 1`) and measures it                                                |
+| fillHeight | number             |            | The height the items marked `fill` reach the bottom of; left out, the grid takes its parent's (`flex: 1`) and measures it                                |
+| fitRows    | number             |            | Divide that height into this many rows, gaps included (`fitRowHeight`): `rowHeight` is the least a row gets                                              |
 | floating   | `{ id, corner }[]` |            | Children drawn over the grid at a corner (`"bottomRight"`, `"bottomLeft"`, `"topRight"`, `"topLeft"`), `spacing.m` in from the edges; they take no cells |
 | showCells  | boolean            | `false`    | With `editable`: draw the empty cells while nothing is dragged                                                                                           |
 | style      | ViewStyle          |            |                                                                                                                                                          |
 
-An item with `auto` is as tall as its content, `h` being the least it takes: the grid measures it,
-rounds up to rows and pushes down what it now covers, in reading order. When the content shrinks,
-what was pushed rises again to its own `y`, and no further. An auto item does not scroll; give its
-child `flexGrow: 1` (not `flex: 1`) to fill the rows it has. An item with `fill` (the last one
-down) is as tall as what is left of `fillHeight` under its top, and never less than its own rows.
-Below `stackBelow` an auto item takes its content's height as any item does, a `fill` item takes
-`flex: 1` with its rows as its least height, and floating children stay at the grid's corner.
-`editable` draws every item at its saved rows and ignores `auto`, `fill`, `fillHeight` and `floating`.
+An item with `auto` is as tall as its content, measured in dp: `h` is only what the item shows before
+the measure, not a least height. What is under it moves by the dp it grew or shrank (not by whole
+rows), in the columns it covers, in reading order; an auto item whose content is hidden (0 dp) takes
+no height and no gap, and what is under it rises into its place. An auto item does not scroll; give
+its child `flexGrow: 1` (not `flex: 1`) to fill what it has. An item with `bounded` is exactly its
+rows tall, clipped, with no scroll view: its child is given the height and scrolls by itself (a list,
+a table; `flex: 1` fills it), also below `stackBelow`. An item with `fill` is the last one down in its columns: it reaches the bottom of the grid
+(`fillHeight` under its top, never less than its own rows) and is bounded like a `bounded` one, so
+its child scrolls by itself. Several items may fill if their columns do not touch; of two that share a
+column only the lower fills, the other is drawn as any item. With `fitRows` a row is
+`max(rowHeight, floor((height − gap × (fitRows − 1)) / fitRows))` tall, so `fitRows` rows fill the
+height and a layout of more rows is taller than it; without a `fillHeight` the height is the one the
+parent gives the grid (`flex: 1`), which the rows never grow.
+Below `stackBelow` the items take their content's height, with `gap` between those that have one (an
+item 0 dp tall takes none); an auto item as any item does, a `fill` item takes
+`flex: 1` with its rows as its least height, and floating children stay at the grid's corner; `fitRows`
+applies only with a `fillHeight`.
+`editable` draws every item at its saved rows and ignores `auto`, `fill`, `fillHeight`, `fitRows` and `floating`.
 
 Helpers, for code that edits layouts: `clampGridItem(item, columns)` (whole cells, inside the
 columns), `gridLayoutHeight(layout, rowHeight, gap)` (the bottom of the lowest item),
 `gridReadingOrder(layout)` (the stacking order), `gridRowsFor(height, rowHeight, gap)` (the rows
-a height in dp takes, rounded up) and `settleGridItems(layout, measuredRows)` (the layout with its
-auto items grown to the rows measured and what they cover pushed down).
+a height in dp takes, rounded up), `settleGridItems(layout, measuredRows)` (the layout with its
+auto items grown to the rows measured and what they cover pushed down) and `settleGridPixels(layout, heights, rowHeight, gap)` (each item's `top` and `height` in dp, from the
+heights measured for the auto items; what `GridLayout` draws), `settledGridHeight(settled, gap)` (its
+bottom), `gridFillIds(layout)` (the items that fill) and `fitRowHeight(available, fitRows, rowHeight, gap)`.
 
 ```tsx
 <GridLayout
@@ -2728,19 +3701,26 @@ line, cut with an ellipsis when it does not fit. `variant="card"` is a list page
 (the palette's card shadow) padded 12/16, the title in the headline's face at 20/28 in `onSurface`, the row centred
 with the actions at its end. Neither card takes a gap below it.
 
-| Prop      | Type                          | Default   | Description                                                             |
-| --------- | ----------------------------- | --------- | ----------------------------------------------------------------------- |
-| title     | `string`                      |           | The page's name; left out, no heading is drawn                          |
-| overline  | `string`                      |           | A short caption above the title, such as the kind of record             |
-| status    | `ReactNode`                   |           | Beside the title, usually a `StatusBadge`                               |
-| avatar    | `ReactNode`                   |           | Before the title block, usually an `Avatar`                             |
-| onBack    | `() => void`                  |           | Draws the back arrow before the title                                   |
-| backLabel | `string`                      | `"Back"`  | Accessible name of the back arrow                                       |
-| actions   | `ReactNode`                   |           | At the end of the title row                                             |
-| toolbar   | `ReactNode`                   |           | A row below the title: filters, a search, tabs                          |
-| variant   | `"plain" \| "hero" \| "card"` | `"plain"` | No surface; an elevation-2 `Paper`; an elevation-1 `Paper` padded 12/16 |
-| hero      | `boolean`                     | `false`   | Deprecated: `variant="hero"`. Ignored when `variant` is given           |
-| testID    | `string`                      |           | On the root: the band, or the `Paper` as hero or card                   |
+| Prop            | Type                          | Default                              | Description                                                                                                                                                                                                               |
+| --------------- | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| title           | `string`                      |                                      | The page's name; left out, no heading is drawn                                                                                                                                                                            |
+| overline        | `string`                      |                                      | A short caption above the title, such as the kind of record                                                                                                                                                               |
+| status          | `ReactNode`                   |                                      | Beside the title, usually a `StatusBadge`                                                                                                                                                                                 |
+| tags            | `ReactNode`                   |                                      | After the title and the status, in the same row: a row of `Chip` tags                                                                                                                                                     |
+| subtitle        | `ReactNode`                   |                                      | A line under the title: text is `bodyMedium` in `onSurfaceVariant`, any other node (a rating, a link) as it is                                                                                                            |
+| avatar          | `ReactNode`                   |                                      | Before the title block, usually an `Avatar`                                                                                                                                                                               |
+| onBack          | `() => void`                  |                                      | Draws the back arrow before the title                                                                                                                                                                                     |
+| backLabel       | `string`                      | `"Back"`                             | Accessible name of the back arrow                                                                                                                                                                                         |
+| backIcon        | glyph name                    | `"arrow-left"`                       | The back control's glyph (`"chevron-left"` for a chevron)                                                                                                                                                                 |
+| titleColor      | `"primary" \| "onSurface"`    | `"primary"`, `"onSurface"` in a card | The title's colour role                                                                                                                                                                                                   |
+| titleSize       | `"default" \| "compact"`      | `"default"`                          | `compact` draws the title at 20/28, as a card does, in any variant                                                                                                                                                        |
+| statusPlacement | `"title" \| "block"`          | `"title"`                            | `block` draws `status` and `tags` after the whole heading (title and subtitle), centred on it, so a tall tag does not stretch the title's row; the heading then takes no more room than its text, so they stay next to it |
+| backColor       | `ColorRole`                   | neutral                              | The colour role of the back control                                                                                                                                                                                       |
+| actions         | `ReactNode`                   |                                      | At the end of the title row                                                                                                                                                                                               |
+| toolbar         | `ReactNode`                   |                                      | A row below the title: filters, a search, tabs                                                                                                                                                                            |
+| variant         | `"plain" \| "hero" \| "card"` | `"plain"`                            | No surface; an elevation-2 `Paper`; an elevation-1 `Paper` padded 12/16                                                                                                                                                   |
+| hero            | `boolean`                     | `false`                              | Deprecated: `variant="hero"`. Ignored when `variant` is given                                                                                                                                                             |
+| testID          | `string`                      |                                      | On the root: the band, or the `Paper` as hero or card                                                                                                                                                                     |
 
 ```tsx
 <Page scroll>
@@ -2978,9 +3958,9 @@ Not yet: horizontal auto-scroll, a keyboard way to move an item (a grid places b
 
 **Foundations**: Typography, Divider, Paper, Card, Card.Title/Content/Cover/Actions, Icon, TouchableRipple
 **Layout**: Box, Center, Stack/HStack/VStack, Spacer, Grid, GridLayout, AspectRatio, AbsoluteCenter, Break, Page, PageHeader, PageTransition, ScrollArea, Visible/useBreakpointValue
-**Actions**: Button, ProgressButton, IconButton, Link, Clipboard/useClipboard, Download/useDownload, FAB, SpeedDial, ToggleButton, ToggleButtonGroup, ButtonGroup, SplitButton, Chip, ChipGroup
-**Inputs**: Input, InputArea, PasswordField, Editable, Select, Autocomplete, PinInput, Upload, Form (FormField, useForm, useFormField, useWatch, useFormState), FormControl, HelperText, Checkbox, CheckboxGroup, RadioButton/RadioGroup, Switch, Slider, NumberField, SearchBar, DateTimePicker/DatePicker/TimePicker, Rating
-**Data display**: Avatar, Badge, StatusBadge, Blink, DataGrid, Table, ListItem, ListSection/ListSubheader, Tree, Tooltip, Accordion, Carousel, Stat, CaptionValue, Image, IFrame, CodeBlock/HighlightedCode, QrCode
+**Actions**: Button, ProgressButton, IconButton, Link, Clipboard/useClipboard, Download/useDownload, FAB, SpeedDial, ToggleButton, ToggleButtonGroup, ButtonGroup, SplitButton, Chip, ChipGroup, FilterDropdownChip, FilterButton, SortButton
+**Inputs**: Input, InputArea, PasswordField, Editable, Select, Autocomplete, PinInput, Upload, Form (FormField, useForm, useFormField, useWatch, useFormState), FormControl, HelperText, Checkbox, CheckboxGroup, RadioButton/RadioGroup, Switch, Slider, NumberField, SearchBar, DateTimePicker/DatePicker/TimePicker, Rating, ChoiceCard/ChoiceCardGroup, WeekdayPicker, RecurrenceEditor, TokenTextEditor, RecipientInput, EmailComposer
+**Data display**: Avatar, AvatarGroup, Badge, StatusBadge, Blink, DataGrid, TreeGrid, KanbanBoard, ActivityFeed, DayTimeline, StateMatrix, RecordCompare, RepeatableRows, MessageView, DevicePreview, EmailBlockRenderer, FlowCanvas, Table, ListItem, ListSection/ListSubheader, Tree, Tooltip, Accordion, Carousel, Stat, MetricTile, FunnelSteps, StatusTile, ScorePill, ValueLegend, ContactMethod, SegmentedProgress, StagePath, CaptionValue, Image, IFrame, CodeBlock/HighlightedCode, QrCode
 **Feedback & overlays**: Snackbar, ToastProvider/useToast, Banner, Dialog, AlertDialog, Popover, HoverCard, BottomSheet, Menu, Portal/Portal.Host, Skeleton, CircularProgress, LinearProgress, EmptyState, Collapse
 **Navigation**: AppBar, NavBar, NavigationRail, Drawer/DrawerItem/DrawerSection, Toolbar, Tabs, Breadcrumbs, Pagination, Stepper
 **Drag and drop**: DragDropProvider/useDragDrop, Draggable, Droppable

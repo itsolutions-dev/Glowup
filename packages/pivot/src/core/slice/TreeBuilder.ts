@@ -166,9 +166,12 @@ export const buildTree = ({
       (fieldSort && fieldSort.mode === "alpha" && fieldSort.direction) ||
       field.sort ||
       "asc";
-    bucketEntries.sort((a, b) =>
-      compare(a[1].value, b[1].value, alphaDirection, locale),
-    );
+    // Mode `source`: the members keep the order they first appear in the data.
+    if (fieldSort?.mode !== "source") {
+      bucketEntries.sort((a, b) =>
+        compare(a[1].value, b[1].value, alphaDirection, locale),
+      );
+    }
 
     bucketEntries.forEach(([bucketKey, bucket]) => {
       let caption;

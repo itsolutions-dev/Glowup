@@ -3,7 +3,8 @@
 // after each, and the JSON import (plan 3) reports it.
 
 import type { LayoutDocument, LayoutNode, NodeId } from "./document";
-import { isLastDown, overlaps } from "./engine";
+import { YIELD_TO } from "./document";
+import { isFitRows, isLastDown, overlaps } from "./engine";
 import { acceptsChild, entryFor } from "./registry";
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -30,18 +31,16 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
           }
         }
       });
-      // At most one fill per grid, the last one down (spec §4).
+      // A fill is the last one down in its columns (spec §4); several are
+      // fine while their columns do not overlap, which isLastDown holds.
       const items = nodes.flatMap((n) =>
         n.layout && !n.float ? [{ id: n.id, ...n.layout }] : [],
       );
-      items
-        .filter((item) => item.fill)
-        .forEach((item, i) => {
-          if (i > 0) problems.push(`${item.id}: a second fill in its grid`);
-          if (!isLastDown(items, item.id)) {
-            problems.push(`${item.id}: fills, with a node under it`);
-          }
-        });
+      for (const item of items) {
+        if (item.fill && !isLastDown(items, item.id)) {
+          problems.push(`${item.id}: fills, with a node under it`);
+        }
+      }
     }
 
     for (const node of nodes) {
@@ -55,6 +54,11 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
       }
 
       const { layout } = node;
+      if (layout?.yieldTo !== undefined && !YIELD_TO.includes(layout.yieldTo)) {
+        problems.push(
+          `${node.id}: yieldTo ${layout.yieldTo} is not above or left`,
+        );
+      }
       if (slot.columns !== null) {
         if (!layout) {
           problems.push(`${node.id}: needs a layout on a grid`);
@@ -73,6 +77,15 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
         }
       } else if (layout) {
         problems.push(`${node.id}: has a layout in a flow container`);
+      }
+
+      if (entry?.floating) {
+        if (!node.float) {
+          problems.push(`${node.id}: a ${node.type} floats, it has no cell`);
+        }
+        if (slot.columns === null) {
+          problems.push(`${node.id}: a ${node.type} floats over a grid`);
+        }
       }
 
       if (node.text !== undefined && entry && entry.kind !== "text") {
@@ -134,6 +147,11 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
     }
   };
 
+  if (doc.grid.fitRows !== undefined && !isFitRows(doc.grid.fitRows)) {
+    problems.push(
+      `grid: fitRows ${doc.grid.fitRows} is not a whole number 1 to 48`,
+    );
+  }
   visit(doc.items, { columns: doc.grid.columns }, null);
   return problems;
 };

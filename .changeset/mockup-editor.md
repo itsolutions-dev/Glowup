@@ -1,0 +1,5 @@
+---
+"@its/glowup-ui": minor
+---
+
+Optional props for the mockup's editor, all defaulting to today's look: `Dialog` with `fullScreen` takes `headerTone="primary"` (a primary bar: the `icon` before the title, title and close icon in `onPrimary`, the close control last) and `bodyLayout="fill"` (an unpadded, unscrolled body that the children fill); `Card` takes `elevation` (a `Paper` level's surface and shadow) and `overlayTone="primary"` (the hover caption on a 70% primary veil); `DevicePreview` takes `size="large"` (the white, raised device of a whole pane, a handset cut by the lower edge) and `titleIcon`; `TokenTextEditor` takes `pillLook="chip"` (a grey pill with a round cross) and `inputStyle`; `EmailBlockRenderer` takes `look="page"` (the page as a mail client lays it out); `Accordion` takes `variant="plain"` (no panel, a chevron that points right while shut); `Breadcrumbs` takes `look="link"` (links in the primary colour, 10 px round the separator); `EmptyState` takes `size="large"` (a 90 px icon, the message in `bodyLarge`); `Chip` takes `outlineOpacity` (an `outlined` chip's line at that opacity); `Menu` takes `dense` (14 px labels, 8/16 padding).

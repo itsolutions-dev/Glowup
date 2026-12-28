@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type PivotEngine from "../core/PivotEngine";
 import usePivotMatrix from "../hooks/usePivotMatrix";
 import type { LocalizationDictionary } from "../localization/types";
-import { buildGridModel, type GridModel } from "./model";
+import { buildGridModel, type GridModel, type GridModelInput } from "./model";
 
 /**
  * The grid of an engine, kept up to date: the model of its latest matrix, whether a
@@ -12,6 +12,7 @@ import { buildGridModel, type GridModel } from "./model";
 export const usePivotGrid = (
   engine: PivotEngine | null,
   localization?: LocalizationDictionary,
+  options?: Pick<GridModelInput, "bands" | "grandTotal">,
 ): {
   model: GridModel | null;
   loading: boolean;
@@ -60,12 +61,21 @@ export const usePivotGrid = (
     [engine, matrix, formatVersion],
   );
 
+  const bands = options?.bands;
+  const grandTotal = options?.grandTotal;
   const model = useMemo(
     () =>
       matrix && context && format
-        ? buildGridModel({ matrix, format, localization, ...context })
+        ? buildGridModel({
+            matrix,
+            format,
+            localization,
+            bands,
+            grandTotal,
+            ...context,
+          })
         : null,
-    [matrix, context, format, localization],
+    [matrix, context, format, localization, bands, grandTotal],
   );
 
   const toggle = useCallback(

@@ -1,5 +1,12 @@
 export { default as BarChart } from "./BarChart";
 export type { BarChartProps, BarMarker } from "./BarChart";
+export { default as FunnelChart } from "./FunnelChart";
+export type {
+  FunnelCell,
+  FunnelChartProps,
+  FunnelColumn,
+  FunnelStage,
+} from "./FunnelChart";
 export type { ColumnMode } from "./core/columns";
 export { LineChart, AreaChart } from "./LineChart";
 export type { LineChartProps } from "./LineChart";

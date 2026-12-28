@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import {
+  Platform,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -29,18 +30,20 @@ import { ResizeHandles } from "../internal/ResizeHandles";
 import {
   GridLayoutItem,
   clampGridItem,
+  fitRowHeight,
   gridCellAt,
+  gridFillIds,
   gridFreeRow,
   gridItemFits,
   gridLayoutHeight,
   gridPitch,
   gridReadingOrder,
-  gridRowsFor,
   itemPlacement,
   resizeGridItem,
   rowsHeight,
-  rowsTop,
-  settleGridItems,
+  settleGridPixels,
+  settledGridHeight,
+  stretchGridFills,
 } from "../internal/gridLayout";
 
 export type { GridLayoutItem, GridHandle } from "../internal/gridLayout";
@@ -53,7 +56,9 @@ export {
 } from "../internal/ResizeHandles";
 export {
   clampGridItem,
+  fitRowHeight,
   gridCellAt,
+  gridFillIds,
   gridFreeRow,
   gridItemFits,
   gridItemsOverlap,
@@ -63,6 +68,10 @@ export {
   gridRowsFor,
   resizeGridItem,
   settleGridItems,
+  settleGridPixels,
+  settledGridHeight,
+  stretchGridFills,
+  type SettledGridItem,
 } from "../internal/gridLayout";
 
 /** A corner of the grid, for a floating child. */
@@ -115,12 +124,19 @@ export interface GridLayoutProps {
    */
   onDrop?: (item: DragItem, placement: GridPlacement) => void;
   /**
-   * The height the grid has to fill, in dp, for an item marked `fill`: it
-   * takes what is left under its top, and never less than its own rows. Left
-   * out, the grid takes the height its parent gives it (`flex: 1`) and
-   * measures it. Not used while `editable`.
+   * The height the grid has to fill, in dp, for the items marked `fill`: each
+   * reaches the bottom, and is never less than its own rows. Left out, the
+   * grid takes the height its parent gives it (`flex: 1`) and measures it.
+   * Not used while `editable`.
    */
   fillHeight?: number;
+  /**
+   * Divide the height (`fillHeight`, or what the parent gives) into this many
+   * rows, gaps included: a row is as tall as that share, and `rowHeight` is
+   * the least it gets. A layout taller than that many rows is taller than the
+   * height. Not used while `editable`.
+   */
+  fitRows?: number;
   /**
    * Children drawn over the grid, at one of its corners, `spacing.m` in from
    * the edges (a "new" button over a list). Each is matched to its child by
@@ -137,8 +153,10 @@ export interface GridLayoutProps {
  * Places its children on a grid of cells from layout data: each child, matched
  * by its `key`, takes the columns and rows its entry in `layout` names, and
  * cells left empty stay empty. An item is as tall as its rows, and content
- * taller than that scrolls inside it; an `auto` item is as tall as its
- * content instead (its rows are the least) and pushes down what it covers.
+ * taller than that scrolls inside it (up to `gap` taller is drawn as it is); a
+ * `bounded` item, and a `fill` one (which reaches the bottom of the grid), is
+ * clipped and its child scrolls itself; an `auto` item is as
+ * tall as its content, and what is under it moves by the dp it grew or shrank.
  * Below `stackBelow` the children stack full width in reading order instead,
  * at their content's height.
  *
@@ -159,6 +177,7 @@ const GridLayout = ({
   testID,
   editable = false,
   fillHeight,
+  fitRows,
   floating = [],
   ...edit
 }: GridLayoutProps) => {
@@ -203,35 +222,22 @@ const GridLayout = ({
   const placed = layout.filter((item) => !floatingIds.has(item.id));
 
   if (!atLeast(stackBelow)) {
-    const fills = placed.some((item) => item.fill && byId.has(item.id));
     return (
-      <View testID={testID} style={[{ gap }, fills && styles.grow, style]}>
-        {gridReadingOrder(placed).map((item) =>
-          byId.has(item.id) ? (
-            <View
-              key={item.id}
-              testID={itemID(item.id)}
-              style={
-                item.fill
-                  ? [
-                      styles.grow,
-                      {
-                        minHeight: rowsHeight(
-                          clampGridItem(item, columns).h,
-                          rowHeight,
-                          gap,
-                        ),
-                      },
-                    ]
-                  : undefined
-              }
-            >
-              {byId.get(item.id)}
-            </View>
-          ) : null,
-        )}
+      <StackedGrid
+        layout={placed}
+        columns={columns}
+        rowHeight={
+          fitRows && fillHeight !== undefined
+            ? fitRowHeight(fillHeight, fitRows, rowHeight, gap)
+            : rowHeight
+        }
+        gap={gap}
+        byId={byId}
+        style={style}
+        testID={testID}
+      >
         {floated}
-      </View>
+      </StackedGrid>
     );
   }
 
@@ -245,6 +251,7 @@ const GridLayout = ({
       style={style}
       testID={testID}
       fillHeight={fillHeight}
+      fitRows={fitRows}
     >
       {floated}
     </PlacedGrid>
@@ -257,6 +264,10 @@ const styles = StyleSheet.create({
   item: { position: "absolute" },
   content: { flexGrow: 1 },
   grow: { flex: 1 },
+  clip: { overflow: "hidden" },
+  visible: { overflow: "visible" },
+  // Web only (RNW takes `auto`, and one axis at a time): scrolls down, clips across.
+  scrolling: { overflowX: "hidden", overflowY: "auto" } as ViewStyle,
 });
 
 /** A floating child's place: a corner of the grid, `margin` in from its edges. */
@@ -276,14 +287,91 @@ interface PlacedProps {
   style: StyleProp<ViewStyle>;
   testID?: string;
   fillHeight?: number;
+  fitRows?: number;
   children?: React.ReactNode;
 }
 
 /**
+ * The grid below `stackBelow`: the children one under the other in reading
+ * order, `gap` between those that have a height. An item that measures 0 dp
+ * (its content is hidden) takes no gap, and the first one with height none
+ * above it.
+ */
+const StackedGrid = ({
+  layout,
+  columns,
+  rowHeight,
+  gap,
+  byId,
+  style,
+  testID,
+  children,
+}: Omit<PlacedProps, "fillHeight" | "fitRows">) => {
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const itemID = (id: string) => (testID ? `${testID}-${id}` : undefined);
+  const stacked = gridReadingOrder(layout).filter((item) => byId.has(item.id));
+  const fillIds = gridFillIds(
+    stacked.map((item) => clampGridItem(item, columns)),
+  );
+  const fills = fillIds.size > 0;
+  const firstShown = stacked.find((item) => heights[item.id] !== 0)?.id;
+  return (
+    <View testID={testID} style={[fills && styles.grow, style]}>
+      {stacked.map((item) => (
+        <View
+          key={item.id}
+          testID={itemID(item.id)}
+          style={[
+            fillIds.has(item.id) && [
+              styles.grow,
+              styles.clip,
+              {
+                minHeight: rowsHeight(
+                  clampGridItem(item, columns).h,
+                  rowHeight,
+                  gap,
+                ),
+              },
+            ],
+            item.bounded &&
+              !fillIds.has(item.id) && [
+                styles.clip,
+                {
+                  height: rowsHeight(
+                    clampGridItem(item, columns).h,
+                    rowHeight,
+                    gap,
+                  ),
+                },
+              ],
+            {
+              marginTop:
+                heights[item.id] === 0 || item.id === firstShown ? 0 : gap,
+            },
+          ]}
+          onLayout={(event) => {
+            const { height } = event.nativeEvent.layout;
+            setHeights((now) =>
+              now[item.id] === height ? now : { ...now, [item.id]: height },
+            );
+          }}
+        >
+          {byId.get(item.id)}
+        </View>
+      ))}
+      {children}
+    </View>
+  );
+};
+
+/**
  * The grid wide enough not to stack. The `auto` items measure themselves with
- * `onLayout` and the grid draws again from `settleGridItems`: an item is
- * measured at its saved rows as the least, so a measure never depends on where
- * the grid has put anything and the loop settles in one pass.
+ * `onLayout` and the grid draws again from `settleGridPixels`: an auto item
+ * has no least height, so a measure never depends on where the grid has put
+ * anything and the loop settles in one pass. A fixed item shows its content
+ * as it is when it overflows its rows by no more than `gap`, and scrolls it
+ * when it overflows by more; a `bounded` one, and a filling one (stretched to
+ * the bottom by `stretchGridFills`), is clipped and never scrolls.
  */
 const PlacedGrid = ({
   layout: given,
@@ -294,28 +382,47 @@ const PlacedGrid = ({
   style,
   testID,
   fillHeight,
+  fitRows,
   children,
 }: PlacedProps) => {
   const [measured, setMeasured] = useState<Record<string, number>>({});
+  const [contents, setContents] = useState<Record<string, number>>({});
   const [ownHeight, setOwnHeight] = useState(0);
   const saved = useMemo(
     () => given.map((item) => clampGridItem(item, columns)),
     [given, columns],
   );
+  const fillIds = useMemo(() => gridFillIds(saved), [saved]);
+  const fills = saved.some((item) => fillIds.has(item.id) && byId.has(item.id));
+  // The room is given, or measured on the grid's own box: that box never
+  // takes its height from the rows, so a row cannot grow the room it divides.
+  const measures = (fills || !!fitRows) && fillHeight === undefined;
+  const available = fillHeight ?? ownHeight;
+  const rows = fitRows
+    ? fitRowHeight(available, fitRows, rowHeight, gap)
+    : rowHeight;
+  // Where the rows put everything, before the fills reach the bottom: the
+  // least the grid is tall, which the room it is measured in never changes.
+  const resting = useMemo(
+    () => settleGridPixels(saved, measured, rows, gap),
+    [saved, measured, rows, gap],
+  );
   const settled = useMemo(
-    () => settleGridItems(saved, measured),
-    [saved, measured],
+    () => stretchGridFills(saved, resting, available, gap),
+    [saved, resting, available, gap],
   );
   const itemID = (id: string) => (testID ? `${testID}-${id}` : undefined);
-  const bottom = gridLayoutHeight(settled, rowHeight, gap);
-  const fills = settled.some((item) => item.fill && byId.has(item.id));
-  const measures = fills && fillHeight === undefined;
-  const available = fillHeight ?? ownHeight;
-  const rootStyle: ViewStyle = !fills
-    ? { height: bottom }
-    : measures
-      ? { flex: 1, minHeight: bottom }
-      : { height: Math.max(bottom, available) };
+  const bottom = settledGridHeight(settled, gap);
+  const rootStyle: ViewStyle = measures
+    ? {
+        flex: 1,
+        minHeight: fitRows
+          ? gridLayoutHeight(saved, rowHeight, gap)
+          : settledGridHeight(resting, gap),
+      }
+    : fills
+      ? { height: Math.max(bottom, available) }
+      : { height: bottom };
 
   return (
     <View
@@ -327,58 +434,30 @@ const PlacedGrid = ({
           : undefined
       }
     >
-      {settled.map((item, index) => {
+      {saved.map((item, index) => {
         const child = byId.get(item.id);
         if (!child) return null;
-        const placement = itemPlacement(item, columns, rowHeight, gap);
-        if (item.fill) {
+        const { top, height } = settled[index];
+        const { height: _rows, ...position } = itemPlacement(
+          item,
+          columns,
+          rows,
+          gap,
+        );
+        const box = { ...position, top };
+        const fills = fillIds.has(item.id);
+        if (item.auto && !fills) {
           return (
             <View
               key={item.id}
               testID={itemID(item.id)}
-              style={[
-                styles.item,
-                placement,
-                {
-                  height: Math.max(
-                    placement.height,
-                    available - rowsTop(item.y, rowHeight, gap),
-                  ),
-                },
-              ]}
-            >
-              <ScrollView
-                nestedScrollEnabled
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.content}
-              >
-                {child}
-              </ScrollView>
-            </View>
-          );
-        }
-        if (item.auto) {
-          const { height: _rows, ...position } = placement;
-          return (
-            <View
-              key={item.id}
-              testID={itemID(item.id)}
-              style={[
-                styles.item,
-                position,
-                {
-                  minHeight: rowsHeight(saved[index].h, rowHeight, gap),
-                },
-              ]}
+              style={[styles.item, box]}
               onLayout={(event) => {
-                const rows = gridRowsFor(
-                  event.nativeEvent.layout.height,
-                  rowHeight,
-                  gap,
-                );
+                const { height: measuredHeight } = event.nativeEvent.layout;
                 setMeasured((now) =>
-                  now[item.id] === rows ? now : { ...now, [item.id]: rows },
+                  now[item.id] === measuredHeight
+                    ? now
+                    : { ...now, [item.id]: measuredHeight },
                 );
               }}
             >
@@ -386,11 +465,57 @@ const PlacedGrid = ({
             </View>
           );
         }
-        return (
+        if (item.bounded || fills) {
+          return (
+            <View
+              key={item.id}
+              testID={itemID(item.id)}
+              style={[styles.item, styles.clip, box, { height }]}
+            >
+              {child}
+            </View>
+          );
+        }
+        // The content's own height, in a view at least as tall as the item.
+        // The tree never changes with it (a swap would remount the child and
+        // lose its state): an overflow of up to `gap` is drawn as it is, a
+        // larger one scrolls.
+        const scrolls = (contents[item.id] ?? 0) - height > gap;
+        const content = (
+          <View
+            style={styles.content}
+            onLayout={(event) => {
+              const { height: contentHeight } = event.nativeEvent.layout;
+              setContents((now) =>
+                now[item.id] === contentHeight
+                  ? now
+                  : { ...now, [item.id]: contentHeight },
+              );
+            }}
+          >
+            {child}
+          </View>
+        );
+        // On the web the item itself scrolls its overflow, and shows a small
+        // one in full. Elsewhere only a ScrollView scrolls, and it clips.
+        return Platform.OS === "web" ? (
           <View
             key={item.id}
             testID={itemID(item.id)}
-            style={[styles.item, placement]}
+            style={[
+              styles.item,
+              box,
+              { height },
+              scrolls ? styles.scrolling : styles.visible,
+            ]}
+          >
+            {content}
+          </View>
+        ) : (
+          <View
+            key={item.id}
+            testID={itemID(item.id)}
+            style={[styles.item, box, { height }]}
           >
             {/* Like the library's other nested scrollers: no bounce, or iOS
                 gives every vertical pan to the item and the page stops
@@ -398,10 +523,11 @@ const PlacedGrid = ({
             <ScrollView
               nestedScrollEnabled
               bounces={false}
+              scrollEnabled={scrolls}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}
             >
-              {child}
+              {content}
             </ScrollView>
           </View>
         );

@@ -456,6 +456,16 @@ export const layout: Record<string, ComponentMetadata> = {
       title: { type: "text", default: "", label: "Title" },
       overline: { type: "text", default: "", label: "Overline" },
       backLabel: { type: "text", default: "Back", label: "Back label" },
+      variant: {
+        type: "select",
+        default: "plain",
+        label: "Variant",
+        options: [
+          { label: "Plain", value: "plain" },
+          { label: "Hero", value: "hero" },
+          { label: "Card", value: "card" },
+        ],
+      },
       hero: { type: "boolean", default: false, label: "Hero" },
     },
   },

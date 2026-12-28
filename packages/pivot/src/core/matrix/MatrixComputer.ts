@@ -327,6 +327,12 @@ const compileFormula = (
   }
 };
 
+/** What is wrong with a calculated-field formula (the message a cell would show), or null when it compiles. */
+export const formulaError = (
+  formula: string,
+  fieldNames: string[],
+): string | null => compileFormula(formula, fieldNames).error;
+
 const reportFormulaError = (compiled: CompiledFormula, error: string): void => {
   if (compiled.logged) return;
   compiled.logged = true;

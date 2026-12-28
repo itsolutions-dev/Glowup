@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Animated,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { useInsets } from "./internal/useInsets";
 import FAB from "./FAB";
@@ -29,6 +30,14 @@ export interface SpeedDialProps {
   actions: SpeedDialAction[];
   mainIcon: MaterialCommunityIconsGlyphs;
   position?: SpeedDialPosition;
+  /**
+   * `"floating"` (default) pins the dial 16 dp from a corner of the screen,
+   * over a layer that fills its parent. `"inline"` leaves where it sits to
+   * its parent, as `FAB placement="inline"` does: put it in a corner of a grid
+   * or any positioned box, and its trigger is exactly there. `position` then
+   * only says which side the labels open towards.
+   */
+  placement?: "floating" | "inline";
   /** Mount with the action stack already expanded. Uncontrolled after that. */
   defaultOpen?: boolean;
   /**
@@ -37,6 +46,8 @@ export interface SpeedDialProps {
    * Defaults to `false`.
    */
   openOnHover?: boolean;
+  /** The trigger's fill, as `FAB`'s `tone`: `"primary"` is the solid primary one, for the page's one main action. Defaults to `"container"`. */
+  tone?: "container" | "primary";
   /** Accessible name of the closed trigger. Defaults to `"Open actions"`. */
   openLabel?: string;
   /** Accessible name of the open trigger. Defaults to `"Close actions"`. */
@@ -53,6 +64,8 @@ const SpeedDial = ({
   actions,
   mainIcon,
   position = "bottom-right",
+  placement = "floating",
+  tone = "container",
   defaultOpen = false,
   openOnHover = false,
   openLabel = "Open actions",
@@ -65,6 +78,8 @@ const SpeedDial = ({
   // would turn grey while still shrinking away.
   const [settledClosed, setSettledClosed] = useState(!defaultOpen);
   const insets = useInsets();
+  const window = useWindowDimensions();
+  const inline = placement === "inline";
 
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -99,18 +114,38 @@ const SpeedDial = ({
       : undefined;
 
   return (
-    <View style={styles.container}>
-      {open && <Pressable style={StyleSheet.absoluteFill} onPress={toggle} />}
+    <View style={inline ? undefined : styles.container}>
+      {open && (
+        <Pressable
+          testID={testID ? `${testID}-dismiss` : undefined}
+          // An inline dial has no box of its own to fill: its layer is the
+          // window's size on every side of the dial, and the parent clips it.
+          style={
+            inline
+              ? {
+                  position: "absolute",
+                  width: window.width * 2,
+                  height: window.height * 2,
+                  top: -window.height,
+                  left: -window.width,
+                }
+              : StyleSheet.absoluteFill
+          }
+          onPress={toggle}
+        />
+      )}
 
       <View
         // Leaving the trigger for the actions above it keeps them open.
         {...(onHover && { onPointerLeave: onHover(false) })}
         style={[
           { alignItems: isLeft ? "flex-start" : "flex-end" },
-          cornerStyle(position, insets),
+          inline ? null : cornerStyle(position, insets),
         ]}
       >
         <View
+          // Closed, the actions are invisible: they must not catch a press meant for what is under them.
+          pointerEvents={settledClosed ? "none" : "auto"}
           style={[
             styles.actionsStack,
             { alignItems: isLeft ? "flex-start" : "flex-end" },
@@ -183,6 +218,7 @@ const SpeedDial = ({
             label={open ? closeLabel : openLabel}
             onClick={toggle}
             size="medium"
+            tone={tone}
             placement="inline"
           />
         </View>

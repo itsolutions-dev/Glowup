@@ -85,6 +85,11 @@ export interface InputProps {
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  /**
+   * A value the system writes: shown, not edited. A dashed outline on a quiet fill, the text in
+   * `onSurfaceVariant`, and the field is read only. Not `disabled`: it is not dimmed.
+   */
+  locked?: boolean;
   secureTextEntry?: boolean;
   /** Called when the field gains focus. */
   onFocus?: () => void;
@@ -116,6 +121,11 @@ export interface InputProps {
    * Control height. `"dense"` is for desktop forms and tables: a 40 px field instead of 56, 14 px text, less space below.
    */
   density?: Density;
+  /**
+   * `"large"` keeps the text at 16 px when `density` is `"dense"` (14 px), in a 40 px
+   * box: a form whose other fields (a date picker's) draw 16. Defaults to `"regular"`.
+   */
+  textSize?: "regular" | "large";
   /** Overrides the height `density` gives (56, or 40 when dense). */
   minHeight?: number;
   style?: StyleProp<ViewStyle>;
@@ -142,6 +152,7 @@ const Input = ({
   required,
   disabled,
   readonly,
+  locked = false,
   secureTextEntry,
   onFocus,
   onBlur,
@@ -152,6 +163,7 @@ const Input = ({
   inputProps,
   inputRef,
   density,
+  textSize,
   minHeight,
   style,
 }: InputProps) => {
@@ -195,9 +207,11 @@ const Input = ({
       helperText={helperText}
       required={required}
       disabled={disabled}
+      locked={locked}
       reserveHelperText={reserveHelperText}
       fullWidth={fullWidth}
       density={density}
+      textSize={textSize}
       minHeight={minHeight}
       style={style}
       prefix={prefix}
@@ -219,11 +233,12 @@ const Input = ({
           // Android the tie to the label view would outrank it.
           {...(inputProps?.accessibilityLabel ? null : field.labelledBy)}
           accessibilityHint={placeholder}
-          readOnly={readonly}
+          readOnly={readonly || locked}
           maxLength={maxLength}
           style={[
             { flex: 1 },
             field.style,
+            locked && { color: theme.colors.onSurfaceVariant },
             { textAlign: type === "number" ? "right" : "left" },
           ]}
           placeholder={placeholder}

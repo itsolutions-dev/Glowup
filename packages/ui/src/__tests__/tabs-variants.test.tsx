@@ -66,6 +66,24 @@ describe("Tabs variants", () => {
     expect(style(getByText("One")).color).toBe(theme.colors.onSurfaceVariant);
   });
 
+  it('pill="raised" lifts a surface pill off the track and writes the open label in the role colour; the default pill stays solid', async () => {
+    const { getByTestId, getByText, unmount } = await draw({
+      variant: "rounded",
+      pill: "raised",
+    });
+    const pill = style(getByTestId("tabs-indicator"));
+    expect(pill.backgroundColor).toBe(theme.colors.surface);
+    expect(pill.backgroundColor).not.toBe(theme.colors.primary);
+    expect(style(getByText("Two")).color).toBe(theme.colors.primary);
+    expect(style(getByText("One")).color).toBe(theme.colors.onSurfaceVariant);
+    await unmount();
+    // the standard variant has no pill to lift
+    const bar = await draw({ pill: "raised" });
+    expect(style(bar.getByTestId("tabs-indicator")).backgroundColor).toBe(
+      theme.colors.primary,
+    );
+  });
+
   it("shows the indicator once the active tab is measured, in either variant", async () => {
     for (const variant of ["standard", "rounded"] as const) {
       const { getByTestId, getByLabelText, unmount } = await draw({ variant });

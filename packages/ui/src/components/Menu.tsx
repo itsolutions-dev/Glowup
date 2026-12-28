@@ -15,6 +15,7 @@ import Divider from "./Divider";
 import OwnScroller from "./internal/OwnScroller";
 import type { AnchorPosition } from "./internal/anchorPlacement";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
+import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { a11yState, ariaDisabledRef } from "./internal/a11yState";
 
 export interface MenuItem {
@@ -26,6 +27,16 @@ export interface MenuItem {
   disabled?: boolean;
   /** Renders label and icon in error color (e.g. "Delete"). */
   destructive?: boolean;
+  /**
+   * Renders label and icon in this role's accent (a `success` item that turns something back on). `destructive`
+   * wins; a selected item keeps its own colour.
+   */
+  tone?: ColorRole;
+  /**
+   * Renders the icon alone in this role's accent, the label keeping its own colour (a coloured mark before a plain
+   * label). `destructive` and a selected item win; with `tone` too, the tone colours the label as well.
+   */
+  iconTone?: ColorRole;
   /** Draws a divider above this item. */
   dividerAbove?: boolean;
   /** Called when the item is clicked, before the menu's own `onClick`. */
@@ -59,6 +70,12 @@ export interface MenuProps {
   selected?: string[];
   /** Called with the clicked item, after the item's own `onClick`. */
   onClick?: (item: MenuItem) => void;
+  /**
+   * A menu of a list's row: the labels in `bodyMedium`, 8 above and below and
+   * 16 at the sides of each, the card as wide as its widest label. Defaults to
+   * `false`.
+   */
+  dense?: boolean;
 }
 
 const Menu = ({
@@ -71,6 +88,7 @@ const Menu = ({
   dividers = false,
   selected,
   onClick,
+  dense = false,
 }: MenuProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -88,7 +106,7 @@ const Menu = ({
       anchor={anchor}
       anchorPosition={anchorPosition}
     >
-      <View style={styles.menuContent}>
+      <View style={[styles.menuContent, dense && styles.menuContentDense]}>
         {/* Virtualized past 100 items, where a menu of hundreds draws about a
             screen of them; up to 100 every item is drawn at once. */}
         <OwnScroller>
@@ -101,16 +119,24 @@ const Menu = ({
             initialNumToRender={items.length > 100 ? 12 : 100}
             renderItem={({ item, index }) => {
               const isSelected = !!selected?.includes(item.id);
+              const accent =
+                item.tone && !isSelected
+                  ? colorRoleTokens(theme, item.tone).main
+                  : undefined;
               const contentColor = item.destructive
                 ? theme.colors.error
                 : isSelected
                   ? theme.colors.onSecondaryContainer
-                  : theme.colors.onSurface;
+                  : (accent ?? theme.colors.onSurface);
+              const markAccent =
+                item.iconTone && !isSelected
+                  ? colorRoleTokens(theme, item.iconTone).main
+                  : undefined;
               const iconColor = item.destructive
                 ? theme.colors.error
                 : isSelected
                   ? theme.colors.onSecondaryContainer
-                  : theme.colors.onSurfaceVariant;
+                  : (accent ?? markAccent ?? theme.colors.onSurfaceVariant);
 
               return (
                 <React.Fragment key={item.id}>
@@ -137,6 +163,7 @@ const Menu = ({
                     })}
                     style={({ hovered, pressed }: PressableState) => [
                       styles.item,
+                      dense && styles.itemDense,
                       item.disabled && { opacity: 0.38 },
                       {
                         backgroundColor:
@@ -164,7 +191,9 @@ const Menu = ({
                       )}
                       <Text
                         style={[
-                          theme.typography.bodyLarge,
+                          dense
+                            ? theme.typography.bodyMedium
+                            : theme.typography.bodyLarge,
                           styles.label,
                           { color: contentColor },
                         ]}
@@ -209,6 +238,13 @@ const makeStyles = (theme: Theme) =>
     menuContent: {
       minWidth: 180,
       paddingVertical: 4,
+    },
+    menuContentDense: { minWidth: 0, paddingVertical: theme.spacing.s },
+    itemDense: {
+      paddingHorizontal: theme.spacing.m,
+      paddingVertical: theme.spacing.s,
+      marginHorizontal: 0,
+      borderRadius: 0,
     },
     item: {
       paddingHorizontal: 12,

@@ -2,7 +2,7 @@
   "libraryName": "@its/glowup-ui",
   "libraryVersion": "0.15.0",
   "generatedFrom": "packages/ui/src/index.ts",
-  "componentCount": 134,
+  "componentCount": 164,
   "components": {
     "ViewportProvider": {
       "name": "ViewportProvider",
@@ -131,13 +131,14 @@
         },
         {
           "name": "variant",
-          "type": "\"outlined\" | \"contained\"",
+          "type": "\"outlined\" | \"contained\" | \"plain\"",
           "required": false,
           "default": "\"outlined\"",
-          "description": "`\"outlined\"` is a bordered panel on the surface, `\"contained\"` a filled\ntonal one without a border. Defaults to `\"outlined\"`.",
+          "description": "`\"outlined\"` is a bordered panel on the surface, `\"contained\"` a filled\ntonal one without a border, `\"plain\"` no panel at all: a row of body text\n(12 above and below, 8 at the sides) whose chevron points right while shut\nand down while open, over a list. Defaults to `\"outlined\"`.",
           "values": [
             "outlined",
-            "contained"
+            "contained",
+            "plain"
           ],
           "deprecated": false
         }
@@ -648,6 +649,14 @@
           "deprecated": false
         },
         {
+          "name": "placeholder",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "An empty slot: a dashed `outline` ring on no fill, with a dash instead of\nthe picture, the initials or the icon. For an unassigned owner. The `name`\ntooltip still shows.",
+          "deprecated": false
+        },
+        {
           "name": "size",
           "type": "number | \"large\" | \"medium\" | \"small\"",
           "required": false,
@@ -688,6 +697,54 @@
         }
       ]
     },
+    "AvatarGroup": {
+      "name": "AvatarGroup",
+      "source": "packages/ui/src/components/AvatarGroup.tsx",
+      "propsTypeName": "AvatarGroupProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "max",
+          "type": "number",
+          "required": true,
+          "description": "How many avatars are drawn; the others are counted in a `+k` bubble.",
+          "deprecated": false
+        },
+        {
+          "name": "people",
+          "type": "AvatarGroupPerson[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onPressMore",
+          "type": "() => void",
+          "required": false,
+          "description": "Called on a press of the `+k` bubble, to list everyone. Left out, the bubble is not a control.",
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "AvatarProps[\"size\"]",
+          "required": false,
+          "default": "\"small\"",
+          "description": "Avatar size, in pixels or by name. Defaults to `\"small\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
     "Badge": {
       "name": "Badge",
       "source": "packages/ui/src/components/Badge.tsx",
@@ -706,6 +763,14 @@
           "name": "count",
           "type": "number",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "inline",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Drawn in the flow of its parent, beside what it marks (a dot before an amount), instead of being\nabsolutely placed. Without `position`.",
           "deprecated": false
         },
         {
@@ -789,6 +854,14 @@
           "deprecated": false
         },
         {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Compact: 8 dp padding, the message in `bodySmall` and a 20 dp icon.",
+          "deprecated": false
+        },
+        {
           "name": "dismissable",
           "type": "boolean",
           "required": false,
@@ -802,9 +875,79 @@
           "deprecated": false
         },
         {
+          "name": "items",
+          "type": "BannerItem[]",
+          "required": false,
+          "description": "A list of lines under the message; those with `onPress` are links.",
+          "deprecated": false
+        },
+        {
+          "name": "layout",
+          "type": "\"banner\" | \"strip\" | \"band\"",
+          "required": false,
+          "default": "\"banner\"",
+          "description": "`\"strip\"` draws a one-line tinted strip for a narrow card: rounded, with no\nline under it, and the `actions` on the message's own row at its end, in\nthe type's text colour (readable on its tint). `\"band\"` is a tinted band across a pane: square\ncorners and no line under it, the icon and the actions at the top of the row (a `title` and\na message that runs to several lines keep the action level with the title). Defaults to `\"banner\"`.",
+          "values": [
+            "banner",
+            "strip",
+            "band"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"default\" | \"compact\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"compact\"` tightens a `\"band\"` into a strip over a pane: a 16 dp icon, the title in `labelMedium` and the\nlinks in the type's own colour (its icon colour, not the text on its tint), 10/20 padding and a hairline\nunder it in that colour at 28%. Only a band takes it. Defaults to `\"default\"`.",
+          "values": [
+            "default",
+            "compact"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "onDismiss",
           "type": "() => void",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "surface",
+          "type": "\"default\" | \"primary\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What the banner sits on. `\"primary\"` draws it for a primary-coloured\nparent: a rounded tint of `onPrimary` with `onPrimary` text, whatever\nits `type` (which then only picks the icon and its colour). Defaults to\n`\"default\"`.",
+          "values": [
+            "default",
+            "primary"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "A heading over the message, in the label type: what the banner says, before how.",
+          "deprecated": false
+        },
+        {
+          "name": "tone",
+          "type": "\"soft\" | \"solid\"",
+          "required": false,
+          "default": "\"soft\"",
+          "description": "`\"solid\"` fills the banner with the type's own colour and sets its text and icon in the colour\nthat reads on it, with rounded corners and no line under it: a closed state that takes the page\nover (converted, disqualified). Defaults to `\"soft\"`, the tinted container. The `default` type has\nno colour of its own and stays tinted.",
+          "values": [
+            "soft",
+            "solid"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "toneOpacity",
+          "type": "number",
+          "required": false,
+          "description": "The tint drawn at this opacity (0 to 1) over what is behind, a paler band; the text and the\nicon keep their colours. The counterpart of `Chip toneOpacity`; a solid banner and one on\na primary parent ignore it.",
           "deprecated": false
         },
         {
@@ -1087,6 +1230,18 @@
           "deprecated": false
         },
         {
+          "name": "look",
+          "type": "\"quiet\" | \"link\"",
+          "required": false,
+          "default": "\"quiet\"",
+          "description": "`\"link\"` draws the items that open something as links in the primary\ncolour, an icon of 18 px before its label, 10 px between an item and its\nseparator, the current item in the medium weight. Defaults to `\"quiet\"`.",
+          "values": [
+            "quiet",
+            "link"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "maxItems",
           "type": "number",
           "required": false,
@@ -1194,11 +1349,18 @@
           "deprecated": false
         },
         {
+          "name": "badgeColor",
+          "type": "ColorRole",
+          "required": false,
+          "description": "The role of the `badge` pill: `error` by default; a filter button that is on takes `primary`.",
+          "deprecated": false
+        },
+        {
           "name": "brand",
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Fills a `\"filled\"` button with the palette's gradient and its own text colour:\nthe one call to action of a screen, so use it once per screen. Without a\n`gradient` in the palette, or in another variant, it has no effect.",
+          "description": "Fills a `\"filled\"` button with the palette's gradient and its own text colour:\nthe one call to action of a screen, or of a row of a list (the same action\non each row), so use it once per screen or per row. Without a\n`gradient` in the palette, or in another variant, it has no effect.",
           "deprecated": false
         },
         {
@@ -1235,6 +1397,25 @@
           "type": "boolean",
           "required": false,
           "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "disabledTone",
+          "type": "\"faded\" | \"neutral\"",
+          "required": false,
+          "default": "\"faded\"",
+          "description": "How the button looks while `disabled`: `\"faded\"` keeps its colours at 38%\nopacity; `\"neutral\"` draws the M3 disabled button, grey (`onSurface` at 12%\nas the fill, at 38% as the label), whatever its colour. Defaults to `\"faded\"`.",
+          "values": [
+            "faded",
+            "neutral"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "endIconName",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "description": "A second icon at the very end of the button, after the label and the badge: the caret of a button\nthat opens a menu, beside an `iconName` that stays at the start.",
           "deprecated": false
         },
         {
@@ -1341,6 +1522,7 @@
           "type": "ButtonVariant",
           "required": false,
           "default": "\"filled\"",
+          "description": "`\"dashed\"` is an outlined button with a dashed outline: the `add` action\nof a list (\"Add contact\"), which reads as an empty slot to fill.",
           "deprecated": false
         }
       ]
@@ -1401,7 +1583,7 @@
           "type": "keyof typeof HEIGHTS",
           "required": false,
           "default": "\"s\"",
-          "description": "Defaults to `\"s\"` (40dp).",
+          "description": "Defaults to `\"s\"` (40dp); `\"xxs\"` is 24dp with the picked label in `labelMedium` and the others regular (`bodySmall`), for a control inside a row of text.",
           "deprecated": false
         },
         {
@@ -1417,14 +1599,27 @@
           "deprecated": false
         },
         {
+          "name": "tone",
+          "type": "\"primary\" | \"neutral\"",
+          "required": false,
+          "default": "\"primary\"",
+          "description": "`\"neutral\"` draws a `segmented` track in the outline colour with the unpicked labels in\n`onSurfaceVariant`, for answers that carry their own colour (yes green, no red). Defaults to `\"primary\"`.",
+          "values": [
+            "primary",
+            "neutral"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "type",
-          "type": "\"standard\" | \"connected\"",
+          "type": "\"standard\" | \"connected\" | \"segmented\"",
           "required": false,
           "default": "\"standard\"",
-          "description": "`\"standard\"` spaces the buttons apart; `\"connected\"` joins them into one\ncontrol (the successor of segmented buttons). Defaults to `\"standard\"`.",
+          "description": "`\"standard\"` spaces the buttons apart; `\"connected\"` joins them into one\ncontrol (the successor of segmented buttons); `\"segmented\"` is one track in\na single outline, the picked segment filled and the others bare inside it\n(`mode` does not apply). Defaults to `\"standard\"`.",
           "values": [
             "standard",
-            "connected"
+            "connected",
+            "segmented"
           ],
           "deprecated": false
         }
@@ -1449,9 +1644,42 @@
           "deprecated": false
         },
         {
+          "name": "elevation",
+          "type": "1 | 2 | 3 | 4 | 5",
+          "required": false,
+          "description": "Lifts the card to a `Paper` level (1 to 5): that level's surface role\nand, on the web, its shadow from `theme.components.paper.shadow`, in\nplace of the variant's own. For a tile on a page of another colour.",
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "hoverOverlay",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Covers the card while the pointer or the keyboard focus is on it: the\ncaption of a media tile. Web only (a phone cannot hover, so it never\nshows: put what matters in `accessibilityLabel`). It takes no touches.",
+          "deprecated": false
+        },
+        {
           "name": "onClick",
           "type": "() => void",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "overlayTone",
+          "type": "\"scrim\" | \"primary\"",
+          "required": false,
+          "default": "\"scrim\"",
+          "description": "How the `hoverOverlay` is tinted: the `scrim` role at 60% (the default),\nor the `primary` role at 70%, a blue veil that lets the tile show through.",
+          "values": [
+            "scrim",
+            "primary"
+          ],
           "deprecated": false
         },
         {
@@ -1820,6 +2048,20 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "The accessible name of a checkbox without a visible `label` (a row's box in a grid). Defaults to `label`.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` takes away the 8 px above and below the 40 px touch area, so a row of a list holding a\nbox is no taller than its own content. Inherits the nearest `DensityProvider`. Defaults to\n`\"normal\"`.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -2003,10 +2245,43 @@
           "deprecated": false
         },
         {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "description": "A count in a small pill after the label (a tally on a filter chip). Neutral\non the chip; filled `primary` when the chip is `selected`. `0` is shown.",
+          "deprecated": false
+        },
+        {
+          "name": "countLook",
+          "type": "\"pill\" | \"plain\"",
+          "required": false,
+          "default": "\"pill\"",
+          "description": "How `count` is drawn: a `\"pill\"` (the default) or `\"plain\"`, the number alone in the small label type, faint until\nthe chip is `selected`, then in the accent colour. For a filter chip whose tally reads as a caption.",
+          "values": [
+            "pill",
+            "plain"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "countTone",
+          "type": "ColorRole | \"inverse\"",
+          "required": false,
+          "description": "Paints the `\"pill\"` count in a colour of its own: a colour role draws it as that role's container\nwith its `on` text (an urgent tally on a chip at rest), `\"inverse\"` as a veil of the chip's own text\ncolour over its fill (the count of a solid chip, which the selected `primary` pill would lose). Left\nout, the count is neutral, and `primary` once the chip is `selected`.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
           "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "dot",
+          "type": "ColorRole | (string & {})",
+          "required": false,
+          "description": "A dot before the label, in the role's accent: a status or a category. A colour string\n(`#RRGGBB`) is drawn as it is, for a category that carries a colour of its own.",
           "deprecated": false
         },
         {
@@ -2018,9 +2293,23 @@
           "deprecated": false
         },
         {
+          "name": "fillOpacity",
+          "type": "number",
+          "required": false,
+          "description": "How much of a `filled` chip's `color` shows, from 0 to 1: the accent is drawn at this opacity over what is behind,\na lighter solid; the label keeps its `on` colour. Without `color` (or on another variant) it does nothing.",
+          "deprecated": false
+        },
+        {
           "name": "icon",
           "type": "MaterialCommunityIconsGlyphs",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "labelStyle",
+          "type": "StyleProp<TextStyle>",
+          "required": false,
+          "description": "Overrides the label's text style (a regular weight in place of the small label's medium).",
           "deprecated": false
         },
         {
@@ -2036,6 +2325,13 @@
           "deprecated": false
         },
         {
+          "name": "outlineOpacity",
+          "type": "number",
+          "required": false,
+          "description": "How much of an `outlined` chip's outline shows, from 0 to 1: the outline is drawn at this opacity over what is behind, a paler line;\nthe label keeps its colour. On another variant it does nothing.",
+          "deprecated": false
+        },
+        {
           "name": "selected",
           "type": "boolean",
           "required": false,
@@ -2043,12 +2339,21 @@
           "deprecated": false
         },
         {
+          "name": "showCheck",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Draws the check of a `selected` chip. `false` leaves it out: the selected look is then the tone\nand the count alone, for a filter chip that reads as on without a tick. Defaults to `true`.",
+          "deprecated": false
+        },
+        {
           "name": "size",
-          "type": "\"small\" | \"medium\" | \"large\"",
+          "type": "\"xs\" | \"small\" | \"medium\" | \"large\"",
           "required": false,
           "default": "\"medium\"",
-          "description": "\"small\" renders a compact 24px chip, \"large\" a 40px one.",
+          "description": "`\"small\"` renders a compact 24px chip, `\"large\"` a 40px one. `\"xs\"` is a\n16px tag pill: the label alone, in the small label type, with no icon,\ncheck, close button, dot or count.",
           "values": [
+            "xs",
             "small",
             "medium",
             "large"
@@ -2070,10 +2375,24 @@
           "deprecated": false
         },
         {
+          "name": "tone",
+          "type": "ColorRole",
+          "required": false,
+          "description": "A soft tint: the role's container behind, its `on` container colour for the\nlabel. Works in any variant (an `outlined` chip keeps its outline), and\nwins over `color`; `toneFrom` wins over it.",
+          "deprecated": false
+        },
+        {
           "name": "toneFrom",
           "type": "string",
           "required": false,
           "description": "Tints a `\"filled\"` or `\"tonal\"` chip from a `#RRGGBB` colour or from any\ntext (the same text always gives the same colour), readable in light and dark.",
+          "deprecated": false
+        },
+        {
+          "name": "toneOpacity",
+          "type": "number",
+          "required": false,
+          "description": "How much of the `tone` container shows, from 0 to 1: the container colour is\ndrawn at this opacity over what is behind, a paler tint than the container\nitself. The label keeps the role's `on` container colour. Without `tone` it\ndoes nothing.",
           "deprecated": false
         },
         {
@@ -2169,6 +2488,133 @@
           "required": false,
           "default": "true",
           "description": "`true` wraps onto more lines; `false` scrolls sideways. Defaults to `true`.",
+          "deprecated": false
+        }
+      ]
+    },
+    "ChoiceCard": {
+      "name": "ChoiceCard",
+      "source": "packages/ui/src/components/ChoiceCard.tsx",
+      "propsTypeName": "ChoiceCardProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Not offered: dimmed, with a dashed outline, and it takes no press. Still\ndrawn, so the choice is seen to exist.",
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "description": "A line under the title.",
+          "deprecated": false
+        },
+        {
+          "name": "onPress",
+          "type": "() => void",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Whether this is the chosen card. In a `ChoiceCardGroup` it follows the group's `value` instead.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "Inside a `ChoiceCardGroup`: what the group reports when this card is pressed.",
+          "deprecated": false
+        }
+      ]
+    },
+    "ChoiceCardGroup": {
+      "name": "ChoiceCardGroup",
+      "source": "packages/ui/src/components/ChoiceCardGroup.tsx",
+      "propsTypeName": "ChoiceCardGroupProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true,
+          "description": "The `ChoiceCard`s, each with a `value`.",
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "Names the group for a screen reader.",
+          "deprecated": false
+        },
+        {
+          "name": "direction",
+          "type": "\"row\" | \"column\"",
+          "required": false,
+          "default": "\"row\"",
+          "description": "`\"row\"` gives the cards equal widths side by side, `\"column\"` stacks them. Defaults to `\"row\"`.",
+          "values": [
+            "row",
+            "column"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": false,
+          "description": "The chosen card's `value`.",
           "deprecated": false
         }
       ]
@@ -2505,6 +2951,28 @@
           "deprecated": false
         },
         {
+          "name": "bulkBar",
+          "type": "(keys: DataGridKey[]) => ReactNode",
+          "required": false,
+          "description": "Drawn instead of the header row while at least one row is ticked in\n`selection` (the count and the actions on the ticked rows), given their\nkeys. Without it the header stays.",
+          "deprecated": false
+        },
+        {
+          "name": "cellPadding",
+          "type": "number",
+          "required": false,
+          "description": "The horizontal padding of the cells and of the header labels, in px, for a grid in a roomier card.\nDefaults to 12.",
+          "deprecated": false
+        },
+        {
+          "name": "compactHeader",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the header row 32 px high instead of 48, for a dense grid inside a\ncard. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
           "name": "data",
           "type": "any[]",
           "required": false,
@@ -2534,11 +3002,33 @@
           "deprecated": false
         },
         {
+          "name": "expanded",
+          "type": "DataGridKey[]",
+          "required": false,
+          "description": "The rows unfolded, by `DataGridKey`. Left out, the grid keeps them\nitself (every row folded to start with) and `onExpandedChange` only\nreports.",
+          "deprecated": false
+        },
+        {
           "name": "fit",
           "type": "boolean",
           "required": false,
           "default": "false",
           "description": "Fits the grid to its box: a column without `width` is at least 96 px\n(unless its `minWidth` says), text cells are drawn compact\n(`components.table.compactCellFontSize`) and cut with an ellipsis, and the\ngrid scrolls sideways only once the columns' minimums exceed the box.\nDefaults to `false`: 150 px columns at `bodyMedium`.",
+          "deprecated": false
+        },
+        {
+          "name": "footerRow",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A row fixed under the rows, outside their scroll: the totals. Lay it out\nwith `DataGridRowCells` to line it up with the columns.",
+          "deprecated": false
+        },
+        {
+          "name": "headerAfterChevron",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "With `renderSubRows`: sets the first header label in line with the text of its cells, after the chevron, in\nplace of over the chevron. Defaults to `false`.",
           "deprecated": false
         },
         {
@@ -2555,11 +3045,26 @@
           "deprecated": false
         },
         {
+          "name": "hideHeader",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Leaves out the header row: a list that is only its rows. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
           "name": "hover",
           "type": "boolean",
           "required": false,
           "default": "false",
           "description": "Highlights the row under the pointer, on web; a row with `onClick` also highlights while pressed.",
+          "deprecated": false
+        },
+        {
+          "name": "listFooter",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn after the last row, inside the scrolling list: it is reached by scrolling to the end, as the\nline under an endless list that says how many rows are loaded. Unlike `footerRow` it is not fixed\nunder the rows.",
           "deprecated": false
         },
         {
@@ -2596,6 +3101,18 @@
           "deprecated": false
         },
         {
+          "name": "onExpandedChange",
+          "type": "(keys: DataGridKey[]) => void",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "onReorder",
+          "type": "(from: number, to: number) => void",
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "onSort",
           "type": "(columnId: string, direction: \"asc\" | \"desc\") => void",
           "required": false,
@@ -2609,11 +3126,25 @@
           "deprecated": false
         },
         {
+          "name": "renderSubRows",
+          "type": "(row: any) => ReactNode",
+          "required": false,
+          "description": "Rows under a row: a chevron in its first column folds the node out,\ndrawn full width under it. Return `null` for a row with none (no\nchevron). Draw rows that line up with the parent's columns with\n`DataGridRowCells`. Keep the function stable (`useCallback`).",
+          "deprecated": false
+        },
+        {
+          "name": "reorderable",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A handle column in front of the columns: a row is picked up (by mouse,\nor a long press on touch) and dropped between the others, and\n`onReorder` gets where it was and where it lands: move the row in\n`data` as `splice` does (take it out of `from`, put it back at `to`).\nThe grid draws every row at once, so keep it to lists that are short (a\nlist of criteria, the stages of a pipeline); it is not combined with\n`sections`. It brings its own `DragDropProvider` unless it is inside one.",
+          "deprecated": false
+        },
+        {
           "name": "revealRowActions",
           "type": "\"always\" | \"hover\"",
           "required": false,
-          "default": "\"always\"",
-          "description": "When the row actions show: `\"always\"`, or `\"hover\"`, only while the\npointer is over the row or one of them has the focus (web; on a touch\nscreen they always show).",
+          "description": "When the row actions show: `\"always\"`, or `\"hover\"`, only while the\npointer is over the row or one of them has the focus (web; on a touch\nscreen they always show). Defaults to `\"always\"` for `DataGridRowAction[]`\nand `\"hover\"` for a node.",
           "values": [
             "always",
             "hover"
@@ -2622,9 +3153,17 @@
         },
         {
           "name": "rowActions",
-          "type": "(row: any, index: number) => DataGridRowAction[]",
+          "type": "(row: any, index: number) => DataGridRowAction[] | ReactNode",
           "required": false,
-          "description": "The actions on a row, drawn as icon buttons in a last column as wide as\nthe row with the most. Keep the function stable (`useCallback`).",
+          "description": "The actions on a row, in a last column. Either icon buttons, as\n`DataGridRowAction[]` (the column is as wide as the row with the most), or\nany node (a delete button, a `Menu` behind a kebab): a node cannot be\nmeasured, so the column is `rowActionsWidth` wide, and it shows only while\nthe pointer or the keyboard focus is in the row or a menu opened from it\nis open, as `ListItem`'s `hoverActions` do (always on a touch screen).\nKeep the function stable (`useCallback`).",
+          "deprecated": false
+        },
+        {
+          "name": "rowActionsWidth",
+          "type": "number",
+          "required": false,
+          "default": "2 * ACTION_SIZE + 16",
+          "description": "Width of the `rowActions` column when they are nodes, in px. Defaults to 96 (two icon buttons).",
           "deprecated": false
         },
         {
@@ -2636,9 +3175,9 @@
         },
         {
           "name": "rowStyle",
-          "type": "ViewStyle | ((row: any, index: number) => ViewStyle | undefined)",
+          "type": "StyleProp<ViewStyle> | ((row: any, index: number) => StyleProp<ViewStyle>)",
           "required": false,
-          "description": "One style for every row, or a function of the row (to dim or highlight one).",
+          "description": "One style for every row, or a function of the row (to dim a closed one,\ntint a warned one) that returns a style, or several as an array.",
           "deprecated": false
         },
         {
@@ -2653,6 +3192,13 @@
           "type": "number | number[]",
           "required": false,
           "description": "The row index, or indexes, to draw as selected. An index is a position in\n`data`, not in the page shown, so it follows the order `data` is given in\n(sort the rows before passing them). The row is marked selected for\nassistive technology too.",
+          "deprecated": false
+        },
+        {
+          "name": "selection",
+          "type": "DataGridSelection",
+          "required": false,
+          "description": "A column of checkboxes in front of the columns, with one in the header\nthat ticks all the rows (`data`, not only the page shown) or clears them.\nThe grid does not keep the keys: `selected` is the rows ticked, by\n`DataGridKey`, and `onChange` gets the new list. A ticked row is drawn\nselected, as with `selected`.",
           "deprecated": false
         },
         {
@@ -2688,6 +3234,13 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "TableVariant",
+          "required": false,
+          "description": "The frame, as `Table`'s: `\"plain\"` leaves out the outline and the rules between the columns, for a grid inside a card.",
           "deprecated": false
         },
         {
@@ -2728,6 +3281,17 @@
           "deprecated": false
         },
         {
+          "name": "dateFormat",
+          "type": "\"text\" | \"numeric\"",
+          "required": false,
+          "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
+          "values": [
+            "text",
+            "numeric"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "defaultInputType",
           "type": "PickerInputType",
           "required": false,
@@ -2739,6 +3303,13 @@
           "type": "boolean",
           "required": false,
           "description": "Mount with the picker already open. Uncontrolled after that.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` draws the field 40 px high instead of 52, as a dense `Input`\ndoes. Only this prop sets it: the `ThemeProvider`'s density does not reach\nthe picker. Does nothing for `variant=\"static\"`, which has no field.\nDefaults to `\"normal\"`.",
           "deprecated": false
         },
         {
@@ -2875,6 +3446,13 @@
           "deprecated": false
         },
         {
+          "name": "showIcon",
+          "type": "boolean",
+          "required": false,
+          "description": "`false` draws the field without its calendar or clock icon. The icon is what\nopens a field you can type in, so without it the field is not typed in\n(`inputEnabled` is ignored) and a press anywhere on it opens the picker.\nDoes nothing for `variant=\"static\"`. Defaults to `true`.",
+          "deprecated": false
+        },
+        {
           "name": "showOkButton",
           "type": "boolean",
           "required": false,
@@ -2960,6 +3538,17 @@
           "deprecated": false
         },
         {
+          "name": "dateFormat",
+          "type": "\"text\" | \"numeric\"",
+          "required": false,
+          "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
+          "values": [
+            "text",
+            "numeric"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "defaultInputType",
           "type": "PickerInputType",
           "required": false,
@@ -2971,6 +3560,13 @@
           "type": "boolean",
           "required": false,
           "description": "Mount with the picker already open. Uncontrolled after that.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` draws the field 40 px high instead of 52, as a dense `Input`\ndoes. Only this prop sets it: the `ThemeProvider`'s density does not reach\nthe picker. Does nothing for `variant=\"static\"`, which has no field.\nDefaults to `\"normal\"`.",
           "deprecated": false
         },
         {
@@ -3110,6 +3706,13 @@
           "name": "selectionMode",
           "type": "\"single\"",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "showIcon",
+          "type": "boolean",
+          "required": false,
+          "description": "`false` draws the field without its calendar or clock icon. The icon is what\nopens a field you can type in, so without it the field is not typed in\n(`inputEnabled` is ignored) and a press anywhere on it opens the picker.\nDoes nothing for `variant=\"static\"`. Defaults to `true`.",
           "deprecated": false
         },
         {
@@ -3335,6 +3938,18 @@
           "deprecated": false
         },
         {
+          "name": "bodyLayout",
+          "type": "\"scroll\" | \"fill\"",
+          "required": false,
+          "default": "\"scroll\"",
+          "description": "With `fullScreen`: `\"fill\"` leaves the body unpadded and unscrolled, the\nchildren filling the room under the header (an editor of panes that\nscroll on their own). Defaults to `\"scroll\"`.",
+          "values": [
+            "scroll",
+            "fill"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "closeIcon",
           "type": "MaterialCommunityIconsGlyphs | React.ReactElement | false",
           "required": false,
@@ -3348,6 +3963,14 @@
           "required": false,
           "default": "\"Close\"",
           "description": "Accessible name of the close icon, and the label of the fallback close button.",
+          "deprecated": false
+        },
+        {
+          "name": "compactHeader",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A compact, start-aligned header, as a form dialog of a dense app has it:\nthe overline in capitals (`labelSmall`, spaced), the title in\n`titleSmall` on one line and the subtitle, all at the start instead of\ncentred; an `icon` sits before the title block instead of above it, at 20\npx in `primary` (give an element to draw your own, a tinted disc). A dialog\nwith no close icon and no `actions` draws no fallback Close button: put the\nclose control in `headerActions`. Defaults to `false`: the centred\n`headlineMedium` title.",
           "deprecated": false
         },
         {
@@ -3398,17 +4021,48 @@
           "deprecated": false
         },
         {
+          "name": "headerActions",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Controls in the header, before the close icon (a menu, a toggle). The\ntitle makes room for them. Not drawn by `fullScreen`.",
+          "deprecated": false
+        },
+        {
+          "name": "headerActionsAlign",
+          "type": "\"end\" | \"start\"",
+          "required": false,
+          "default": "\"end\"",
+          "description": "Where `headerActions` sit: `\"end\"` (the default) before the close icon, at the far end of the header;\n`\"start\"` right after the title block, vertically centred on it, with the close icon still at the end\n(a confidence chip and what matched, beside the title of a comparison).",
+          "values": [
+            "end",
+            "start"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "headerTone",
+          "type": "\"surface\" | \"primary\"",
+          "required": false,
+          "default": "\"surface\"",
+          "description": "With `fullScreen`: `\"primary\"` draws the header as a bar in the primary\ncolour, the `icon` before the title, the title and the close icon in\n`onPrimary`, and the close control at the end of the bar. Defaults to\n`\"surface\"`, the plain header with the close control first.",
+          "values": [
+            "surface",
+            "primary"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "height",
           "type": "number | `${number}%`",
           "required": false,
-          "description": "A fixed height for the dialog card, in px or as a percentage of the\nwindow (`\"60%\"`). The body scrolls when the content is taller. The card\nnever grows past 90% of the window. Ignored by `fullScreen`.",
+          "description": "A fixed height for the dialog card, in px or as a percentage of the\nwindow (`\"60%\"`). The body scrolls when the content is taller. The card\nnever grows past `maxHeight` (90% by default). Ignored by `fullScreen`.",
           "deprecated": false
         },
         {
           "name": "icon",
           "type": "IconSource",
           "required": false,
-          "description": "Hero glyph above the title (M3 dialog icon). Centres the header.",
+          "description": "Hero glyph above the title (M3 dialog icon). Centres the header; with `compactHeader`, a glyph before the title.",
           "deprecated": false
         },
         {
@@ -3428,6 +4082,20 @@
           "type": "React.ReactNode",
           "required": false,
           "description": "Actions on the start of the actions row, apart from `actions` at its\nend: a destructive or secondary action (\"Delete\", \"Reset\"). Ignored by\n`fullScreen`.",
+          "deprecated": false
+        },
+        {
+          "name": "maxHeight",
+          "type": "number | `${number}%`",
+          "required": false,
+          "description": "The most the card may grow, in px or as a percentage of the room inside\nthe overlay: a form that wants more of a short window than the default\n90% (`window height - 48`, a 24 px margin each side). Ignored by\n`fullScreen`. Defaults to 90%.",
+          "deprecated": false
+        },
+        {
+          "name": "maxWidth",
+          "type": "number",
+          "required": false,
+          "description": "A width limit in px, in place of `width`'s: `720` for a form of two columns. Ignored by `fullScreen`.",
           "deprecated": false
         },
         {
@@ -3452,6 +4120,26 @@
           "deprecated": false
         },
         {
+          "name": "overlineSize",
+          "type": "\"small\" | \"medium\"",
+          "required": false,
+          "default": "\"small\"",
+          "description": "The size of the overline with `compactHeader`: `\"small\"` is `labelSmall`, `\"medium\"`\n`labelLarge` (14/20), for a header whose title is `\"large\"`. Ignored without\n`compactHeader`. Defaults to `\"small\"`.",
+          "values": [
+            "small",
+            "medium"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "DialogPosition",
+          "required": false,
+          "default": "\"center\"",
+          "description": "`\"center\"` (default) is the modal dialog. `\"bottomEnd\"` is a card\nin the bottom end corner that is not modal: it is not a `Modal`, so it\ntraps no focus, and answers neither Escape nor Android back. It is drawn\nin the `PortalHost` (inline, over its parent, without one). Ignored by\n`fullScreen`.",
+          "deprecated": false
+        },
+        {
           "name": "role",
           "type": "\"dialog\" | \"alertdialog\"",
           "required": false,
@@ -3460,6 +4148,14 @@
             "dialog",
             "alertdialog"
           ],
+          "deprecated": false
+        },
+        {
+          "name": "scrim",
+          "type": "DialogScrim",
+          "required": false,
+          "default": "\"normal\"",
+          "description": "The layer behind the dialog. `\"none\"` draws none: with `position=\"bottomEnd\"`\nthe page stays usable around the card. Defaults to `\"normal\"`. Ignored by\n`fullScreen`.",
           "deprecated": false
         },
         {
@@ -3478,6 +4174,13 @@
           "deprecated": false
         },
         {
+          "name": "subtitle",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A line under the title: text is drawn `bodyMedium` in `onSurfaceVariant`,\nany other node as it is. Not drawn by `fullScreen`.",
+          "deprecated": false
+        },
+        {
           "name": "testID",
           "type": "string",
           "required": false,
@@ -3492,6 +4195,26 @@
           "deprecated": false
         },
         {
+          "name": "titleAccessory",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "An element beside the title, on its row (a status chip); drawn with `compactHeader` only.",
+          "deprecated": false
+        },
+        {
+          "name": "titleSize",
+          "type": "\"small\" | \"medium\" | \"large\"",
+          "required": false,
+          "default": "\"small\"",
+          "description": "The size of the title with `compactHeader`: `\"small\"` is `titleSmall`,\n`\"medium\"` `titleMedium` (16/24) and `\"large\"` `titleMedium`'s weight at\n`headlineSmall`'s size (24/32). Ignored without `compactHeader`. Defaults to\n`\"small\"`.",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "transparent",
           "type": "boolean",
           "required": false,
@@ -3503,7 +4226,7 @@
           "type": "DialogWidth",
           "required": false,
           "default": "\"md\"",
-          "description": "How wide the dialog may grow on a wide window: `\"xs\"` 360, `\"sm\"` 480,\n`\"md\"` 560, `\"lg\"` 800, `\"xl\"` 1100. Defaults to `\"md\"`. Ignored by\n`fullScreen`.",
+          "description": "How wide the dialog may grow on a wide window: `\"xs\"` 360, `\"sm\"` 480,\n`\"md\"` 560, `\"lg\"` 800, `\"xl\"` 1100. `\"full\"` fills the window inside the\noverlay's 16 px padding, in width and in height (`height` still wins), for\na view that wants the whole page. Defaults to `\"md\"`. Ignored by\n`fullScreen`.",
           "deprecated": false
         }
       ]
@@ -3911,6 +4634,30 @@
           "required": false,
           "default": "\"inbox-outline\"",
           "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"large\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"large\"` is the invitation that fills a pane: a 90 px icon, the message\nin `bodyLarge`, 16 between them. Defaults to `\"default\"`.",
+          "values": [
+            "default",
+            "large"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"plain\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"plain\"` is the quiet state of a list that is empty because of its filters: the bare icon with no disc,\nthe message in `onSurfaceVariant` and an outlined action. Defaults to `\"default\"`.",
+          "values": [
+            "default",
+            "plain"
+          ],
+          "deprecated": false
         }
       ]
     },
@@ -4020,10 +4767,210 @@
           "deprecated": false
         },
         {
+          "name": "tone",
+          "type": "\"container\" | \"primary\" | \"brand\"",
+          "required": false,
+          "description": "`\"container\"` (the default) is the tonal `primaryContainer` fill, `\"primary\"` the\nsolid `primary` one: the page's one main action. `\"brand\"` is the palette's gradient and\nits content colour, as `Button brand` (not drawn by `animated`; without a `gradient` in the\npalette it is `primary`).",
+          "values": [
+            "container",
+            "primary",
+            "brand"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "variant",
           "type": "FABVariant",
           "required": false,
           "description": "Defaults to `\"icon\"`.",
+          "deprecated": false
+        }
+      ]
+    },
+    "FilterButton": {
+      "name": "FilterButton",
+      "source": "packages/ui/src/components/FilterButton.tsx",
+      "propsTypeName": "FilterButtonProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The button's text: «Filters».",
+          "deprecated": false
+        },
+        {
+          "name": "onPress",
+          "type": "() => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "description": "How many filters are on. Left out or `0`, the button is at rest.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "FilterDropdownChip": {
+      "name": "FilterDropdownChip",
+      "source": "packages/ui/src/components/FilterDropdownChip.tsx",
+      "propsTypeName": "FilterDropdownChipProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The filter's name, drawn on the pill: «Branch».",
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string | null) => void",
+          "required": true,
+          "description": "Called with the chosen `value`, or with `null` when the chosen option is the\none already set: choosing it again clears the filter.",
+          "deprecated": false
+        },
+        {
+          "name": "options",
+          "type": "FilterDropdownOption[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A smaller pill for a filter bar of dense rows: the name in the regular `bodySmall` type with a 14 px chevron,\nin place of the button's own label, neutral (`onSurfaceVariant`) while no option is set, 28 px high and with no outer margin (the bar's own gap\nspaces it). Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": false,
+          "default": "null",
+          "description": "The chosen option's `value`, or `null` / left out for none.",
+          "deprecated": false
+        }
+      ]
+    },
+    "FunnelSteps": {
+      "name": "FunnelSteps",
+      "source": "packages/ui/src/components/FunnelSteps.tsx",
+      "propsTypeName": "FunnelStepsProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "steps",
+          "type": "FunnelStep[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the tiles closer (`MetricTile`'s `compact`). Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "dropWarning",
+          "type": "number",
+          "required": false,
+          "default": "0.3",
+          "description": "The fall from one step to the next that is flagged in the error colour,\nas a share of the first step. A step that loses more than\n`dropWarning × first.value` is flagged. Defaults to `0.3`.",
+          "deprecated": false
+        },
+        {
+          "name": "formatDrop",
+          "type": "(lost: number, previous: FunnelStep) => string",
+          "required": false,
+          "description": "The line under every step after the first, from what was lost and the\nstep before. Left out, it is the lost count with a minus sign.",
+          "deprecated": false
+        },
+        {
+          "name": "formatValue",
+          "type": "(value: number) => string",
+          "required": false,
+          "description": "Writes a figure (a step's value, and the lost count of the default drop line), in place of `Intl`'s.",
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "description": "The locale the figures are formatted in. Defaults to the device's.",
+          "deprecated": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(key: string | null) => void",
+          "required": false,
+          "description": "Called with the pressed step's `key`, or with `null` when it is the one already on. Left out, the row is read only.",
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "string | null",
+          "required": false,
+          "default": "null",
+          "description": "The `key` of the step that is on. `null` or left out, none.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         }
       ]
@@ -4390,7 +5337,14 @@
           "name": "fillHeight",
           "type": "number",
           "required": false,
-          "description": "The height the grid has to fill, in dp, for an item marked `fill`: it\ntakes what is left under its top, and never less than its own rows. Left\nout, the grid takes the height its parent gives it (`flex: 1`) and\nmeasures it. Not used while `editable`.",
+          "description": "The height the grid has to fill, in dp, for the items marked `fill`: each\nreaches the bottom, and is never less than its own rows. Left out, the\ngrid takes the height its parent gives it (`flex: 1`) and measures it.\nNot used while `editable`.",
+          "deprecated": false
+        },
+        {
+          "name": "fitRows",
+          "type": "number",
+          "required": false,
+          "description": "Divide the height (`fillHeight`, or what the parent gives) into this many\nrows, gaps included: a row is as tall as that share, and `rowHeight` is\nthe least it gets. A layout taller than that many rows is taller than the\nheight. Not used while `editable`.",
           "deprecated": false
         },
         {
@@ -5235,6 +6189,14 @@
           "deprecated": false
         },
         {
+          "name": "locked",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A value the system writes: shown, not edited. A dashed outline on a quiet fill, the text in\n`onSurfaceVariant`, and the field is read only. Not `disabled`: it is not dimmed.",
+          "deprecated": false
+        },
+        {
           "name": "maxLength",
           "type": "number",
           "required": false,
@@ -5323,6 +6285,17 @@
           "name": "suffix",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "textSize",
+          "type": "\"regular\" | \"large\"",
+          "required": false,
+          "description": "`\"large\"` keeps the text at 16 px when `density` is `\"dense\"` (14 px), in a 40 px\nbox: a form whose other fields (a date picker's) draw 16. Defaults to `\"regular\"`.",
+          "values": [
+            "regular",
+            "large"
+          ],
           "deprecated": false
         },
         {
@@ -5528,6 +6501,18 @@
           "deprecated": false
         },
         {
+          "name": "textSize",
+          "type": "\"regular\" | \"small\"",
+          "required": false,
+          "default": "\"regular\"",
+          "description": "`\"small\"` draws the text in `bodySmall` (12/16) in place of the density's\n16 (or 14 when dense): the note of a compact card. Defaults to `\"regular\"`.",
+          "values": [
+            "regular",
+            "small"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "trailingIcon",
           "type": "MaterialCommunityIconsGlyphs",
           "required": false,
@@ -5690,6 +6675,13 @@
           "deprecated": false
         },
         {
+          "name": "hoverActions",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Actions shown only while the pointer is over the row (or focus is in it),\nbefore the `action`: an `IconButton` to edit or delete. They keep their\nplace, so the row never moves, and stay while a `Menu` opened from them\nis open. With no pointer to hover (a phone, a tablet) they are always\nshown. Like the `action`, a control in them runs its own handler.",
+          "deprecated": false
+        },
+        {
           "name": "icon",
           "type": "MaterialCommunityIconsGlyphs | Exclude<React.ReactNode, string>",
           "required": false,
@@ -5747,6 +6739,13 @@
           "type": "StyleProp<TextStyle>",
           "required": false,
           "description": "Merged after the type of `secondaryText`; applies when it is text, a node styles itself.",
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the row as the selected one, in every `variant`: the\n`secondaryContainer` fill and a `primary` outline (the same width as the\nborder every row has, so nothing moves), which is what tells it from a\n`\"contained\"` row at rest. Announced as selected on a pressable row (one\nwith `onClick`); left out, no selected state is announced at all.",
           "deprecated": false
         },
         {
@@ -5842,6 +6841,98 @@
         }
       ]
     },
+    "MetricTile": {
+      "name": "MetricTile",
+      "source": "packages/ui/src/components/MetricTile.tsx",
+      "propsTypeName": "MetricTileProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "color",
+          "type": "ThemeColor",
+          "required": true,
+          "description": "The metric's colour (the dot and the bar): a theme colour token or a colour string.",
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The figure, pre-formatted by the caller.",
+          "deprecated": false
+        },
+        {
+          "name": "bar",
+          "type": "number",
+          "required": false,
+          "description": "A bar under the value, 0 to 1, in `color`. Left out, none.",
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the tile closer: 8 above and below, 6 between its lines and the figure at 22/28, in place of 16, 8 and 32. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "drop",
+          "type": "string",
+          "required": false,
+          "description": "A line under the bar: what was lost on the way here.",
+          "deprecated": false
+        },
+        {
+          "name": "dropWarning",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws `drop` in the error colour.",
+          "deprecated": false
+        },
+        {
+          "name": "onPress",
+          "type": "() => void",
+          "required": false,
+          "description": "Makes the whole tile one button. Left out, it is read only.",
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Tints the tile and the value, for the one that filters what is below.",
+          "deprecated": false
+        },
+        {
+          "name": "share",
+          "type": "string",
+          "required": false,
+          "description": "A small figure beside the value: «97%».",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
     "Menu": {
       "name": "Menu",
       "source": "packages/ui/src/components/Menu.tsx",
@@ -5888,6 +6979,14 @@
           "required": false,
           "default": "true",
           "description": "Close the menu automatically after an item is clicked. Default true.",
+          "deprecated": false
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A menu of a list's row: the labels in `bodyMedium`, 8 above and below and\n16 at the sides of each, the card as wide as its widest label. Defaults to\n`false`.",
           "deprecated": false
         },
         {
@@ -6303,6 +7402,21 @@
           "deprecated": false
         },
         {
+          "name": "backColor",
+          "type": "ColorRole",
+          "required": false,
+          "description": "The colour role of the back control. Defaults to the neutral standard look.",
+          "deprecated": false
+        },
+        {
+          "name": "backIcon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "default": "\"arrow-left\"",
+          "description": "The glyph of the back control (`\"chevron-left\"` for a chevron). Defaults to `\"arrow-left\"`.",
+          "deprecated": false
+        },
+        {
           "name": "backLabel",
           "type": "string",
           "required": false,
@@ -6339,6 +7453,32 @@
           "deprecated": false
         },
         {
+          "name": "statusPlacement",
+          "type": "\"title\" | \"block\"",
+          "required": false,
+          "default": "\"title\"",
+          "description": "Where `status` and `tags` are drawn: `\"title\"` on the title's row, `\"block\"` after the whole\nheading (title and subtitle), centred on it, so a tall tag does not stretch the title's row; the heading then takes no more room than its text, so they stay next to it.\nDefaults to `\"title\"`.",
+          "values": [
+            "title",
+            "block"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "subtitle",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line under the title: text is drawn `bodyMedium` in `onSurfaceVariant`; any other node (a rating, a link) is drawn as it is.",
+          "deprecated": false
+        },
+        {
+          "name": "tags",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn after the title and the status: a row of `Chip` tags.",
+          "deprecated": false
+        },
+        {
           "name": "testID",
           "type": "string",
           "required": false,
@@ -6349,6 +7489,29 @@
           "type": "string",
           "required": false,
           "description": "The page's name, drawn `headlineSmall` in `primary`; in a `\"card\"`, the\nsame face at 20/28 in `onSurface`. Left out, no heading is drawn.",
+          "deprecated": false
+        },
+        {
+          "name": "titleColor",
+          "type": "\"primary\" | \"onSurface\"",
+          "required": false,
+          "description": "The title's colour role: `\"primary\"` or `\"onSurface\"`. Defaults to\n`\"primary\"`, and `\"onSurface\"` in a `\"card\"`.",
+          "values": [
+            "primary",
+            "onSurface"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "titleSize",
+          "type": "\"default\" | \"compact\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"compact\"` draws the title at 20/28, as a `\"card\"` does, in any variant.\nDefaults to `\"default\"`: `headlineSmall` (24/32), 20/28 in a `\"card\"`.",
+          "values": [
+            "default",
+            "compact"
+          ],
           "deprecated": false
         },
         {
@@ -6719,6 +7882,13 @@
           "deprecated": false
         },
         {
+          "name": "locked",
+          "type": "boolean",
+          "required": false,
+          "description": "A value the system writes: shown, not edited. A dashed outline on a quiet fill, the text in\n`onSurfaceVariant`, and the field is read only. Not `disabled`: it is not dimmed.",
+          "deprecated": false
+        },
+        {
           "name": "maxLength",
           "type": "number",
           "required": false,
@@ -6818,6 +7988,17 @@
           "name": "suffix",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "textSize",
+          "type": "\"regular\" | \"large\"",
+          "required": false,
+          "description": "`\"large\"` keeps the text at 16 px when `density` is `\"dense\"` (14 px), in a 40 px\nbox: a form whose other fields (a date picker's) draw 16. Defaults to `\"regular\"`.",
+          "values": [
+            "regular",
+            "large"
+          ],
           "deprecated": false
         },
         {
@@ -7521,6 +8702,14 @@
           "deprecated": false
         },
         {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the radio in a 24 px box with a 16 px circle instead of 40 and 20, and no padding\naround it, for a radio set in a dense row. Defaults to false.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -7625,6 +8814,81 @@
           "type": "number",
           "required": false,
           "default": "24",
+          "deprecated": false
+        }
+      ]
+    },
+    "ScorePill": {
+      "name": "ScorePill",
+      "source": "packages/ui/src/components/ScorePill.tsx",
+      "propsTypeName": "ScorePillProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "band",
+          "type": "ScoreBand",
+          "required": true,
+          "description": "The band the score falls in; it sets the colour.",
+          "deprecated": false
+        },
+        {
+          "name": "score",
+          "type": "number | string",
+          "required": true,
+          "description": "The score, pre-formatted if it is a string.",
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"lg\"",
+          "required": true,
+          "description": "`\"sm\"` is a pill for a list row: the version and the score. `\"lg\"` is a\ncircle with the score and, beside it, a caption over the band's name.",
+          "values": [
+            "sm",
+            "lg"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "caption",
+          "type": "string",
+          "required": false,
+          "description": "`\"lg\"` only: the word before the version in the caption («Score»).",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "required": false,
+          "description": "The model the score comes from: `\"v4\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "versionBadge",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "`\"sm\"` only: draws the version in a small rounded box on `surface`, before the score, in place of the bare\ntext. The pill is then centred on its line. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "versionMuted",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "With `versionBadge`: the box and its text greyed, for a model that is not the current one. Defaults to `false`.",
           "deprecated": false
         }
       ]
@@ -7785,6 +9049,18 @@
           "deprecated": false
         },
         {
+          "name": "density",
+          "type": "\"normal\" | \"dense\"",
+          "required": false,
+          "default": "\"normal\"",
+          "description": "`\"dense\"` is a 32 px bar for a toolbar or a header, beside buttons; `\"normal\"` is 56 px.",
+          "values": [
+            "normal",
+            "dense"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -7830,6 +9106,18 @@
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`\"filled\"` is the tinted bar (the default); `\"outlined\"` has no tint, only the outline every bar has, on the surface.",
+          "values": [
+            "filled",
+            "outlined"
+          ],
           "deprecated": false
         }
       ]
@@ -7898,6 +9186,13 @@
           "deprecated": false
         },
         {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "description": "The control's own height in px, in place of the density's 40 (dense) or 52, for a field that sits in a\ntighter row. Defaults to the density's.",
+          "deprecated": false
+        },
+        {
           "name": "label",
           "type": "string",
           "required": false,
@@ -7952,6 +9247,14 @@
           "deprecated": false
         },
         {
+          "name": "quietLabel",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the label above the field in `onSurfaceVariant`, as `Input` does, instead of\n`primary`. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
           "name": "required",
           "type": "boolean",
           "required": false,
@@ -8001,6 +9304,62 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "The look of the box: `\"outlined\"` is a bordered box on the surface,\n`\"filled\"` a tinted box (like `PinInput`'s) that shows its border only\nwhile focused or in error. Where the label sits is `labelPlacement`'s\nbusiness, not the variant's. Defaults to `\"outlined\"`.",
+          "deprecated": false
+        }
+      ]
+    },
+    "SegmentedProgress": {
+      "name": "SegmentedProgress",
+      "source": "packages/ui/src/components/SegmentedProgress.tsx",
+      "propsTypeName": "SegmentedProgressProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "filled",
+          "type": "number",
+          "required": true,
+          "description": "How many are done, counted from the start. Clamped to `0..total`.",
+          "deprecated": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "required": true,
+          "description": "How many segments there are: the steps to take, the criteria to answer.",
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "ThemeColor",
+          "required": false,
+          "default": "\"primary\"",
+          "description": "A theme colour token or a colour string for the done segments. Defaults to `primary`.",
+          "deprecated": false
+        },
+        {
+          "name": "segments",
+          "type": "(ThemeColor | null | undefined)[]",
+          "required": false,
+          "description": "The colour of each segment by place, for answers that carry their own (yes green, no red): a place\nleft out, `null` or `undefined` is a segment still to do. Replaces `filled` and `color`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "thickness",
+          "type": "number",
+          "required": false,
+          "description": "The height of the segments in px. Defaults to 4.",
           "deprecated": false
         }
       ]
@@ -8116,6 +9475,14 @@
           "deprecated": false
         },
         {
+          "name": "color",
+          "type": "ColorRole",
+          "required": false,
+          "default": "\"primary\"",
+          "description": "The colour role of the filled track and the thumb. Defaults to `\"primary\"`.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -8142,6 +9509,18 @@
           "name": "label",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"default\" | \"soft\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"soft\"` is the quiet slider: the filled track in the role's container colour, a white thumb ringed in\nthe role's colour, and a value bubble in the container colour drawn as a drop pointing at the thumb.\nDefaults to `\"default\"`.",
+          "values": [
+            "default",
+            "soft"
+          ],
           "deprecated": false
         },
         {
@@ -8189,6 +9568,17 @@
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueLabel",
+          "type": "\"drag\" | \"always\"",
+          "required": false,
+          "description": "The value bubble over the thumb: `\"drag\"` shows it while the thumb is\ndragged, `\"always\"` keeps it on screen. Left out, the bubble is drawn\nwhile dragging when `showValueLabel` is set, and not otherwise.",
+          "values": [
+            "drag",
+            "always"
+          ],
           "deprecated": false
         }
       ]
@@ -8308,6 +9698,65 @@
         }
       ]
     },
+    "SortButton": {
+      "name": "SortButton",
+      "source": "packages/ui/src/components/SortButton.tsx",
+      "propsTypeName": "SortButtonProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "direction",
+          "type": "\"asc\" | \"desc\"",
+          "required": true,
+          "description": "`\"asc\"` draws an up arrow, `\"desc\"` a down one.",
+          "values": [
+            "asc",
+            "desc"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the list is sorted by: «Code».",
+          "deprecated": false
+        },
+        {
+          "name": "onToggle",
+          "type": "() => void",
+          "required": true,
+          "description": "Called on a press: the caller flips the direction.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "Spoken in place of `label`, for a screen reader to say the direction.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
     "SpeedDial": {
       "name": "SpeedDial",
       "source": "packages/ui/src/components/SpeedDial.tsx",
@@ -8359,6 +9808,18 @@
           "deprecated": false
         },
         {
+          "name": "placement",
+          "type": "\"floating\" | \"inline\"",
+          "required": false,
+          "default": "\"floating\"",
+          "description": "`\"floating\"` (default) pins the dial 16 dp from a corner of the screen,\nover a layer that fills its parent. `\"inline\"` leaves where it sits to\nits parent, as `FAB placement=\"inline\"` does: put it in a corner of a grid\nor any positioned box, and its trigger is exactly there. `position` then\nonly says which side the labels open towards.",
+          "values": [
+            "floating",
+            "inline"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "position",
           "type": "SpeedDialPosition",
           "required": false,
@@ -8370,6 +9831,18 @@
           "type": "string",
           "required": false,
           "description": "Finds the trigger in tests (the button that opens and closes the actions).",
+          "deprecated": false
+        },
+        {
+          "name": "tone",
+          "type": "\"container\" | \"primary\"",
+          "required": false,
+          "default": "\"container\"",
+          "description": "The trigger's fill, as `FAB`'s `tone`: `\"primary\"` is the solid primary one, for the page's one main action. Defaults to `\"container\"`.",
+          "values": [
+            "container",
+            "primary"
+          ],
           "deprecated": false
         }
       ]
@@ -8469,9 +9942,44 @@
           "deprecated": false
         },
         {
+          "name": "align",
+          "type": "\"left\" | \"center\" | \"right\"",
+          "required": false,
+          "default": "\"center\"",
+          "description": "Where the number sits in the field. `\"right\"` is for amounts, `\"left\"` for a field read like text. Defaults to `\"center\"`.",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A 28 px field with an 8 px corner and nothing under it, for a number set in the line of a row of text (a\nthreshold in a list of rules). Reads as `\"dense\"` otherwise. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` draws a 40 px field with 14 px text, 12 px under it, as a dense `Input`: a quantity in\nthe row of a list. Inherits the nearest `DensityProvider`; defaults to `\"normal\"` (52 px).",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "(value: number) => string",
+          "required": false,
+          "description": "How the number is written while the field is not being edited: `8` as\n`\"08:00\"`. The value stays a number: `onChange` still receives a number,\nand focusing the field shows the plain number to type over.",
           "deprecated": false
         },
         {
@@ -8500,6 +10008,21 @@
           "required": false,
           "default": "1",
           "description": "How much the buttons add or take away. A fraction (`0.5`) is fine.",
+          "deprecated": false
+        },
+        {
+          "name": "stepper",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "`false` leaves out the minus and plus buttons: a plain field for an amount\nor a range, typed rather than stepped. Defaults to `true`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "description": "The wrapper's style: `{ flex: 1 }` to fill a row, the width is 160 otherwise.",
           "deprecated": false
         }
       ]
@@ -8633,6 +10156,58 @@
         }
       ]
     },
+    "StagePath": {
+      "name": "StagePath",
+      "source": "packages/ui/src/components/StagePath.tsx",
+      "propsTypeName": "StagePathProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "current",
+          "type": "number",
+          "required": true,
+          "description": "The index of the stage the record is in. Earlier ones are passed, later ones to come.",
+          "deprecated": false
+        },
+        {
+          "name": "stages",
+          "type": "Stage[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"default\" | \"quiet\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"quiet\"` is the slim path of a detail page: segments 28 px high and 4 px apart, only the current stage in\nthe medium weight with a dark dot, the passed ones regular with their colour as the dot, the ones to come\nwith every part faint. Defaults to `\"default\"`.",
+          "values": [
+            "default",
+            "quiet"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Called with the index of a pressed stage. Left out, the path is read only:\nnothing in it is a control.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
     "Stat": {
       "name": "Stat",
       "source": "packages/ui/src/components/Stat.tsx",
@@ -8651,6 +10226,14 @@
           "type": "string",
           "required": true,
           "description": "The number itself; pre-formatted by the caller.",
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "The number in the `headlineSmall` size instead of `headlineMedium`, for a tile in a column of cards.",
           "deprecated": false
         },
         {
@@ -8686,6 +10269,21 @@
           "deprecated": false
         },
         {
+          "name": "onPress",
+          "type": "() => void",
+          "required": false,
+          "description": "Makes the whole metric one button: a tile that opens the list behind the\nnumber. Left out, it is read only.",
+          "deprecated": false
+        },
+        {
+          "name": "overline",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the label as an overline: small capitals, letter-spaced, for a\nmetric that heads a block of figures.",
+          "deprecated": false
+        },
+        {
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
@@ -8695,6 +10293,13 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "tone",
+          "type": "ColorRole",
+          "required": false,
+          "description": "The number in a colour role's accent (`\"error\"` for an overdue count).\n`valueColor` wins over it.",
           "deprecated": false
         },
         {
@@ -8886,6 +10491,14 @@
           "deprecated": false
         },
         {
+          "name": "look",
+          "type": "DayTimelineLook",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How the grid and the month are drawn. Defaults to `\"default\"`.",
+          "deprecated": false
+        },
+        {
           "name": "maxPerDay",
           "type": "number",
           "required": false,
@@ -8898,6 +10511,13 @@
           "type": "Date",
           "required": false,
           "description": "Any day of the month the month layout shows. Defaults to today.",
+          "deprecated": false
+        },
+        {
+          "name": "now",
+          "type": "Date",
+          "required": false,
+          "description": "The current time, for the grid: a line across today's column at this time (over the events), the day it falls on is today,\nand today's date is drawn in a disc of the primary colour. Without it there is no line, today is the device's and its date is\nonly coloured. Pass a new value now and then to move the line.",
           "deprecated": false
         },
         {
@@ -9151,6 +10771,82 @@
         }
       ]
     },
+    "StatusTile": {
+      "name": "StatusTile",
+      "source": "packages/ui/src/components/StatusTile.tsx",
+      "propsTypeName": "StatusTileProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "accent",
+          "type": "ColorRole",
+          "required": true,
+          "description": "The colour role of the bar along the top: the tile's health.",
+          "deprecated": false
+        },
+        {
+          "name": "action",
+          "type": "StatusTileAction",
+          "required": true,
+          "description": "A button across the full width of the tile.",
+          "deprecated": false
+        },
+        {
+          "name": "count",
+          "type": "string",
+          "required": true,
+          "description": "The big number, pre-formatted by the caller; `\"—\"` for none.",
+          "deprecated": false
+        },
+        {
+          "name": "status",
+          "type": "{ label: string; tone: ColorRole }",
+          "required": true,
+          "description": "The state, as a chip at the right of the title, tinted in the role.",
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "caption",
+          "type": "string",
+          "required": false,
+          "description": "One line under the number.",
+          "deprecated": false
+        },
+        {
+          "name": "countTone",
+          "type": "ColorRole",
+          "required": false,
+          "default": "\"primary\"",
+          "description": "The colour role of the number. Defaults to `primary`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "required": false,
+          "description": "The small text after the number: «records processed».",
+          "deprecated": false
+        }
+      ]
+    },
     "StatusBadge": {
       "name": "StatusBadge",
       "source": "packages/ui/src/components/StatusBadge.tsx",
@@ -9164,9 +10860,41 @@
           "deprecated": false
         },
         {
+          "name": "capitalize",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "`false` draws the label as given: a sentence in lower case, an amount. Defaults to `true` (each word capitalised).",
+          "deprecated": false
+        },
+        {
           "name": "icon",
+          "type": "string | boolean",
+          "required": false,
+          "description": "The glyph to draw instead of the `type`'s own, or `false` for no icon at\nall: a label-only pill. Defaults to `true` (the `type`'s icon).",
+          "deprecated": false
+        },
+        {
+          "name": "note",
           "type": "string",
           "required": false,
+          "description": "A second, quieter piece of text after the label, in the same colour: «da 27 giorni» after «Scaduto € 10.920».\nIt is read with the label. Left out, the pill is the label alone.",
+          "deprecated": false
+        },
+        {
+          "name": "solid",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "`true` fills the pill with the state's solid colour (`error`, `success`…) and\nthe text in its `on…` role, for a flag that must stand out from its row, not\ntint it. Ignored with `toneFrom`. Defaults to `false`: the container roles.",
+          "deprecated": false
+        },
+        {
+          "name": "tabular",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Tabular figures, so the digits of a count line up in a column of badges. Defaults to `false`.",
           "deprecated": false
         },
         {
@@ -9222,6 +10950,13 @@
           "deprecated": false
         },
         {
+          "name": "buttonStyle",
+          "type": "object",
+          "required": false,
+          "description": "`\"dots\"` / `\"progress\"`: style for the Back and Next buttons, after their own: a taller\nbutton (`paddingVertical`), a width.",
+          "deprecated": false
+        },
+        {
           "name": "direction",
           "type": "\"row\" | \"column\"",
           "required": false,
@@ -9231,6 +10966,25 @@
             "row",
             "column"
           ],
+          "deprecated": false
+        },
+        {
+          "name": "disabledTone",
+          "type": "\"faded\" | \"neutral\"",
+          "required": false,
+          "description": "`\"dots\"` / `\"progress\"`: how Back and Next look while disabled, as `Button`'s\n`disabledTone`. Defaults to `\"faded\"`.",
+          "values": [
+            "faded",
+            "neutral"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "nextDisabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "`\"dots\"` / `\"progress\"`: holds Next back while the step is not answered yet. It also\nholds the last step's submit button. Defaults to `false`.",
           "deprecated": false
         },
         {
@@ -9352,6 +11106,13 @@
           "deprecated": false
         },
         {
+          "name": "activeLabelStyle",
+          "type": "TextStyle",
+          "required": false,
+          "description": "A further style for the label of the active tab only, over `labelStyle`: its weight (bold on the one that is open).",
+          "deprecated": false
+        },
+        {
           "name": "activeTab",
           "type": "number",
           "required": false,
@@ -9383,6 +11144,13 @@
           "deprecated": false
         },
         {
+          "name": "labelStyle",
+          "type": "TextStyle",
+          "required": false,
+          "description": "A style for the label of every tab, over the size's own: a bar of large headings (18 px) where the\nsize's type is too small. The colour stays the tab's.",
+          "deprecated": false
+        },
+        {
           "name": "showBorders",
           "type": "boolean",
           "required": false,
@@ -9407,6 +11175,13 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "trailing",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn at the end of the bar, after the tabs, which share the room it\nleaves: a total, a button, a menu.",
           "deprecated": false
         },
         {
@@ -9519,6 +11294,14 @@
           "deprecated": false
         },
         {
+          "name": "variant",
+          "type": "TableVariant",
+          "required": false,
+          "default": "\"outlined\"",
+          "description": "The frame: see `TableVariant`. Defaults to `\"outlined\"`.",
+          "deprecated": false
+        },
+        {
           "name": "width",
           "type": "DimensionValue",
           "required": false,
@@ -9556,6 +11339,17 @@
           "deprecated": false
         },
         {
+          "name": "dateFormat",
+          "type": "\"text\" | \"numeric\"",
+          "required": false,
+          "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
+          "values": [
+            "text",
+            "numeric"
+          ],
+          "deprecated": false
+        },
+        {
           "name": "defaultInputType",
           "type": "PickerInputType",
           "required": false,
@@ -9567,6 +11361,13 @@
           "type": "boolean",
           "required": false,
           "description": "Mount with the picker already open. Uncontrolled after that.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "`\"dense\"` draws the field 40 px high instead of 52, as a dense `Input`\ndoes. Only this prop sets it: the `ThemeProvider`'s density does not reach\nthe picker. Does nothing for `variant=\"static\"`, which has no field.\nDefaults to `\"normal\"`.",
           "deprecated": false
         },
         {
@@ -9694,6 +11495,13 @@
           "type": "CalendarScrollMode",
           "required": false,
           "description": "Month navigation inside the dialog. Default `\"endless\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "showIcon",
+          "type": "boolean",
+          "required": false,
+          "description": "`false` draws the field without its calendar or clock icon. The icon is what\nopens a field you can type in, so without it the field is not typed in\n(`inputEnabled` is ignored) and a press anywhere on it opens the picker.\nDoes nothing for `variant=\"static\"`. Defaults to `true`.",
           "deprecated": false
         },
         {
@@ -10527,6 +12335,13 @@
           "deprecated": false
         },
         {
+          "name": "browseLabel",
+          "type": "string",
+          "required": false,
+          "description": "An outlined button drawn in the dropzone, in capitals, that opens the picker like the rest of the zone.",
+          "deprecated": false
+        },
+        {
           "name": "defaultValue",
           "type": "UploadFile[]",
           "required": false,
@@ -10552,6 +12367,21 @@
           "type": "string",
           "required": false,
           "description": "Supporting text below the field; hidden while an error is shown.",
+          "deprecated": false
+        },
+        {
+          "name": "hint",
+          "type": "string",
+          "required": false,
+          "description": "A line of its own inside the dropzone, after the prompt: the formats it takes. Replaces the size limits it would write.",
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "default": "\"cloud-upload-outline\"",
+          "description": "The dropzone's glyph. Defaults to `cloud-upload-outline`.",
           "deprecated": false
         },
         {
@@ -10612,10 +12442,29 @@
           "deprecated": false
         },
         {
+          "name": "orLabel",
+          "type": "string",
+          "required": false,
+          "description": "With `browseLabel`: the word between the prompt and the button (`or`).",
+          "deprecated": false
+        },
+        {
           "name": "prompt",
           "type": "string",
           "required": false,
           "description": "What the dropzone or the button says. Defaults to \"Drag files here or\nclick to browse\" in a web dropzone, else \"Choose files\" (\"Choose a file\"\nwithout `multiple`).",
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"large\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"large\"` is a roomier dropzone for a dialog of its own: a 48 px primary icon, a body-large prompt,\n32 px of padding, a quiet outline on a tinted surface. Defaults to `\"default\"`.",
+          "values": [
+            "default",
+            "large"
+          ],
           "deprecated": false
         },
         {
@@ -10647,6 +12496,1512 @@
             "dropzone",
             "button"
           ],
+          "deprecated": false
+        }
+      ]
+    },
+    "ContactMethod": {
+      "name": "ContactMethod",
+      "source": "packages/ui/src/components/ContactMethod.tsx",
+      "propsTypeName": "ContactMethodProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "fallback",
+          "type": "string",
+          "required": true,
+          "description": "What is drawn when there is no value («Non disponibile»), in a muted colour.",
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": true,
+          "description": "The glyph of the channel, before the value: `at` for an address, `phone` for a number.",
+          "deprecated": false
+        },
+        {
+          "name": "changeIcon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "default": "\"swap-horizontal-circle-outline\"",
+          "description": "The change control's glyph. Defaults to `swap-horizontal-circle-outline`.",
+          "deprecated": false
+        },
+        {
+          "name": "changeLabel",
+          "type": "string",
+          "required": false,
+          "description": "The accessible name of the change control; required with `onChange`.",
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "() => void",
+          "required": false,
+          "description": "Pressed to change the value (open the list of the contact's addresses or numbers). Left out, the line\nhas no control at its end.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": false,
+          "description": "The address or number in use. Empty draws `fallback` in its place.",
+          "deprecated": false
+        }
+      ]
+    },
+    "ValueLegend": {
+      "name": "ValueLegend",
+      "source": "packages/ui/src/components/ValueLegend.tsx",
+      "propsTypeName": "ValueLegendProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "rows",
+          "type": "ValueLegendRow[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Rows closer together (4 px apart instead of 8), for a legend in a narrow panel. `column` layout only.",
+          "deprecated": false
+        },
+        {
+          "name": "dotShape",
+          "type": "\"round\" | \"square\"",
+          "required": false,
+          "default": "\"round\"",
+          "description": "`\"square\"` draws each row's mark as a small square with softened corners in place of a round dot. Defaults to `\"round\"`.",
+          "values": [
+            "round",
+            "square"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "layout",
+          "type": "\"column\" | \"inline\"",
+          "required": false,
+          "default": "\"column\"",
+          "description": "`\"column\"` stacks the rows with each value at the right end. `\"inline\"` lays\nthem side by side in a wrapping line, each value right after its label: the\nkey under a bar. Defaults to `\"column\"`.",
+          "values": [
+            "column",
+            "inline"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "description": "The locale `delta` numbers are formatted in. Defaults to the device's.",
+          "deprecated": false
+        },
+        {
+          "name": "small",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "The text in `bodySmall` and `labelMedium` (as `inline` does) instead of `bodyMedium` and `labelLarge`, the layout staying a column. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "KanbanBoard": {
+      "name": "KanbanBoard",
+      "source": "packages/ui/src/components/KanbanBoard.tsx",
+      "propsTypeName": "KanbanBoardProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "columnOf",
+          "type": "(item: T) => string",
+          "required": true,
+          "description": "The key of the column an item is in. An item in no column is not drawn.",
+          "deprecated": false
+        },
+        {
+          "name": "columns",
+          "type": "KanbanColumn[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "items",
+          "type": "T[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onMove",
+          "type": "(item: T, column: string, index: number) => void",
+          "required": true,
+          "description": "An item was let go over a column. `index` is where it lands among that\ncolumn's items with the dragged one taken out: remove it from where it\nwas and insert it there (and set its column). Not called for a drop that\nleaves it where it is.",
+          "deprecated": false
+        },
+        {
+          "name": "renderCard",
+          "type": "(item: T) => ReactNode",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnWidth",
+          "type": "number",
+          "required": false,
+          "default": "288",
+          "description": "Width of a column, in px. Defaults to 288.",
+          "deprecated": false
+        },
+        {
+          "name": "headVariant",
+          "type": "\"tonal\" | \"solid\"",
+          "required": false,
+          "default": "\"tonal\"",
+          "description": "How a column's head is filled: `\"tonal\"` (the default) is the soft tint of its colour with its text on it, `\"solid\"`\nthe colour itself with the text that reads on it (a heat scale from cool to hot over the stages).",
+          "values": [
+            "tonal",
+            "solid"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "itemKey",
+          "type": "(item: T, index: number) => string | number",
+          "required": false,
+          "description": "An item's identity, for the drag. Without it an item is identified by its\nindex in `items`, so keep that order stable while a card is held.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "TreeGrid": {
+      "name": "TreeGrid",
+      "source": "packages/ui/src/components/TreeGrid.tsx",
+      "propsTypeName": "TreeGridProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "columns",
+          "type": "TreeGridColumn[]",
+          "required": true,
+          "description": "The grid's columns, as `DataGrid`'s. The first one carries the tree: the\nindent, the chevron that folds a row, then its own cell. `renderCell`\nreceives the row itself (`T`), not a copy.",
+          "deprecated": false
+        },
+        {
+          "name": "expanded",
+          "type": "DataGridKey[]",
+          "required": true,
+          "description": "The rows unfolded, by key.",
+          "deprecated": false
+        },
+        {
+          "name": "getChildren",
+          "type": "(row: T) => T[] | undefined",
+          "required": true,
+          "description": "The rows under a row; an empty list or `undefined` makes it a leaf.",
+          "deprecated": false
+        },
+        {
+          "name": "onExpandedChange",
+          "type": "(keys: DataGridKey[]) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "rows",
+          "type": "T[]",
+          "required": true,
+          "description": "The roots. Their descendants come from `getChildren`.",
+          "deprecated": false
+        },
+        {
+          "name": "cellPadding",
+          "type": "number",
+          "required": false,
+          "description": "The horizontal padding of a selectable cell, in px (default 8). Given, the cell also stretches over its\ncolumn, less a 4 px margin: the 12 px a weighted column pads its content with are taken back, so the\ncontent gets the width.",
+          "deprecated": false
+        },
+        {
+          "name": "chevronOnLeaves",
+          "type": "boolean",
+          "required": false,
+          "description": "Draws the chevron on a leaf too (a closed one, not pressable), so every name starts at the same place.",
+          "deprecated": false
+        },
+        {
+          "name": "compactHeader",
+          "type": "boolean",
+          "required": false,
+          "description": "A 32 px header row.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "DataGridProps[\"density\"]",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "footerRow",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A row under the rows, outside their scroll: the totals. Lay it out with `DataGridRowCells`.",
+          "deprecated": false
+        },
+        {
+          "name": "getKey",
+          "type": "(row: T) => DataGridKey",
+          "required": false,
+          "default": "(row) => (row as { id: DataGridKey }).id",
+          "description": "A row's identity. Defaults to its `id`.",
+          "deprecated": false
+        },
+        {
+          "name": "headerStyle",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "DimensionValue",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "indent",
+          "type": "number",
+          "required": false,
+          "description": "The indent of each level, in px. Defaults to 24.",
+          "deprecated": false
+        },
+        {
+          "name": "onSelectCell",
+          "type": "(cell: TreeGridCell) => void",
+          "required": false,
+          "description": "Makes the cells after the first pressable.",
+          "deprecated": false
+        },
+        {
+          "name": "rowStyle",
+          "type": "ViewStyle | ((row: T, depth: number) => ViewStyle | undefined)",
+          "required": false,
+          "description": "One style for every row, or a function of the row (a tint on the root).",
+          "deprecated": false
+        },
+        {
+          "name": "selectedCell",
+          "type": "TreeGridCell | null",
+          "required": false,
+          "description": "The cell drawn selected: any column but the first.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "DataGridProps[\"variant\"]",
+          "required": false,
+          "description": "`plain`: the grid as the content of a card, with no frame and no line between columns.",
+          "deprecated": false
+        }
+      ]
+    },
+    "ActivityFeed": {
+      "name": "ActivityFeed",
+      "source": "packages/ui/src/components/ActivityFeed.tsx",
+      "propsTypeName": "ActivityFeedProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "items",
+          "type": "ActivityFeedItem[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "chipTone",
+          "type": "ColorRole",
+          "required": false,
+          "description": "The tone of the chips given as plain text (`meta`, `outcome`) and of the\n«because» chip, as a colour role (`\"neutral\"` for a flat grey tag). Left\nout, a text chip keeps the secondary look and «because» the primary tint.\nA chip given as `{ label, tone }` keeps its own.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "\"regular\" | \"compact\"",
+          "required": false,
+          "default": "\"regular\"",
+          "description": "`\"compact\"` draws a denser row for a narrow card: a 28 px disc, the subject\nand the text in `bodySmall`, every chip a 16 px tag pill with no vertical\nmargin and a regular `bodySmall` label. Defaults to\n`\"regular\"`.",
+          "values": [
+            "regular",
+            "compact"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "gutter",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Horizontal padding inside each row, in px: the dividers between the rows\nstill run edge to edge, as the padding of the feed itself would inset them.\nDefaults to 0.",
+          "deprecated": false
+        },
+        {
+          "name": "onPress",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Called with the index of a pressed item; left out, the items are not pressable.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "tree",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Read the items as a chain instead of a flat list: each item is drawn under\nthe one it follows from (the order is depth-first, a child right after its\nparent), indented by `depth` and joined to it with elbow lines. Defaults to false.",
+          "deprecated": false
+        }
+      ]
+    },
+    "StateMatrix": {
+      "name": "StateMatrix",
+      "source": "packages/ui/src/components/StateMatrix.tsx",
+      "propsTypeName": "StateMatrixProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "columns",
+          "type": "StateMatrixColumn[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "rows",
+          "type": "StateMatrixRow[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "states",
+          "type": "StateMatrixState[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "(row: string, column: string) => string | null | undefined",
+          "required": true,
+          "description": "The `key` of the state a cell is in (a row and a column, by key). Anything else draws an empty cell.",
+          "deprecated": false
+        },
+        {
+          "name": "detail",
+          "type": "(row: string, column: string) => ReactNode",
+          "required": false,
+          "description": "A line under a cell's icon: the date of a consent.",
+          "deprecated": false
+        },
+        {
+          "name": "dimColumns",
+          "type": "string[]",
+          "required": false,
+          "description": "Columns drawn dimmed, by key.",
+          "deprecated": false
+        },
+        {
+          "name": "expanded",
+          "type": "string[]",
+          "required": false,
+          "description": "The groups unfolded, by key. Left out, the matrix keeps them itself, all unfolded to start with.",
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "DimensionValue",
+          "required": false,
+          "description": "Fixed height: the header stays and the rows scroll. Without it the matrix is as tall as its rows.",
+          "deprecated": false
+        },
+        {
+          "name": "keyHeader",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The corner over the key column.",
+          "deprecated": false
+        },
+        {
+          "name": "keyWidth",
+          "type": "DimensionValue",
+          "required": false,
+          "default": "\"32%\"",
+          "description": "Width of the key column. Defaults to `\"32%\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "legend",
+          "type": "\"top\" | \"bottom\"",
+          "required": false,
+          "description": "Draws the states (and the lock, with `lockedLabel`) as a key, above or below the matrix.",
+          "values": [
+            "top",
+            "bottom"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "locked",
+          "type": "(row: string, column: string) => boolean",
+          "required": false,
+          "description": "A cell nobody can change: drawn with a lock instead of its state, and not pressable.",
+          "deprecated": false
+        },
+        {
+          "name": "lockedLabel",
+          "type": "string",
+          "required": false,
+          "description": "The lock's name in the legend.",
+          "deprecated": false
+        },
+        {
+          "name": "onCell",
+          "type": "(row: string, column: string) => void",
+          "required": false,
+          "description": "Makes the cells pressable; it gets the row's and the column's key.",
+          "deprecated": false
+        },
+        {
+          "name": "onExpandedChange",
+          "type": "(keys: string[]) => void",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"soft\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"soft\"` is a roomy grid for a dialog: no line under the header, the column names in small spaced\ncapitals, 40 px cells with a 12 px corner and 8 px between them, their icon in the state's own colour.\nDefaults to `\"default\"`.",
+          "values": [
+            "default",
+            "soft"
+          ],
+          "deprecated": false
+        }
+      ]
+    },
+    "RecordCompare": {
+      "name": "RecordCompare",
+      "source": "packages/ui/src/components/RecordCompare.tsx",
+      "propsTypeName": "RecordCompareProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "a",
+          "type": "Record<string, unknown>",
+          "required": true,
+          "description": "The two records, read by `field.key`.",
+          "deprecated": false
+        },
+        {
+          "name": "b",
+          "type": "Record<string, unknown>",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "emptyLabel",
+          "type": "string",
+          "required": true,
+          "description": "Drawn in place of a value that is empty (`null`, `undefined` or `\"\"`).",
+          "deprecated": false
+        },
+        {
+          "name": "fields",
+          "type": "RecordCompareField[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onPick",
+          "type": "(field: string, side: RecordSide) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "showIdentical",
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the fields whose two values are the same are drawn (dimmed) or left out.",
+          "deprecated": false
+        },
+        {
+          "name": "side",
+          "type": "(field: string) => RecordSide",
+          "required": true,
+          "description": "Which record's value a field keeps: the choice is the caller's, drawn here.",
+          "deprecated": false
+        },
+        {
+          "name": "columns",
+          "type": "RecordCompareColumns",
+          "required": false,
+          "description": "The widths of a line; the label 160, the picker 72, the gap between the columns 8 and no room at the sides when left out.",
+          "deprecated": false
+        },
+        {
+          "name": "identicalLabel",
+          "type": "string",
+          "required": false,
+          "description": "The folding line's text: «3 identical fields».",
+          "deprecated": false
+        },
+        {
+          "name": "identicalMark",
+          "type": "string",
+          "required": false,
+          "description": "Drawn between the two values of an identical field.",
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"outlined\" | \"banded\"",
+          "required": false,
+          "default": "\"outlined\"",
+          "description": "How a line that differs is drawn. `\"outlined\"` (the default) puts a line around each value and tints\nthe one kept. `\"banded\"` tints the whole line and sets it off from the next with a rule: the value\nkept is drawn on the surface in a heavy outline, the other struck through and faint.",
+          "values": [
+            "outlined",
+            "banded"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "onShowIdenticalChange",
+          "type": "(show: boolean) => void",
+          "required": false,
+          "description": "Called by the line that folds the identical fields. Without it (or without `identicalLabel`) there is no line.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "RepeatableRows": {
+      "name": "RepeatableRows",
+      "source": "packages/ui/src/components/RepeatableRows.tsx",
+      "propsTypeName": "RepeatableRowsProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "addLabel",
+          "type": "string",
+          "required": true,
+          "description": "The add button's label.",
+          "deprecated": false
+        },
+        {
+          "name": "onAdd",
+          "type": "() => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onRemove",
+          "type": "(index: number) => void",
+          "required": true,
+          "description": "Called with the index of the row to take out.",
+          "deprecated": false
+        },
+        {
+          "name": "removeLabel",
+          "type": "string",
+          "required": true,
+          "description": "The accessible name of each row's remove button.",
+          "deprecated": false
+        },
+        {
+          "name": "renderRow",
+          "type": "(row: T, index: number) => ReactNode",
+          "required": true,
+          "description": "Draws what a row holds (its fields); the remove button is added beside it.",
+          "deprecated": false
+        },
+        {
+          "name": "rows",
+          "type": "T[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "minRows",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "The rows that stay: below this count the remove buttons are disabled. Defaults to 0.",
+          "deprecated": false
+        },
+        {
+          "name": "removable",
+          "type": "(row: T, index: number) => boolean",
+          "required": false,
+          "description": "Whether a row can be taken out: for one that returns `false` no remove button is drawn. Every row can\nwhen this is left out.",
+          "deprecated": false
+        },
+        {
+          "name": "rowKey",
+          "type": "(row: T, index: number) => string | number",
+          "required": false,
+          "description": "A row's identity across edits: without it a row is keyed by its index, and\nthe state of a field kept inside `renderRow` follows the position, not the row.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "WeekdayPicker": {
+      "name": "WeekdayPicker",
+      "source": "packages/ui/src/components/WeekdayPicker.tsx",
+      "propsTypeName": "WeekdayPickerProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "onChange",
+          "type": "(value: number[]) => void",
+          "required": true,
+          "description": "Called with the chosen days, in order. With `single`, with the one pressed.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "number[]",
+          "required": true,
+          "description": "The chosen days, ISO numbered: 1 = Monday … 7 = Sunday.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "description": "The locale of the day letters and names. Defaults to the device's.",
+          "deprecated": false
+        },
+        {
+          "name": "single",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "One day at a time: pressing a day chooses only it. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "RecurrenceEditor": {
+      "name": "RecurrenceEditor",
+      "source": "packages/ui/src/components/RecurrenceEditor.tsx",
+      "propsTypeName": "RecurrenceEditorProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "labels",
+          "type": "RecurrenceEditorLabels",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: Recurrence) => void",
+          "required": true,
+          "description": "Called with the whole new recurrence on every change.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "Recurrence",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "endField",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Draws the field after the end choice: the date it ends on, or the count it ends after. `false`\nleaves it out, for a send whose end date is a field of its own and whose end choice only says\nwhich of the two counts (the labels then carry the date and the count). Defaults to `true`.",
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "description": "The locale of the day letters, the dates and the sentence. Defaults to the device's.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "t",
+          "type": "RecurrenceTranslate",
+          "required": false,
+          "description": "Draws the summary sentence under the fields, through `describeRecurrence`\nwith this translator. Left out, there is no sentence.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "TokenTextEditor": {
+      "name": "TokenTextEditor",
+      "source": "packages/ui/src/components/TokenTextEditor.tsx",
+      "propsTypeName": "TokenTextEditorProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "tokens",
+          "type": "TextToken[]",
+          "required": true,
+          "description": "The variables the text can hold, for their labels; an unknown key is drawn as it is.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "Plain text with `{Entity.Key}` placeholders where a variable goes.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "default": "160",
+          "description": "The editor's height, in px. It scrolls inside. Defaults to 160.",
+          "deprecated": false
+        },
+        {
+          "name": "inputStyle",
+          "type": "CSSProperties",
+          "required": false,
+          "description": "Web: CSS applied to the text box over its own (padding, border, a line height of `1.6`).",
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "pillLook",
+          "type": "\"tonal\" | \"chip\"",
+          "required": false,
+          "description": "How a variable is drawn: `\"tonal\"` is a small tag in the primary\ncontainer (the default); `\"chip\"` is a grey pill with a round cross, as\na mail editor draws its fields, 110 px wide at least. Web only.",
+          "values": [
+            "tonal",
+            "chip"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "removeLabel",
+          "type": "string",
+          "required": false,
+          "description": "The accessible name of each variable's remove button, before its label.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "RecipientInput": {
+      "name": "RecipientInput",
+      "source": "packages/ui/src/components/RecipientInput.tsx",
+      "propsTypeName": "RecipientInputProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The first row's label, «To».",
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string[]) => void",
+          "required": true,
+          "description": "Called with the whole new list when an address is added or taken out.",
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string[]",
+          "required": true,
+          "description": "The addresses of the first row, in order.",
+          "deprecated": false
+        },
+        {
+          "name": "bcc",
+          "type": "RecipientRow",
+          "required": false,
+          "description": "A third row, «Bcc».",
+          "deprecated": false
+        },
+        {
+          "name": "cc",
+          "type": "RecipientRow",
+          "required": false,
+          "description": "A second row, «Cc», under the first.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "validate",
+          "type": "(address: string) => boolean",
+          "required": false,
+          "default": "looksLikeAddress",
+          "description": "Whether an address is well formed; the ones that are not are drawn as errors. Defaults to a plain `a@b.c` check.",
+          "deprecated": false
+        }
+      ]
+    },
+    "MessageView": {
+      "name": "MessageView",
+      "source": "packages/ui/src/components/MessageView.tsx",
+      "propsTypeName": "MessageViewProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "body",
+          "type": "string | string[]",
+          "required": true,
+          "description": "The text; a string with line breaks keeps them. An array is one paragraph each.",
+          "deprecated": false
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": true,
+          "description": "The sender's name, who the avatar is drawn for.",
+          "deprecated": false
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "when",
+          "type": "string",
+          "required": true,
+          "description": "When it arrived, written as the caller wants it.",
+          "deprecated": false
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "required": false,
+          "description": "The sender's address, after the name.",
+          "deprecated": false
+        },
+        {
+          "name": "attachments",
+          "type": "MessageAttachment[]",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "avatarName",
+          "type": "string",
+          "required": false,
+          "description": "What the avatar takes its initials from when `from` is not the right text for them (a name with a dash and a department).",
+          "deprecated": false
+        },
+        {
+          "name": "banner",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn between the header and the body: what the CRM did with the message.",
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn after the replies: a composer opened in place.",
+          "deprecated": false
+        },
+        {
+          "name": "mutedLast",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draws the last paragraph of `body` in the muted colour: the closing and the signature.",
+          "deprecated": false
+        },
+        {
+          "name": "replies",
+          "type": "MessageReply[]",
+          "required": false,
+          "description": "The answers already given, under the message.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "EmailComposer": {
+      "name": "EmailComposer",
+      "source": "packages/ui/src/components/EmailComposer.tsx",
+      "propsTypeName": "EmailComposerProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "body",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "EmailComposerLabels",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onAttach",
+          "type": "() => void",
+          "required": true,
+          "description": "Pressing the attach button; the app opens its picker.",
+          "deprecated": false
+        },
+        {
+          "name": "onTemplateChange",
+          "type": "(value: string | null) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "signature",
+          "type": "string",
+          "required": true,
+          "description": "The sender's signature, in the toolbar's corner: «signed Chiara Fanti».",
+          "deprecated": false
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "templates",
+          "type": "EmailTemplate[]",
+          "required": true,
+          "description": "The ready-made messages to start from.",
+          "deprecated": false
+        },
+        {
+          "name": "to",
+          "type": "string[]",
+          "required": true,
+          "description": "The recipients, as addresses.",
+          "deprecated": false
+        },
+        {
+          "name": "attachments",
+          "type": "string[]",
+          "required": false,
+          "description": "The names of what is attached, as chips under the body.",
+          "deprecated": false
+        },
+        {
+          "name": "bcc",
+          "type": "RecipientRow",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "cc",
+          "type": "RecipientRow",
+          "required": false,
+          "description": "Cc and Bcc rows, as in `RecipientInput`.",
+          "deprecated": false
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false,
+          "description": "After the body: the send button, a counter.",
+          "deprecated": false
+        },
+        {
+          "name": "onBodyChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "default": "noop",
+          "description": "Called with the new text; not needed with `readOnly`.",
+          "deprecated": false
+        },
+        {
+          "name": "onSubjectChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "default": "noop",
+          "description": "Called with the new subject; not needed with `readOnly`.",
+          "deprecated": false
+        },
+        {
+          "name": "onToChange",
+          "type": "(value: string[]) => void",
+          "required": false,
+          "default": "noop",
+          "description": "Called with the new recipients; not needed with `readOnly`.",
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A reply the app has drafted, shown for the person to send as it is: the address and subject are\ntext lines, the template is a pill that opens its menu (the first template stands for none, ticked\nwhile nothing is chosen), and the body is text, with `labels.body` in its place while it is empty.\nThere is no field to type in. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "template",
+          "type": "string | null",
+          "required": false,
+          "default": "null",
+          "description": "The chosen template's `value`, `null` for none.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "DevicePreview": {
+      "name": "DevicePreview",
+      "source": "packages/ui/src/components/DevicePreview.tsx",
+      "propsTypeName": "DevicePreviewProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": "What the device shows. In the phone it is the text of the bubble (a string\nis drawn in the bubble's type); in the window it is the page, as any node.",
+          "deprecated": false
+        },
+        {
+          "name": "kind",
+          "type": "\"phone\" | \"desktop\"",
+          "required": true,
+          "description": "`\"phone\"`: a handset with the message as a bubble. `\"desktop\"`: a window with the page in it.",
+          "values": [
+            "phone",
+            "desktop"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "description": "The device's height, in px. The content scrolls inside it. Defaults to 480 for a phone, 400 for a window; with `size=\"large\"` it fills the room it is given.",
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"large\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`\"large\"` draws the device as the pane's own: white and raised, rounded\nat 73 px (a handset cut by the lower edge of its pane), with the status\nbar, the bubble and the title in larger type, and the page of a window at\nmost 600 px wide. It takes the width and height its parent gives. Defaults\nto `\"default\"`.",
+          "values": [
+            "default",
+            "large"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "The bubble's heading on a phone («Preview»), the window's title bar (the subject) on a desktop.",
+          "deprecated": false
+        },
+        {
+          "name": "titleIcon",
+          "type": "MaterialCommunityIconsGlyphs",
+          "required": false,
+          "description": "A glyph before the window's `title`, with `size=\"large\"`.",
+          "deprecated": false
+        }
+      ]
+    },
+    "EmailBlockRenderer": {
+      "name": "EmailBlockRenderer",
+      "source": "packages/ui/src/components/EmailBlockRenderer.tsx",
+      "propsTypeName": "EmailBlockRendererProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "blocks",
+          "type": "(EmailBlock | EmailBlock[])[]",
+          "required": true,
+          "description": "The blocks in order, top to bottom; an array is a row of blocks side by side.",
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"card\" | \"page\"",
+          "required": false,
+          "default": "\"card\"",
+          "description": "`\"page\"` draws the blocks as a mail client lays the page out: rows with\n4% of the width around them, a title at 32, text at 16 on a 1.7 line, a\nbutton as a pill, a container as a plain column (no box), a picture as a\n1.5 placeholder, a variable as a grey pill with a round cross. Defaults to\n`\"card\"`, the compact preview.",
+          "values": [
+            "card",
+            "page"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "tokens",
+          "type": "TextToken[]",
+          "required": false,
+          "default": "[]",
+          "description": "The variables, for the labels of their pills; an unknown key is drawn as it is.",
+          "deprecated": false
+        }
+      ]
+    },
+    "FlowCanvas": {
+      "name": "FlowCanvas",
+      "source": "packages/ui/src/components/FlowCanvas.tsx",
+      "propsTypeName": "FlowCanvasProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "edges",
+          "type": "FlowEdge[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "endLabel",
+          "type": "string",
+          "required": true,
+          "description": "Under a branch that ends in a step that is not `terminal`: «no exit».",
+          "deprecated": false
+        },
+        {
+          "name": "insertLabel",
+          "type": "string",
+          "required": true,
+          "description": "The accessible name of every «+».",
+          "deprecated": false
+        },
+        {
+          "name": "nodes",
+          "type": "N[]",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "onInsert",
+          "type": "(at: FlowInsertPoint) => void",
+          "required": true,
+          "description": "A «+» between two steps, or at the end of a branch, was pressed.",
+          "deprecated": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(id: string) => void",
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "renderNode",
+          "type": "(node: N, state: { selected: boolean }) => ReactNode",
+          "required": true,
+          "description": "Draws what is inside a step's card. The card itself, its border and its press are the canvas's.",
+          "deprecated": false
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "The canvas takes the width it is given instead of the width of its widest fork: a fork shares it into equal legs,\n`legGap` apart, and a card narrows to its leg. Defaults to false.",
+          "deprecated": false
+        },
+        {
+          "name": "legGap",
+          "type": "number",
+          "required": false,
+          "description": "With `fill`: the space between the legs of a fork, in px. Defaults to 24.",
+          "deprecated": false
+        },
+        {
+          "name": "look",
+          "type": "\"default\" | \"compact\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "`compact` draws a closer flow: 10 px connectors with a 20 px «+», smaller cards on the surface colour, a fork whose\nbracket joins the legs' centres with rounded corners, a short line between a branch's label and its card, and, inside a\nfork's leg, a «+» that rests on the next card. Defaults to `default`.",
+          "values": [
+            "default",
+            "compact"
+          ],
+          "deprecated": false
+        },
+        {
+          "name": "nodeWidth",
+          "type": "number",
+          "required": false,
+          "default": "320",
+          "description": "The width of a step's card, in px. Defaults to 320.",
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "string | null",
+          "required": false,
+          "default": "null",
+          "description": "The `id` of the chosen step, `null` or left out for none.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "ViewStyle",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         }
       ]
@@ -10892,6 +14247,46 @@
           "type": "StyleProp<TextStyle>",
           "required": false,
           "description": "Merged after the code type: padding, font size.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "DataGridRowCells": {
+      "name": "DataGridRowCells",
+      "source": "packages/ui/src/components/DataGrid.tsx",
+      "propsTypeName": "DataGridRowCellsProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "cells",
+          "type": "Record<string, ReactNode>",
+          "required": true,
+          "description": "What each column shows, by column id: a text, a number or any node. A column left out stays empty.",
+          "deprecated": false
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What the row shows in the grid's actions column, at its end: a button of its own, as a parent row's `rowActions`. Left out, the column stays empty.",
+          "deprecated": false
+        },
+        {
+          "name": "onClick",
+          "type": "() => void",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
           "deprecated": false
         },
         {
@@ -11726,9 +15121,16 @@
         },
         {
           "name": "flex",
-          "type": "boolean",
+          "type": "boolean | number",
           "required": false,
-          "description": "Shares the row's free width with the other `flex` cells instead of having a fixed `width`.",
+          "description": "Shares the row's free width with the other `flex` cells instead of having a fixed `width`; a number is its weight (`2` takes twice the share of `1`, as `2fr` does).",
+          "deprecated": false
+        },
+        {
+          "name": "inset",
+          "type": "number",
+          "required": false,
+          "description": "Pushes the label this many px further from the start, inside the cell, so the cell's own width is not changed.",
           "deprecated": false
         },
         {
@@ -11755,6 +15157,14 @@
           "name": "onMoveRight",
           "type": "() => void",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "padding",
+          "type": "number",
+          "required": false,
+          "default": "12",
+          "description": "The label's horizontal padding in px, on both sides (default 12); a `DataGrid` with `cellPadding` passes its own.",
           "deprecated": false
         },
         {
@@ -11805,9 +15215,9 @@
         },
         {
           "name": "flex",
-          "type": "boolean",
+          "type": "boolean | number",
           "required": false,
-          "description": "Shares the row's free width with the other `flex` cells instead of having a fixed `width`.",
+          "description": "Shares the row's free width with the other `flex` cells instead of having a fixed `width`; a number is its weight (`2` takes twice the share of `1`, as `2fr` does).",
           "deprecated": false
         },
         {

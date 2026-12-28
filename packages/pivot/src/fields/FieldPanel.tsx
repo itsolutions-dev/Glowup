@@ -3,8 +3,10 @@
 // writes the slice to the engine. The drag is the library's DragDropProvider (a press that moves on the
 // web, a long press on a phone); a tap on a field or a chip opens a menu that does the same moves, so a
 // keyboard and a screen reader reach every one. The edits are the original's (`sliceEdits.ts`).
-// Left out from the original, which the grid does not draw yet: calculated fields, renaming a field,
-// date formats and the drill-through columns.
+// A calculated value (a measure written as a formula, `sum("value") * avg("prob")`) is added, edited and removed
+// here, in a dialog of its own; it goes to the engine when that dialog is saved, not with Apply, and a new one
+// is placed in Values of the draft. Left out from the original, which the grid does not draw yet: renaming a
+// field, date formats and the drill-through columns.
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import {
@@ -16,6 +18,7 @@ import {
   Draggable,
   Droppable,
   IconButton,
+  Input,
   ListItem,
   Menu,
   ToggleButtonGroup,
@@ -24,6 +27,7 @@ import {
   type MenuItem,
 } from "@its/glowup-ui";
 import type PivotEngine from "../core/PivotEngine";
+import { formulaError } from "../core/matrix/MatrixComputer";
 import type { InternalSlice } from "../core/PivotEngine";
 import {
   MEASURE_AGGREGATIONS,
@@ -66,12 +70,23 @@ export interface FieldPanelProps {
 const FieldPanel = (props: FieldPanelProps) =>
   props.visible ? <FieldPanelBody {...props} /> : null;
 
+/** A calculated value being written: `id` is the one edited, none for a new one. */
+interface CalcDraft {
+  id: string | null;
+  name: string;
+  formula: string;
+  error: string | null;
+}
+
 const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
   const [slice, setSlice] = useState<LocalSlice>(() =>
     ensureMeasuresAnchor(engine.getSlice() as unknown as LocalSlice, undefined),
   );
   const [menu, setMenu] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [calc, setCalc] = useState<CalcDraft | null>(null);
+  // Bumped when the engine's calculated fields change under the draft, so the list of fields is read again.
+  const [version, setVersion] = useState(0);
   const t = (key: string, fallback: string) =>
     caption(localization, "fieldsList", key, fallback);
   const tb = (key: string, fallback: string) =>
@@ -163,9 +178,68 @@ const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
       );
     }
     return nodes;
-    // The draft is what changes; the engine's fields are fixed while the panel is open.
+    // The draft is what changes; the engine's fields are fixed while the panel is open, but for its calculated ones.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slice]);
+  }, [slice, version]);
+
+  const tc = (key: string, fallback: string) =>
+    caption(localization, "calculatedField", key, fallback);
+  const saveCalc = () => {
+    if (!calc) return;
+    const name = calc.name.trim();
+    const formula = calc.formula.trim();
+    const missing = !name
+      ? tc("errorNameRequired", "Field name is required.")
+      : !formula
+        ? tc("errorFormulaRequired", "Formula is required.")
+        : null;
+    const broken = missing ? null : formulaError(formula, Object.keys(meta));
+    if (missing || broken) {
+      setCalc({
+        ...calc,
+        error:
+          missing ?? `${tc("invalidFormula", "Invalid formula")}: ${broken}`,
+      });
+      return;
+    }
+    if (calc.id)
+      engine.updateCalculatedField(calc.id, { caption: name, formula });
+    else {
+      const base = `calc_${name.replace(/\W+/g, "_").toLowerCase()}`;
+      let id = base;
+      for (let n = 2; lookup.isKnownField(id); n++) id = `${base}_${n}`;
+      engine.addCalculatedField({ uniqueName: id, caption: name, formula });
+      const made: FieldLookup = {
+        isKnownField: (n) => n === id || lookup.isKnownField(n),
+        allowedAggsFor: (n) =>
+          n === id ? ["formula"] : lookup.allowedAggsFor(n),
+        isCalculated: (n) => n === id || lookup.isCalculated(n),
+      };
+      const next = applyZoneDrop(
+        slice,
+        "measures",
+        { source: "all", uniqueName: id },
+        null,
+        made,
+      );
+      if (next) setSlice(next);
+    }
+    setVersion(version + 1);
+    setCalc(null);
+  };
+  const removeCalc = (uniqueName: string) => {
+    engine.removeCalculatedField(uniqueName);
+    const strip = (list?: ZoneField[]) =>
+      (list || []).filter((f) => f.uniqueName !== uniqueName);
+    setSlice({
+      ...slice,
+      rows: strip(slice.rows),
+      columns: strip(slice.columns),
+      filters: strip(slice.filters) as LocalSlice["filters"],
+      measures: strip(slice.measures),
+    });
+    setVersion(version + 1);
+  };
 
   const drop = (zone: ZoneId, payload: DragPayload, target: number | null) => {
     const next = applyZoneDrop(slice, zone, payload, target, lookup);
@@ -250,6 +324,32 @@ const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
                   setExpanded(next);
                 }}
               />
+            ) : isCalculated(node.uniqueName) ? (
+              <View style={{ flexDirection: "row" }}>
+                <IconButton
+                  icon="pencil-outline"
+                  accessibilityLabel={`${tb("edit", "Edit")} ${node.caption}`}
+                  size="small"
+                  testID={`pivot-calc-edit-${node.uniqueName}`}
+                  onClick={() =>
+                    setCalc({
+                      id: node.uniqueName,
+                      name: node.caption,
+                      formula:
+                        calculated.find((c) => c.uniqueName === node.uniqueName)
+                          ?.formula ?? "",
+                      error: null,
+                    })
+                  }
+                />
+                <IconButton
+                  icon="delete-outline"
+                  accessibilityLabel={`${tc("removeField", "Remove field")} ${node.caption}`}
+                  size="small"
+                  testID={`pivot-calc-remove-${node.uniqueName}`}
+                  onClick={() => removeCalc(node.uniqueName)}
+                />
+              </View>
             ) : undefined
           }
         />
@@ -280,9 +380,10 @@ const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
     };
     const key = `${zone}:${idx}`;
     const isMeasure = zone === "measures";
-    const label = isMeasure
-      ? `${captionFor(item.uniqueName)} · ${aggregationLabel(localization, item.aggregation || "")}`
-      : captionFor(item.uniqueName);
+    const label =
+      isMeasure && !isCalculated(item.uniqueName)
+        ? `${captionFor(item.uniqueName)} · ${aggregationLabel(localization, item.aggregation || "")}`
+        : captionFor(item.uniqueName);
     // A field may be a measure several times, once per aggregation: a chip offers the ones its
     // siblings have not taken.
     const taken = new Set(
@@ -324,7 +425,13 @@ const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
           anchor={
             <Chip
               label={label}
-              icon={item.hidden ? "eye-off-outline" : undefined}
+              icon={
+                item.hidden
+                  ? "eye-off-outline"
+                  : isCalculated(item.uniqueName)
+                    ? "function-variant"
+                    : undefined
+              }
               variant={item.hidden ? "outlined" : "tonal"}
               onClick={() => setMenu(key)}
               onClose={() => remove(zone, idx)}
@@ -381,89 +488,141 @@ const FieldPanelBody = ({ engine, localization, onClose }: FieldPanelProps) => {
   };
 
   return (
-    <Dialog
-      visible
-      onClose={onClose}
-      title={t("title", "Fields")}
-      overline={t("subtitle", "Drag and drop fields to arrange them")}
-      width="lg"
-      dividers
-      scrollable
-      testID="pivot-fields"
-      leadingActions={
-        !canApply ? (
-          <Typography variant="bodySmall" color="error">
-            {t(
-              "atLeastOneVisibleMeasure",
-              "At least one measure must be visible.",
-            )}
-          </Typography>
-        ) : undefined
-      }
-      actions={
-        <>
-          <Button variant="text" onClick={onClose}>
-            {tb("cancel", "Cancel")}
-          </Button>
-          <Button
-            onClick={apply}
-            disabled={!canApply}
-            testID="pivot-fields-apply"
-          >
-            {tb("apply", "Apply")}
-          </Button>
-        </>
-      }
-    >
-      <DragDropProvider onDragEnd={onDragEnd}>
-        <Box variant="flex" wrap gap={16} align="flex-start">
-          <View style={{ flexGrow: 1, flexBasis: 240, gap: 8 }}>
-            <Typography variant="labelLarge" color="onSurfaceVariant">
-              {t("allFields", "All fields")}
+    <>
+      <Dialog
+        visible
+        onClose={onClose}
+        title={t("title", "Fields")}
+        overline={t("subtitle", "Drag and drop fields to arrange them")}
+        width="lg"
+        dividers
+        scrollable
+        testID="pivot-fields"
+        leadingActions={
+          !canApply ? (
+            <Typography variant="bodySmall" color="error">
+              {t(
+                "atLeastOneVisibleMeasure",
+                "At least one measure must be visible.",
+              )}
             </Typography>
-            <Box radius="medium" borderWidth={1} borderColor="outlineVariant">
-              {tree.map((node) => fieldRow(node, 0))}
-            </Box>
-          </View>
-          <View style={{ flexGrow: 2, flexBasis: 320, gap: 16 }}>
-            <Box
-              variant="flex"
-              wrap
-              gap={8}
-              align="center"
-              justify="space-between"
+          ) : undefined
+        }
+        actions={
+          <>
+            <Button variant="text" onClick={onClose}>
+              {tb("cancel", "Cancel")}
+            </Button>
+            <Button
+              onClick={apply}
+              disabled={!canApply}
+              testID="pivot-fields-apply"
             >
+              {tb("apply", "Apply")}
+            </Button>
+          </>
+        }
+      >
+        <DragDropProvider onDragEnd={onDragEnd}>
+          <Box variant="flex" wrap gap={16} align="flex-start">
+            <View style={{ flexGrow: 1, flexBasis: 240, gap: 8 }}>
               <Typography variant="labelLarge" color="onSurfaceVariant">
-                {t("showTotals", "Show totals")}
+                {t("allFields", "All fields")}
               </Typography>
-              <ToggleButtonGroup
-                value={axis}
-                onValueChange={(value: "rows" | "columns") => {
-                  if (!value || value === axis) return;
-                  const strip = (list?: ZoneField[]) =>
-                    (list || []).filter((f) => f.uniqueName !== "Measures");
-                  setSlice(
-                    ensureMeasuresAnchor(
-                      {
-                        ...slice,
-                        rows: strip(slice.rows),
-                        columns: strip(slice.columns),
-                      },
-                      value,
-                    ),
-                  );
-                }}
-                options={[
-                  { value: "rows", label: t("perRow", "Per row") },
-                  { value: "columns", label: t("perColumn", "Per column") },
-                ]}
-              />
-            </Box>
-            {ZONES.map((z) => zone(z.id, z.labelKey, z.fallback))}
-          </View>
-        </Box>
-      </DragDropProvider>
-    </Dialog>
+              <Box radius="medium" borderWidth={1} borderColor="outlineVariant">
+                {tree.map((node) => fieldRow(node, 0))}
+              </Box>
+              <Button
+                variant="text"
+                iconName="function-variant"
+                testID="pivot-calc-add"
+                onClick={() =>
+                  setCalc({ id: null, name: "", formula: "", error: null })
+                }
+              >
+                {t("addCalculated", "Add calculated value")}
+              </Button>
+            </View>
+            <View style={{ flexGrow: 2, flexBasis: 320, gap: 16 }}>
+              <Box
+                variant="flex"
+                wrap
+                gap={8}
+                align="center"
+                justify="space-between"
+              >
+                <Typography variant="labelLarge" color="onSurfaceVariant">
+                  {t("showTotals", "Show totals")}
+                </Typography>
+                <ToggleButtonGroup
+                  value={axis}
+                  onValueChange={(value: "rows" | "columns") => {
+                    if (!value || value === axis) return;
+                    const strip = (list?: ZoneField[]) =>
+                      (list || []).filter((f) => f.uniqueName !== "Measures");
+                    setSlice(
+                      ensureMeasuresAnchor(
+                        {
+                          ...slice,
+                          rows: strip(slice.rows),
+                          columns: strip(slice.columns),
+                        },
+                        value,
+                      ),
+                    );
+                  }}
+                  options={[
+                    { value: "rows", label: t("perRow", "Per row") },
+                    { value: "columns", label: t("perColumn", "Per column") },
+                  ]}
+                />
+              </Box>
+              {ZONES.map((z) => zone(z.id, z.labelKey, z.fallback))}
+            </View>
+          </Box>
+        </DragDropProvider>
+      </Dialog>
+      <Dialog
+        visible={calc !== null}
+        onClose={() => setCalc(null)}
+        title={
+          calc?.id
+            ? tc("editTitle", "Edit calculated field")
+            : tc("createTitle", "Add calculated field")
+        }
+        testID="pivot-calc"
+        actions={
+          <>
+            <Button variant="text" onClick={() => setCalc(null)}>
+              {tb("cancel", "Cancel")}
+            </Button>
+            <Button onClick={saveCalc} testID="pivot-calc-save">
+              {calc?.id ? tb("save", "Save") : tb("create", "Create field")}
+            </Button>
+          </>
+        }
+      >
+        <View style={{ gap: 16 }}>
+          <Input
+            label={tc("nameLabel", "Field name")}
+            value={calc?.name ?? ""}
+            onChange={(name) => calc && setCalc({ ...calc, name, error: null })}
+          />
+          <Input
+            label={tc("formulaLabel", "Formula")}
+            placeholder={tc(
+              "formulaPlaceholder",
+              'Example: sum("revenue") / count("orders") * 100',
+            )}
+            value={calc?.formula ?? ""}
+            onChange={(formula) =>
+              calc && setCalc({ ...calc, formula, error: null })
+            }
+            error={calc?.error ?? undefined}
+          />
+        </View>
+      </Dialog>
+    </>
   );
 };
 

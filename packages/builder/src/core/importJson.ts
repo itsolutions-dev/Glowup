@@ -10,8 +10,11 @@ import type {
   LayoutDocument,
   LayoutNode,
   NodeRule,
+  TabPanel,
+  YieldTo,
 } from "./document";
-import { firstFreeCell, isLastDown, overlaps } from "./engine";
+import { YIELD_TO } from "./document";
+import { firstFreeCell, isFitRows, isLastDown, overlaps } from "./engine";
 import { normalizeFields } from "./forms";
 import { acceptsChild, entryFor } from "./registry";
 import { isActionRef, isBinding, isColorRef } from "./values";
@@ -97,6 +100,10 @@ const readLayout = (parsed: unknown): ImportResult => {
     rowHeight: whole(parsed.grid.rowHeight, 48),
     gap: whole(parsed.grid.gap, 16),
   };
+  if (parsed.grid.fitRows !== undefined) {
+    if (isFitRows(parsed.grid.fitRows)) grid.fitRows = parsed.grid.fitRows;
+    else notes.push("Removed the grid's fitRows: not a whole number 1 to 48");
+  }
 
   // Ids: the first of each stays, a repeated one gets the next free number.
   const seen = new Set<string>();
@@ -197,6 +204,16 @@ const readLayout = (parsed: unknown): ImportResult => {
           notes.push(`Removed ${id}'s float: not a corner of a grid`);
         }
       }
+      if (entry.floating) {
+        if (columns === null) {
+          notes.push(`Dropped ${id}: a ${type} floats over a grid`);
+          continue;
+        }
+        if (!node.float) {
+          node.float = { corner: "bottomRight" };
+          notes.push(`Set ${id} floating: a ${type} has no cell`);
+        }
+      }
       if (isObject(raw.field)) {
         // Rebuilt, never trusted: a binding with no rules list breaks the export.
         const { name, rules, auto } = raw.field;
@@ -233,8 +250,19 @@ const readLayout = (parsed: unknown): ImportResult => {
           .filter(isObject)
           .map((tab) => {
             const tabColumns = follow(tab.columns);
+            const { badge } = tab;
+            const kept =
+              typeof badge === "string" ||
+              (typeof badge === "number" && Number.isFinite(badge)) ||
+              isBinding(badge);
+            if (badge !== undefined && !kept) {
+              notes.push(
+                `Removed a tab's badge from ${id}: not a text, a number or a binding`,
+              );
+            }
             return {
               label: String(tab.label ?? ""),
+              ...(kept ? { badge: badge as TabPanel["badge"] } : {}),
               columns: tabColumns,
               children: slot(list(tab.children), type, tabColumns, form),
             };
@@ -272,6 +300,9 @@ const readLayout = (parsed: unknown): ImportResult => {
           h: Math.max(1, whole(layout.h, defaultSize.h)),
           ...(layout.auto === true ? { auto: true } : {}),
           ...(layout.fill === true ? { fill: true } : {}),
+          ...(YIELD_TO.includes(layout.yieldTo as YieldTo)
+            ? { yieldTo: layout.yieldTo as YieldTo }
+            : {}),
         };
         if (x !== layout.x || w !== layout.w) {
           notes.push(`Moved ${node.id} inside the ${columns} columns`);
@@ -284,23 +315,15 @@ const readLayout = (parsed: unknown): ImportResult => {
       placed.push(cell);
       return { ...node, layout: cell };
     });
-    // At most one fill per grid, the last one down (spec §4).
+    // A fill is the last one down in its columns (spec §4): several in a
+    // grid are fine while their columns do not overlap.
     const items = out.flatMap((node) =>
       node.float ? [] : [{ id: node.id, ...node.layout! }],
     );
-    let filled = false;
     return out.map((node) => {
       if (!node.layout?.fill || node.float) return node;
-      const last = isLastDown(items, node.id);
-      if (last && !filled) {
-        filled = true;
-        return node;
-      }
-      notes.push(
-        last
-          ? `Removed ${node.id}'s fill: a second one in its grid`
-          : `Removed ${node.id}'s fill: a node sits under it`,
-      );
+      if (isLastDown(items, node.id)) return node;
+      notes.push(`Removed ${node.id}'s fill: a node sits under it`);
       const { fill: _fill, ...layout } = node.layout;
       return { ...node, layout };
     });

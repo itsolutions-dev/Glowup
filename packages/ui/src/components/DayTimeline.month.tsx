@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { rgba } from "polished";
 import { Theme, useTheme } from "../providers/ThemeProvider";
 import { DragDropProvider, DragEndEvent, Droppable } from "./DragDrop";
 import {
@@ -14,6 +15,7 @@ import {
   eventLook,
   eventName,
   eventWords,
+  regularFace,
   type EventWords,
   titleOf,
   hhmm,
@@ -32,6 +34,9 @@ import type { DayTimelineEvent } from "./DayTimeline";
 // A day's cell holds its number and about three one-line events.
 const CELL_HEIGHT = 112;
 const TODAY_MARK = 24;
+// The calendar look's day number and event text, in dp.
+const NUMBER_SIZE = 13;
+const EVENT_SIZE = 11;
 
 const defaultMore = (count: number) => `+${count} more`;
 
@@ -48,6 +53,8 @@ const DayTimelineMonth = ({
   firstDayOfWeek,
   maxPerDay,
   startHour,
+  look,
+  now,
   onEventPress,
   onEventChange,
   onSlotPress,
@@ -57,8 +64,10 @@ const DayTimelineMonth = ({
   testID,
 }: LayoutProps) => {
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
-  const [today] = useState(() => startOfDay(new Date()));
+  const calendar = look === "calendar";
+  const styles = useMemo(() => makeStyles(theme, calendar), [theme, calendar]);
+  const [opened] = useState(() => startOfDay(new Date()));
+  const today = calendar && now ? startOfDay(now) : opened;
   const shown = month ?? today;
   const locale = localeProp ?? getDeviceLocale();
   const short = getWeekdayNames(locale);
@@ -95,6 +104,7 @@ const DayTimelineMonth = ({
   const cell = {
     today,
     month: shown.getMonth(),
+    calendar,
     maxPerDay,
     startHour,
     full,
@@ -120,9 +130,10 @@ const DayTimelineMonth = ({
         </View>
         {weeks.map((week) => (
           <View key={week[0]?.getTime()} style={[styles.row, styles.week]}>
-            {week.map((day) => (
+            {week.map((day, column) => (
               <MonthCell
                 key={day.getTime()}
+                last={column === week.length - 1}
                 day={day}
                 events={byDay.get(day.getTime()) ?? []}
                 {...cell}
@@ -139,9 +150,11 @@ type Styles = ReturnType<typeof makeStyles>;
 
 const MonthCell = ({
   day,
+  last,
   events,
   today,
   month,
+  calendar,
   maxPerDay,
   startHour,
   full,
@@ -155,9 +168,12 @@ const MonthCell = ({
   testID,
 }: {
   day: Date;
+  /** The last of its week: the calendar look draws no line at its end. */
+  last: boolean;
   events: DayTimelineEvent[];
   today: Date;
   month: number;
+  calendar: boolean;
   maxPerDay: number;
   startHour: number;
   full: Intl.DateTimeFormat;
@@ -181,16 +197,31 @@ const MonthCell = ({
     ? theme.colors.onPrimary
     : day.getMonth() === month
       ? theme.colors.onSurface
-      : theme.colors.outline;
+      : calendar
+        ? rgba(theme.colors.outline, 0.5)
+        : theme.colors.outline;
   const number = (
-    <Text style={[theme.typography.labelMedium, { color: numberColor }]}>
+    <Text
+      style={[
+        calendar && isToday
+          ? { ...theme.typography.labelMedium, fontSize: NUMBER_SIZE }
+          : calendar
+            ? {
+                ...regularFace(theme, theme.typography.labelMedium),
+                fontSize: NUMBER_SIZE,
+              }
+            : theme.typography.labelMedium,
+        calendar && styles.numberText,
+        { color: numberColor },
+      ]}
+    >
       {day.getDate()}
     </Text>
   );
   const mark = [styles.number, isToday && styles.today];
 
   const chip = (event: DayTimelineEvent, inList: boolean) => {
-    const look = eventLook(event, theme);
+    const look = eventLook(event, theme, calendar);
     return (
       <EventSurface
         key={event.id}
@@ -218,7 +249,7 @@ const MonthCell = ({
             event.canceled && styles.struck,
           ]}
         >
-          {`${hhmm(event.start)} ${titleOf(event)}`}
+          {`${hhmm(event.start)} ${calendar ? event.title : titleOf(event)}`}
         </Text>
       </EventSurface>
     );
@@ -229,7 +260,13 @@ const MonthCell = ({
       id={`day-${day.getTime()}`}
       data={day}
       indicator={false}
-      style={styles.cell}
+      style={[
+        styles.cell,
+        calendar &&
+          (day.getDay() === 0 || day.getDay() === 6) &&
+          styles.weekend,
+        calendar && last && styles.lastCell,
+      ]}
       testID={testID && `${testID}-day-${key}`}
     >
       {({ isOver }) => (
@@ -289,17 +326,26 @@ const MonthCell = ({
   );
 };
 
-const makeStyles = (theme: Theme) =>
+const makeStyles = (theme: Theme, calendar: boolean) =>
   StyleSheet.create({
-    root: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderStartWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.outlineVariant,
-    },
+    root: calendar
+      ? {}
+      : {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderStartWidth: StyleSheet.hairlineWidth,
+          borderColor: theme.colors.outlineVariant,
+        },
     row: { flexDirection: "row" },
-    week: { flexGrow: 1 },
+    week: calendar ? { flex: 1, minHeight: 0 } : { flexGrow: 1 },
     weekday: {
-      ...theme.typography.labelSmall,
+      ...(calendar
+        ? {
+            ...regularFace(theme, theme.typography.labelSmall),
+            textTransform: "uppercase" as const,
+            letterSpacing: (theme.typography.labelSmall.fontSize ?? 0) * 0.06,
+            paddingHorizontal: theme.spacing.xs,
+          }
+        : theme.typography.labelSmall),
       flex: 1,
       textAlign: "center",
       paddingVertical: theme.spacing.s,
@@ -311,13 +357,21 @@ const makeStyles = (theme: Theme) =>
     cell: {
       flex: 1,
       minWidth: 0,
-      minHeight: CELL_HEIGHT,
-      gap: theme.spacing.xs,
+      minHeight: calendar ? 0 : CELL_HEIGHT,
+      gap: calendar ? theme.spacing.xs - 1 : theme.spacing.xs,
       padding: theme.spacing.xs,
       borderEndWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.outlineVariant,
+      ...(calendar && {
+        overflow: "hidden" as const,
+        paddingTop: theme.spacing.s - 2,
+        paddingHorizontal: theme.spacing.s - 2,
+      }),
     },
+    weekend: { backgroundColor: theme.colors.surfaceContainerLow },
+    lastCell: { borderEndWidth: 0 },
+    numberText: { letterSpacing: 0 },
     over: { backgroundColor: theme.colors.primaryContainer, opacity: 0.5 },
     number: {
       alignSelf: "flex-start",
@@ -325,18 +379,41 @@ const makeStyles = (theme: Theme) =>
       height: TODAY_MARK,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: theme.shape.medium,
+      borderRadius: calendar ? TODAY_MARK / 2 : theme.shape.medium,
     },
     today: { backgroundColor: theme.colors.primary },
-    chip: {
-      borderRadius: theme.shape.small,
-      borderStartWidth: 4,
-      paddingHorizontal: theme.spacing.xs,
-    },
-    chipText: theme.typography.labelMedium,
+    chip: calendar
+      ? {
+          borderRadius: theme.shape.small - 3,
+          borderStartWidth: 3,
+          paddingVertical: theme.spacing.xs / 2,
+          paddingHorizontal: theme.spacing.s - 2,
+        }
+      : {
+          borderRadius: theme.shape.small,
+          borderStartWidth: 4,
+          paddingHorizontal: theme.spacing.xs,
+        },
+    chipText: calendar
+      ? {
+          ...theme.typography.labelSmall,
+          fontSize: EVENT_SIZE,
+          letterSpacing: 0,
+        }
+      : theme.typography.labelMedium,
     struck: { textDecorationLine: "line-through" },
-    more: { alignSelf: "flex-start", paddingHorizontal: theme.spacing.xs },
-    moreText: { ...theme.typography.labelMedium, color: theme.colors.primary },
+    more: {
+      alignSelf: "flex-start",
+      paddingHorizontal: calendar ? 0 : theme.spacing.xs,
+    },
+    moreText: calendar
+      ? {
+          ...regularFace(theme, theme.typography.labelSmall),
+          fontSize: EVENT_SIZE,
+          letterSpacing: 0,
+          color: theme.colors.onSurfaceVariant,
+        }
+      : { ...theme.typography.labelMedium, color: theme.colors.primary },
     list: { gap: theme.spacing.xs, padding: theme.spacing.s, minWidth: 224 },
     listTitle: {
       ...theme.typography.titleSmall,

@@ -23,6 +23,12 @@ export interface BreadcrumbsProps {
   separatorText?: string;
   /** Collapse middle items behind an ellipsis when exceeding this count. */
   maxItems?: number;
+  /**
+   * `"link"` draws the items that open something as links in the primary
+   * colour, an icon of 18 px before its label, 10 px between an item and its
+   * separator, the current item in the medium weight. Defaults to `"quiet"`.
+   */
+  look?: "quiet" | "link";
 }
 
 const ELLIPSIS_ID = "__ellipsis__";
@@ -32,7 +38,9 @@ const Breadcrumbs = ({
   separator = "chevron-right",
   separatorText,
   maxItems,
+  look = "quiet",
 }: BreadcrumbsProps) => {
+  const link = look === "link";
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -76,13 +84,15 @@ const Breadcrumbs = ({
                   {!!item.icon && (
                     <Icons
                       name={item.icon}
-                      size={16}
+                      size={link ? 18 : 16}
                       color={
                         isLast
                           ? theme.colors.onSurface
-                          : theme.colors.onSurfaceVariant
+                          : link && pressable
+                            ? theme.colors.primary
+                            : theme.colors.onSurfaceVariant
                       }
-                      style={styles.itemIcon}
+                      style={link ? styles.linkIcon : styles.itemIcon}
                     />
                   )}
                   <Text
@@ -91,11 +101,12 @@ const Breadcrumbs = ({
                       {
                         color: isLast
                           ? theme.colors.onSurface
-                          : hovered && pressable
+                          : (hovered || link) && pressable
                             ? theme.colors.primary
                             : theme.colors.onSurfaceVariant,
                       },
-                      isLast && styles.currentLabel,
+                      isLast &&
+                        (link ? styles.linkCurrent : styles.currentLabel),
                       hovered &&
                         pressable && {
                           textDecorationLine: "underline",
@@ -114,7 +125,7 @@ const Breadcrumbs = ({
                 aria-hidden
                 style={[
                   theme.typography.bodyMedium,
-                  styles.separator,
+                  link ? styles.linkSeparator : styles.separator,
                   { color: theme.colors.onSurfaceVariant },
                 ]}
               >
@@ -165,4 +176,7 @@ const makeStyles = (theme: Theme) =>
     separator: {
       marginHorizontal: 4,
     },
+    linkIcon: { marginRight: 6 },
+    linkCurrent: { fontWeight: "500" },
+    linkSeparator: { marginHorizontal: 10 },
   });

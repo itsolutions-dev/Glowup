@@ -47,6 +47,29 @@ describe("ChartLegend", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("draws the labels small, regular and grey when muted, and as before without", async () => {
+    const style = (text: string) =>
+      Object.assign(
+        {},
+        ...([] as object[]).concat(screen.getByText(text).props.style),
+      );
+    await render(
+      <ThemeProvider>
+        <ChartLegend items={[{ key: "a", label: "Plain", color: "red" }]} />
+        <ChartLegend
+          muted
+          items={[{ key: "a", label: "Quiet", color: "red" }]}
+        />
+      </ThemeProvider>,
+    );
+    expect(style("Quiet").fontSize).toBeLessThanOrEqual(
+      style("Plain").fontSize,
+    );
+    expect(style("Quiet").fontWeight).toBe("400");
+    expect(style("Plain").fontWeight).not.toBe("400");
+    expect(style("Quiet").color).not.toBe(style("Plain").color);
+  });
+
   it("is a set of checkboxes with a switch, checked while shown", async () => {
     const onToggle = jest.fn();
     await render(

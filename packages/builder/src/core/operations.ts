@@ -124,6 +124,8 @@ export const canPlace = (
   moving?: NodeId | LayoutNode,
 ): boolean => {
   if (!entryFor(type) || !slotExists(doc, slot)) return false;
+  // What floats needs a grid to float over: a flow container keeps an order.
+  if (entryFor(type)!.floating && slotColumns(doc, slot) === null) return false;
   if (slot.kind !== "page") {
     const parent = findNode(doc, slot.parent);
     if (!parent || !acceptsChild(parent.type, type)) return false;
@@ -161,20 +163,17 @@ const withWidth = (node: LayoutNode, layout: GridPlacement): LayoutNode => {
 };
 
 /**
- * The `auto` and `fill` a node keeps on a grid of `nodes`: its `auto`
- * always, its `fill` while no other node of the grid fills (one per grid).
- * A move, a resize, a copy and a prepared node follow it; `placeIn` then
- * keeps a fill only on the last one down (`fillsAtBottom`).
+ * The `auto` and `fill` a node keeps on a grid: both, as it had them. A
+ * move, a resize, a copy and a prepared node follow it; `placeIn` then keeps
+ * a fill only on the last one down in its columns (`fillsAtBottom`), so
+ * several fills share a grid while their columns do not overlap.
  */
 const flagsOn = (
-  nodes: LayoutNode[],
   node: LayoutNode,
-): Pick<GridPlacement, "auto" | "fill"> => ({
+): Pick<GridPlacement, "auto" | "fill" | "yieldTo"> => ({
   ...(node.layout?.auto ? { auto: true } : {}),
-  ...(node.layout?.fill &&
-  !nodes.some((other) => other.id !== node.id && other.layout?.fill)
-    ? { fill: true }
-    : {}),
+  ...(node.layout?.fill ? { fill: true } : {}),
+  ...(node.layout?.yieldTo ? { yieldTo: node.layout.yieldTo } : {}),
 });
 
 /** A grid's placed nodes as items, its floating ones left out. */
@@ -209,8 +208,8 @@ const placeIn = (
   node: LayoutNode,
   layout: GridPlacement,
 ): LayoutNode[] => {
-  const { auto: _auto, fill: _fill, ...cells } = layout;
-  const placed = withWidth(node, { ...cells, ...flagsOn(nodes, node) });
+  const { auto: _auto, fill: _fill, yieldTo: _yieldTo, ...cells } = layout;
+  const placed = withWidth(node, { ...cells, ...flagsOn(node) });
   const list = nodes.some((n) => n.id === node.id)
     ? nodes.map((n) => (n.id === node.id ? placed : n))
     : [...nodes, placed];
@@ -251,6 +250,7 @@ export const createNode = (doc: LayoutDocument, type: string): LayoutNode => {
     props: structuredClone(entry.defaultProps),
   };
   if (entry.defaultText !== undefined) node.text = entry.defaultText;
+  if (entry.floating) node.float = { corner: "bottomRight" };
   if (entry.kind === "grid") {
     node.columns = entry.defaultSize.w;
     node.children = [];

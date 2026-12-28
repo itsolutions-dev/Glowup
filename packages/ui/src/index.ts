@@ -45,6 +45,11 @@ export { default as Autocomplete } from "./components/Autocomplete";
 export * from "./components/Autocomplete";
 export { default as Avatar } from "./components/Avatar";
 export type { AvatarProps } from "./components/Avatar";
+export { default as AvatarGroup } from "./components/AvatarGroup";
+export type {
+  AvatarGroupPerson,
+  AvatarGroupProps,
+} from "./components/AvatarGroup";
 export { default as Badge } from "./components/Badge";
 export type { BadgeProps } from "./components/Badge";
 export { default as Banner } from "./components/Banner";
@@ -89,6 +94,10 @@ export { default as Chip } from "./components/Chip";
 export type { ChipProps } from "./components/Chip";
 export { default as ChipGroup } from "./components/ChipGroup";
 export * from "./components/ChipGroup";
+export { default as ChoiceCard } from "./components/ChoiceCard";
+export type { ChoiceCardProps } from "./components/ChoiceCard";
+export { default as ChoiceCardGroup } from "./components/ChoiceCardGroup";
+export type { ChoiceCardGroupProps } from "./components/ChoiceCardGroup";
 export { default as ColorRolePicker } from "./components/ColorRolePicker";
 export type { ColorRolePickerProps } from "./components/ColorRolePicker";
 export {
@@ -122,7 +131,9 @@ export type {
 } from "./components/Dialog/AlertDialog";
 export { default as Dialog } from "./components/Dialog/Dialog";
 export type {
+  DialogPosition,
   DialogProps,
+  DialogScrim,
   DialogSlotStyles,
   DialogWidth,
 } from "./components/Dialog/Dialog";
@@ -145,6 +156,15 @@ export { default as EmptyState } from "./components/EmptyState";
 export type { EmptyStateProps } from "./components/EmptyState";
 export { default as FAB } from "./components/FAB";
 export type { FABProps, FABSize, FABVariant } from "./components/FAB";
+export { default as FilterButton } from "./components/FilterButton";
+export type { FilterButtonProps } from "./components/FilterButton";
+export { default as FilterDropdownChip } from "./components/FilterDropdownChip";
+export type {
+  FilterDropdownChipProps,
+  FilterDropdownOption,
+} from "./components/FilterDropdownChip";
+export { default as FunnelSteps } from "./components/FunnelSteps";
+export type { FunnelStep, FunnelStepsProps } from "./components/FunnelSteps";
 export { default as Form } from "./components/Form";
 export {
   useForm,
@@ -221,6 +241,8 @@ export { default as ListSection } from "./components/List/ListSection";
 export * from "./components/List/ListSection";
 export { default as ListSubheader } from "./components/List/ListSubheader";
 export * from "./components/List/ListSubheader";
+export { default as MetricTile } from "./components/MetricTile";
+export type { MetricTileProps } from "./components/MetricTile";
 export { default as Menu } from "./components/Menu";
 export * from "./components/Menu";
 export { default as NavBar } from "./components/NavBar";
@@ -269,12 +291,16 @@ export { default as RadioButton } from "./components/RadioButton";
 export * from "./components/RadioButton";
 export { default as Rating } from "./components/Rating";
 export type { RatingProps } from "./components/Rating";
+export { default as ScorePill } from "./components/ScorePill";
+export type { ScoreBand, ScorePillProps } from "./components/ScorePill";
 export { default as ScrollArea } from "./components/ScrollArea";
 export * from "./components/ScrollArea";
 export { default as SearchBar } from "./components/SearchBar";
 export type { SearchBarProps } from "./components/SearchBar";
 export { default as Select } from "./components/Select";
 export * from "./components/Select";
+export { default as SegmentedProgress } from "./components/SegmentedProgress";
+export type { SegmentedProgressProps } from "./components/SegmentedProgress";
 export { default as Skeleton } from "./components/Skeleton";
 export type { SkeletonProps } from "./components/Skeleton";
 export { default as Slider } from "./components/Slider";
@@ -283,6 +309,8 @@ export { default as Snackbar } from "./components/Snackbar";
 export * from "./components/Snackbar";
 export { default as Spacer } from "./components/Layout/Spacer";
 export * from "./components/Layout/Spacer";
+export { default as SortButton } from "./components/SortButton";
+export type { SortButtonProps } from "./components/SortButton";
 export { default as SpeedDial } from "./components/SpeedDial";
 export * from "./components/SpeedDial";
 export { default as SplitButton } from "./components/SplitButton";
@@ -291,6 +319,8 @@ export { default as NumberField } from "./components/NumberField";
 export type { NumberFieldProps } from "./components/NumberField";
 export { default as Stack } from "./components/Layout/Stack";
 export * from "./components/Layout/Stack";
+export { default as StagePath } from "./components/StagePath";
+export type { Stage, StagePathProps } from "./components/StagePath";
 export { default as Stat } from "./components/Stat";
 export * from "./components/Stat";
 export { default as WeekStrip } from "./components/WeekStrip";
@@ -299,6 +329,11 @@ export { default as DayTimeline } from "./components/DayTimeline";
 export * from "./components/DayTimeline";
 export { default as CaptionValue } from "./components/CaptionValue";
 export * from "./components/CaptionValue";
+export { default as StatusTile } from "./components/StatusTile";
+export type {
+  StatusTileAction,
+  StatusTileProps,
+} from "./components/StatusTile";
 export { default as StatusBadge } from "./components/StatusBadge";
 export type { StatusBadgeProps } from "./components/StatusBadge";
 export { default as Stepper } from "./components/Stepper";
@@ -306,7 +341,7 @@ export * from "./components/Stepper";
 export { default as TabContent } from "./components/Tab/TabContent";
 export type { TabContentProps } from "./components/Tab/TabContent";
 export { default as Tabs } from "./components/Tab/Tabs";
-export type { TabProps as TabsProps } from "./components/Tab/Tabs";
+export type { TabItem, TabProps as TabsProps } from "./components/Tab/Tabs";
 export { default as Table } from "./components/Table";
 export * from "./components/Table";
 export { default as TimePicker } from "./components/TimePicker";
@@ -343,6 +378,100 @@ export {
   type UploadRules,
   type UploadStatus,
 } from "./components/internal/upload";
+export { default as ContactMethod } from "./components/ContactMethod";
+export type { ContactMethodProps } from "./components/ContactMethod";
+export { default as ValueLegend } from "./components/ValueLegend";
+export { default as KanbanBoard } from "./components/KanbanBoard";
+export type { KanbanBoardProps, KanbanColumn } from "./components/KanbanBoard";
+export { default as TreeGrid } from "./components/TreeGrid";
+export type {
+  TreeGridProps,
+  TreeGridCell,
+  TreeGridColumn,
+} from "./components/TreeGrid";
+export { default as ActivityFeed } from "./components/ActivityFeed";
+export type {
+  ActivityFeedChip,
+  ActivityFeedItem,
+  ActivityFeedProps,
+} from "./components/ActivityFeed";
+export {
+  default as StateMatrix,
+  StateMatrixLegend,
+} from "./components/StateMatrix";
+export type {
+  StateMatrixColumn,
+  StateMatrixLegendProps,
+  StateMatrixProps,
+  StateMatrixRow,
+  StateMatrixState,
+} from "./components/StateMatrix";
+export { default as RecordCompare } from "./components/RecordCompare";
+export type {
+  RecordCompareField,
+  RecordCompareProps,
+  RecordSide,
+} from "./components/RecordCompare";
+export { default as RepeatableRows } from "./components/RepeatableRows";
+export type { RepeatableRowsProps } from "./components/RepeatableRows";
+export type {
+  ValueLegendProps,
+  ValueLegendRow,
+} from "./components/ValueLegend";
+export { default as WeekdayPicker } from "./components/WeekdayPicker";
+export type { WeekdayPickerProps } from "./components/WeekdayPicker";
+export { default as RecurrenceEditor } from "./components/RecurrenceEditor";
+export { describeRecurrence } from "./components/RecurrenceEditor";
+export type {
+  Recurrence,
+  RecurrenceEditorLabels,
+  RecurrenceEditorProps,
+  RecurrenceFrequency,
+  RecurrenceKey,
+  RecurrenceTranslate,
+} from "./components/RecurrenceEditor";
+export { default as TokenTextEditor } from "./components/TokenTextEditor";
+export {
+  countCharacters,
+  splitTokens,
+} from "./components/TokenTextEditor.shared";
+export type {
+  TextToken,
+  TokenSegment,
+  TokenTextEditorHandle,
+  TokenTextEditorProps,
+} from "./components/TokenTextEditor.shared";
+export { default as RecipientInput } from "./components/RecipientInput";
+export type {
+  RecipientInputProps,
+  RecipientRow,
+} from "./components/RecipientInput";
+export { default as MessageView } from "./components/MessageView";
+export type {
+  MessageAttachment,
+  MessageReply,
+  MessageViewProps,
+} from "./components/MessageView";
+export { default as EmailComposer } from "./components/EmailComposer";
+export type {
+  EmailComposerLabels,
+  EmailComposerProps,
+  EmailTemplate,
+} from "./components/EmailComposer";
+export { default as DevicePreview } from "./components/DevicePreview";
+export type { DevicePreviewProps } from "./components/DevicePreview";
+export { default as EmailBlockRenderer } from "./components/EmailBlockRenderer";
+export type {
+  EmailBlock,
+  EmailBlockRendererProps,
+} from "./components/EmailBlockRenderer";
+export { default as FlowCanvas } from "./components/FlowCanvas";
+export type {
+  FlowCanvasProps,
+  FlowEdge,
+  FlowInsertPoint,
+  FlowNode,
+} from "./components/FlowCanvas";
 export { default as Visible } from "./components/Visible";
 export * from "./components/Visible";
 

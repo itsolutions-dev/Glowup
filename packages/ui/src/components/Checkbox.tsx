@@ -5,9 +5,12 @@ import { useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import { useDensity, type Density } from "../providers/Density";
 
 export interface CheckboxProps {
   label?: string;
+  /** The accessible name of a checkbox without a visible `label` (a row's box in a grid). Defaults to `label`. */
+  accessibilityLabel?: string;
   labelPosition?: "left" | "right";
   checked: boolean;
   /** Mixed state (e.g. "select all" with partial selection); overrides the checkmark. */
@@ -15,6 +18,12 @@ export interface CheckboxProps {
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
   error?: boolean;
+  /**
+   * `"dense"` takes away the 8 px above and below the 40 px touch area, so a row of a list holding a
+   * box is no taller than its own content. Inherits the nearest `DensityProvider`. Defaults to
+   * `"normal"`.
+   */
+  density?: Density;
   /**
    * Report the toggle to `ThemeProvider`'s `onInteractionFeedback` (haptics).
    * Defaults to true.
@@ -24,14 +33,17 @@ export interface CheckboxProps {
 
 const Checkbox = ({
   label,
+  accessibilityLabel,
   labelPosition = "right",
   checked,
   indeterminate,
   onValueChange,
   disabled,
   error,
+  density,
   feedback = true,
 }: CheckboxProps) => {
+  const dense = useDensity(density) === "dense";
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
 
@@ -69,14 +81,18 @@ const Checkbox = ({
         emitFeedback("toggle");
         onValueChange(!checked);
       }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="checkbox"
       {...a11yState("checkbox", {
         checked: indeterminate ? "mixed" : checked,
         disabled,
       })}
       disabled={disabled}
-      style={[styles.wrapper, { opacity: disabled ? 0.38 : 1 }]}
+      style={[
+        styles.wrapper,
+        dense && styles.wrapperDense,
+        { opacity: disabled ? 0.38 : 1 },
+      ]}
     >
       {({ hovered, pressed }: PressableState) => (
         <>
@@ -140,6 +156,7 @@ const styles = StyleSheet.create({
       web: { cursor: "pointer" },
     }),
   },
+  wrapperDense: { paddingVertical: 0 },
   container: {
     width: 40,
     height: 40,

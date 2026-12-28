@@ -1,0 +1,7 @@
+---
+"@its/glowup-ui": minor
+---
+
+`DayTimeline` takes `look="calendar"`, a desktop calendar as the mockup's agenda draws it, with the kit's look unchanged by default. Grid: a 64 dp hour column with each hour's label (the closing hour's too) centred on its line, no half-hour lines, room above the first hour and under the last, a heading of the weekday in spaced capitals over the date in a disc and the count (dimmed for a free day), today's column not tinted, cards inset from their column with their text centred and a second line from the event's new `detail` (in place of its times), a real dot for a completed event, cards at least 24 dp tall, and a card's tint the event's colour at 12% with its text that colour shaded by a fifth. Month: days that share the height instead of keeping a minimum, a round disc for today's number, the weekend tinted, smaller one-line events and a quiet «+N». In this look the month's `now` names the day that is today (the device's without it, and in the default look). The `DayTimeline` entry in `components.md` has the `look` and `detail` rows.
+
+`FilterButton` takes `look="strong"` and `width`: a fixed-width pill in the primary colour with the label at the start and the funnel at the end, filled with the count in a pill of its own while filtering. `ButtonGroup` takes `height`, `paddingHorizontal` (replacing the size's) and `quietLabels` (a segmented control's unpicked labels in the regular weight).

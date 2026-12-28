@@ -26,9 +26,11 @@ import {
 } from "./DateTimePicker.shared";
 import {
   EventSurface,
+  boldFace,
   eventLook,
   eventName,
   eventWords,
+  regularFace,
   type EventWords,
   titleOf,
   timesOf,
@@ -54,6 +56,13 @@ import type {
 const GUTTER = 48;
 const MIN_HEIGHT = 20;
 const HANDLE = 8;
+// The calendar look's: the room above the first hour and under the last, and the day number's disc, in dp.
+const LEAD = 8;
+const TRAIL = 40;
+const DISC = 30;
+// The line of the current time and the dot on its start edge.
+const NOW_LINE = 2;
+const NOW_DOT = 8;
 // A card this tall has room for its times under the title.
 const TWO_LINES = 40;
 
@@ -62,6 +71,8 @@ interface Grid {
   endHour: number;
   hourHeight: number;
   step: number;
+  /** The calendar look: see `DayTimeline`'s `look`. */
+  calendar: boolean;
 }
 
 type Change = (event: DayTimelineEvent, change: DayTimelineChange) => void;
@@ -76,10 +87,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const DayTimelineGrid = ({
   events,
   days,
+  now,
   startHour,
   endHour,
   hourHeight,
   step,
+  look,
   locale: localeProp,
   onEventPress,
   onEventChange,
@@ -90,9 +103,16 @@ const DayTimelineGrid = ({
   style,
   testID,
 }: LayoutProps) => {
-  const [today] = useState(() => startOfDay(new Date()));
+  const [opened] = useState(() => startOfDay(new Date()));
+  const today = now ? startOfDay(now) : opened;
   const columns = days?.length ? days : [today];
-  const grid = { startHour, endHour, hourHeight, step };
+  const grid = {
+    startHour,
+    endHour,
+    hourHeight,
+    step,
+    calendar: look === "calendar",
+  };
 
   const drop = ({ active, over }: DragEndEvent) => {
     if (!over || !onEventChange) return;
@@ -117,6 +137,7 @@ const DayTimelineGrid = ({
         events={events}
         columns={columns}
         today={today}
+        now={now}
         grid={grid}
         locale={localeProp ?? getDeviceLocale()}
         onEventPress={onEventPress}
@@ -126,6 +147,7 @@ const DayTimelineGrid = ({
         onDayPress={onDayPress}
         words={eventWords(labels)}
         resizeWord={labels?.resize ?? "Change the end"}
+        countWord={labels?.events}
         style={style}
         testID={testID}
       />
@@ -138,6 +160,7 @@ const GridBody = ({
   events,
   columns,
   today,
+  now,
   grid,
   locale,
   onEventPress,
@@ -147,12 +170,15 @@ const GridBody = ({
   onDayPress,
   words,
   resizeWord,
+  countWord,
   style,
   testID,
 }: {
   events: DayTimelineEvent[];
   columns: Date[];
   today: Date;
+  now?: Date;
+  countWord?: (count: number) => string;
   grid: Grid;
   locale: string;
   onEventPress?: (event: DayTimelineEvent) => void;
@@ -166,7 +192,8 @@ const GridBody = ({
   testID?: string;
 }) => {
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const { calendar } = grid;
+  const styles = useMemo(() => makeStyles(theme, calendar), [theme, calendar]);
   const scroll = useDragScroll();
   const short = getWeekdayNames(locale);
   const full = useMemo(
@@ -174,10 +201,13 @@ const GridBody = ({
     [locale],
   );
   const { startHour, endHour, hourHeight } = grid;
+  // The calendar look labels the closing hour too, and draws no line at the first.
   const hours = Array.from(
-    { length: Math.max(0, endHour - startHour) },
+    { length: Math.max(0, endHour - startHour) + (calendar ? 1 : 0) },
     (_, i) => startHour + i,
   );
+  const lead = calendar ? LEAD : 0;
+  const trail = calendar ? TRAIL : 0;
 
   return (
     <ScrollView
@@ -189,31 +219,88 @@ const GridBody = ({
     >
       <View style={styles.header}>
         <View style={styles.gutter} />
-        {columns.map((day) => {
+        {columns.map((day, index) => {
           const isToday = isSameDay(day, today);
-          const color = isToday
-            ? theme.colors.primary
-            : theme.colors.onSurfaceVariant;
+          const color =
+            isToday && !calendar
+              ? theme.colors.primary
+              : theme.colors.onSurfaceVariant;
+          const busy = events.filter((e) => isSameDay(e.start, day)).length;
+          const count = countWord?.(busy);
+          const name = count
+            ? `${full.format(day)}, ${count}`
+            : full.format(day);
           const heading = (
             <>
-              <Text style={[theme.typography.labelSmall, { color }]}>
-                {short[day.getDay()]}
-              </Text>
               <Text
                 style={[
-                  theme.typography.titleMedium,
-                  { color: isToday ? color : theme.colors.onSurface },
+                  calendar
+                    ? regularFace(theme, theme.typography.labelSmall)
+                    : theme.typography.labelSmall,
+                  calendar && styles.weekday,
+                  { color },
                 ]}
               >
-                {day.getDate()}
+                {short[day.getDay()]}
               </Text>
+              {now ? (
+                <View
+                  style={[
+                    styles.dayNumber,
+                    isToday && { backgroundColor: theme.colors.primary },
+                  ]}
+                  testID={testID && `${testID}-today-${index}`}
+                >
+                  <Text
+                    style={[
+                      calendar && !isToday
+                        ? regularFace(theme, theme.typography.titleMedium)
+                        : theme.typography.titleMedium,
+                      {
+                        color: isToday
+                          ? theme.colors.onPrimary
+                          : theme.colors.onSurface,
+                      },
+                    ]}
+                  >
+                    {day.getDate()}
+                  </Text>
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    theme.typography.titleMedium,
+                    { color: isToday ? color : theme.colors.onSurface },
+                  ]}
+                >
+                  {day.getDate()}
+                </Text>
+              )}
+              {!!count && (
+                <Text
+                  style={[
+                    calendar
+                      ? regularFace(theme, theme.typography.labelSmall)
+                      : theme.typography.labelSmall,
+                    calendar && styles.count,
+                    {
+                      color:
+                        calendar && busy === 0
+                          ? theme.colors.outline
+                          : theme.colors.onSurfaceVariant,
+                    },
+                  ]}
+                >
+                  {count}
+                </Text>
+              )}
             </>
           );
           return onDayPress ? (
             <Pressable
               key={day.getTime()}
               accessibilityRole="button"
-              accessibilityLabel={full.format(day)}
+              accessibilityLabel={name}
               onPress={() => onDayPress(day)}
               style={styles.heading}
             >
@@ -223,7 +310,7 @@ const GridBody = ({
             <View
               key={day.getTime()}
               accessible
-              accessibilityLabel={full.format(day)}
+              accessibilityLabel={name}
               style={styles.heading}
             >
               {heading}
@@ -231,7 +318,16 @@ const GridBody = ({
           );
         })}
       </View>
-      <View style={[styles.body, { height: hours.length * hourHeight }]}>
+      <View
+        testID={testID && `${testID}-body`}
+        style={[
+          styles.body,
+          {
+            height: (endHour - startHour) * hourHeight + lead + trail,
+            paddingTop: lead,
+          },
+        ]}
+      >
         <View style={styles.gutter}>
           {hours.map((h) => (
             <Text
@@ -242,21 +338,33 @@ const GridBody = ({
             </Text>
           ))}
         </View>
-        <View pointerEvents="none" style={styles.lines}>
-          {hours.map((h) => (
-            <React.Fragment key={h}>
-              <View
-                style={[styles.line, { top: (h - startHour) * hourHeight }]}
-              />
-              <View
-                style={[
-                  styles.line,
-                  styles.halfLine,
-                  { top: (h - startHour + 0.5) * hourHeight },
-                ]}
-              />
-            </React.Fragment>
-          ))}
+        <View
+          pointerEvents="none"
+          style={[styles.lines, { top: lead, bottom: trail }]}
+        >
+          {hours.map((h) =>
+            calendar ? (
+              h > startHour && (
+                <View
+                  key={h}
+                  style={[styles.line, { top: (h - startHour) * hourHeight }]}
+                />
+              )
+            ) : (
+              <React.Fragment key={h}>
+                <View
+                  style={[styles.line, { top: (h - startHour) * hourHeight }]}
+                />
+                <View
+                  style={[
+                    styles.line,
+                    styles.halfLine,
+                    { top: (h - startHour + 0.5) * hourHeight },
+                  ]}
+                />
+              </React.Fragment>
+            ),
+          )}
         </View>
         {columns.map((day, index) => (
           <Column
@@ -264,6 +372,7 @@ const GridBody = ({
             index={index}
             day={day}
             isToday={isSameDay(day, today)}
+            now={now && isSameDay(day, now) ? now : undefined}
             events={events}
             grid={grid}
             onEventPress={onEventPress}
@@ -287,6 +396,7 @@ const Column = ({
   index,
   day,
   isToday,
+  now,
   events,
   grid,
   onEventPress,
@@ -301,6 +411,8 @@ const Column = ({
   index: number;
   day: Date;
   isToday: boolean;
+  /** The current time, when it falls on this day. */
+  now?: Date;
   events: DayTimelineEvent[];
   grid: Grid;
   onEventPress?: (event: DayTimelineEvent) => void;
@@ -313,7 +425,7 @@ const Column = ({
   testID?: string;
 }) => {
   const { theme } = useTheme();
-  const { startHour, endHour, hourHeight, step } = grid;
+  const { startHour, endHour, hourHeight, step, calendar } = grid;
   const dayEvents = useMemo(
     () =>
       events
@@ -348,7 +460,10 @@ const Column = ({
       indicator={false}
       style={[
         styles.column,
-        isToday && { backgroundColor: rgba(theme.colors.primary, 0.04) },
+        isToday &&
+          !grid.calendar && {
+            backgroundColor: rgba(theme.colors.primary, 0.04),
+          },
       ]}
       testID={testID && `${testID}-day-${index}`}
     >
@@ -367,7 +482,7 @@ const Column = ({
           startHour,
           endHour,
           hourHeight,
-          MIN_HEIGHT,
+          calendar ? theme.spacing.l : MIN_HEIGHT,
         );
         if (!place) return null;
         const { lane, lanes: of } = lanes[k];
@@ -392,6 +507,20 @@ const Column = ({
           />
         );
       })}
+      {now &&
+        minutesOf(now) >= startHour * 60 &&
+        minutesOf(now) <= endHour * 60 && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.now,
+              { top: ((minutesOf(now) - startHour * 60) / 60) * hourHeight },
+            ]}
+            testID={testID && `${testID}-now`}
+          >
+            <View style={styles.nowDot} />
+          </View>
+        )}
     </Droppable>
   );
 };
@@ -491,13 +620,14 @@ const GridEvent = ({
     length === null
       ? (box.height as number)
       : Math.max((length / 60) * grid.hourHeight, MIN_HEIGHT);
-  const look = eventLook(event, theme);
+  const { calendar } = grid;
+  const look = eventLook(event, theme, calendar);
   const text = [{ color: look.foreground }, event.canceled && styles.struck];
   const editable = !!onChange && event.editable !== false;
 
   return (
     <View
-      style={[styles.slot, box, { height }]}
+      style={[styles.slot, calendar && styles.calendarSlot, box, { height }]}
       testID={testID && `${testID}-slot-${event.id}`}
     >
       <EventSurface
@@ -507,16 +637,33 @@ const GridEvent = ({
         name={eventName(shown, words)}
         style={[
           styles.card,
+          calendar && styles.calendarCard,
           { backgroundColor: look.background, borderStartColor: look.bar },
         ]}
         testID={testID && `${testID}-event-${event.id}`}
       >
-        <Text style={[styles.title, text]} numberOfLines={1}>
-          {titleOf(event)}
-        </Text>
+        {calendar ? (
+          <View style={styles.titleRow}>
+            {!!event.completed && (
+              <View
+                style={[styles.completed, { backgroundColor: look.foreground }]}
+              />
+            )}
+            <Text style={[styles.calendarTitle, text]} numberOfLines={1}>
+              {event.title}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[styles.title, text]} numberOfLines={1}>
+            {titleOf(event)}
+          </Text>
+        )}
         {height >= TWO_LINES && (
-          <Text style={[styles.times, text]} numberOfLines={1}>
-            {timesOf(shown)}
+          <Text
+            style={[calendar ? styles.calendarDetail : styles.times, text]}
+            numberOfLines={1}
+          >
+            {(calendar && event.detail) || timesOf(shown)}
           </Text>
         )}
       </EventSurface>
@@ -557,7 +704,7 @@ const GridEvent = ({
 
 const webResize = { cursor: "ns-resize" } as unknown as ViewStyle;
 
-const makeStyles = (theme: Theme) =>
+const makeStyles = (theme: Theme, calendar: boolean) =>
   StyleSheet.create({
     header: {
       flexDirection: "row",
@@ -569,23 +716,63 @@ const makeStyles = (theme: Theme) =>
       flex: 1,
       alignItems: "center",
       paddingVertical: theme.spacing.s,
+      ...(calendar && {
+        paddingHorizontal: theme.spacing.xs,
+        gap: theme.spacing.xs / 2,
+        borderStartWidth: StyleSheet.hairlineWidth,
+        borderStartColor: theme.colors.outlineVariant,
+      }),
     },
-    gutter: { width: GUTTER },
-    body: { flexDirection: "row" },
-    hour: {
-      ...theme.typography.labelSmall,
+    weekday: {
+      textTransform: "uppercase",
+      letterSpacing: (theme.typography.labelSmall.fontSize ?? 0) * 0.06,
+      lineHeight: (theme.typography.labelSmall.fontSize ?? 0) + 2,
+    },
+    count: { lineHeight: (theme.typography.labelSmall.fontSize ?? 0) + 2 },
+    dayNumber: {
+      width: calendar ? DISC : theme.spacing.xl,
+      height: calendar ? DISC : theme.spacing.xl,
+      borderRadius: (calendar ? DISC : theme.spacing.xl) / 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    now: {
       position: "absolute",
       start: 0,
-      end: theme.spacing.s,
+      end: 0,
+      height: NOW_LINE,
+      marginTop: -NOW_LINE / 2,
+      backgroundColor: theme.colors.error,
+    },
+    nowDot: {
+      position: "absolute",
+      start: -NOW_DOT / 2,
+      top: -(NOW_DOT - NOW_LINE) / 2,
+      width: NOW_DOT,
+      height: NOW_DOT,
+      borderRadius: NOW_DOT / 2,
+      backgroundColor: theme.colors.error,
+    },
+    gutter: { width: calendar ? theme.spacing.xl * 2 : GUTTER },
+    body: { flexDirection: "row" },
+    hour: {
+      ...(calendar
+        ? regularFace(theme, theme.typography.labelSmall)
+        : theme.typography.labelSmall),
+      position: "absolute",
+      start: 0,
+      end: calendar ? theme.spacing.s + theme.spacing.xs / 2 : theme.spacing.s,
       textAlign: "right",
       color: theme.colors.onSurfaceVariant,
+      // Centred on its line, not hung under it.
+      ...(calendar && { marginTop: -theme.spacing.s }),
     },
     lines: {
       position: "absolute",
       top: 0,
       bottom: 0,
       end: 0,
-      start: GUTTER,
+      start: calendar ? theme.spacing.xl * 2 : GUTTER,
     },
     line: {
       position: "absolute",
@@ -610,6 +797,42 @@ const makeStyles = (theme: Theme) =>
       borderRadius: theme.shape.small,
     },
     slot: { position: "absolute", paddingEnd: theme.spacing.xs },
+    calendarSlot: {
+      paddingStart: theme.spacing.xs - 1,
+      paddingEnd: theme.spacing.xs - 1,
+    },
+    calendarCard: {
+      justifyContent: "center",
+      gap: 1,
+      paddingVertical: theme.spacing.xs / 2,
+      paddingHorizontal: theme.spacing.s,
+      borderRadius: theme.shape.small - 2,
+    },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.xs,
+      minWidth: 0,
+    },
+    completed: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      opacity: 0.7,
+    },
+    calendarTitle: {
+      ...boldFace(theme, theme.typography.labelMedium),
+      flex: 1,
+      minWidth: 0,
+      letterSpacing: 0,
+      lineHeight: 16,
+    },
+    calendarDetail: {
+      ...regularFace(theme, theme.typography.labelSmall),
+      letterSpacing: 0,
+      lineHeight: (theme.typography.labelSmall.fontSize ?? 0) + 2,
+      opacity: 0.8,
+    },
     card: {
       flex: 1,
       overflow: "hidden",

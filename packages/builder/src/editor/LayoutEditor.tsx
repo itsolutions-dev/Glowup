@@ -23,14 +23,11 @@ import {
 } from "@its/glowup-ui";
 
 import { BuilderHostProvider, type BuilderHost } from "../BuilderHost";
+import { ApiStoreContext, createApiStore } from "../render/apiStore";
 import type { LayoutDocument, LayoutNode } from "../core/document";
-import { Canvas } from "./Canvas";
+import { Canvas, type PageSize } from "./Canvas";
 import type { SelectionAction } from "./EditLayer";
-import {
-  EditorLabelsContext,
-  ITALIAN_LABELS,
-  type EditorLabels,
-} from "./labels";
+import { EditorLabelsContext, mergeLabels, type EditorLabels } from "./labels";
 import type { PaletteGroup } from "./Palette";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { Sheet } from "./Sheet";
@@ -43,8 +40,14 @@ import { useEditor, type Editor } from "./useEditor";
 const PHONE_WIDTH = 360;
 
 /** Three columns need a 720 dp canvas beside the panels (280 + 320) and an app's rail. */
-const arrangementFor = (width: number): Arrangement =>
-  width >= 1400 ? "columns" : width >= 600 ? "sheets" : "compact";
+// A page area that would not fit beside the panels (600 dp with the canvas's
+// padding, 648) has them open over the canvas instead, so it is seen whole.
+const arrangementFor = (width: number, page = 0): Arrangement =>
+  width >= 1400 && width >= page + 648
+    ? "columns"
+    : width >= 600
+      ? "sheets"
+      : "compact";
 
 export interface LayoutEditorProps {
   /**
@@ -72,15 +75,26 @@ export interface LayoutEditorProps {
   toolbarEnd?: ReactNode;
   /** The page at a phone's width, stacked as a phone draws it: nodes are selected, not moved. */
   phonePreview?: boolean;
-  /** The page's width in dp, when not a phone's; left out, the whole canvas. */
+  /** A device's width in dp, to preview the page at; left out, the whole canvas. */
   canvasWidth?: number;
+  /**
+   * The size of the area the app draws the document in, in dp (the height is
+   * what it passes `LayoutView` as `fillHeight`): the canvas's page is that
+   * wide and tall, so rows and fills come out as the view's. Left out, as tall
+   * as the canvas.
+   */
+  pageSize?: PageSize;
   /**
    * Binds the editor's keys on the web (Delete, Ctrl+Z, arrows…; the list is
    * `editorShortcutList`). False while a dialog of the app covers the editor.
    * Defaults to true.
    */
   keyboardShortcuts?: boolean;
-  /** Any of the editor's words, over the Italian ones. Pass a constant, or a memoised object. */
+  /**
+   * Any of the editor's words, over the Italian ones (`ENGLISH_LABELS` for
+   * English); `components`, `props`, `options` and `groups` are added to, not
+   * replaced. Pass a constant, or a memoised object.
+   */
   labels?: Partial<EditorLabels>;
 }
 
@@ -135,19 +149,22 @@ export const LayoutEditor = ({
   toolbarEnd,
   phonePreview = false,
   canvasWidth,
+  pageSize,
   keyboardShortcuts = true,
   labels: given,
 }: LayoutEditorProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const labels = useMemo(() => ({ ...ITALIAN_LABELS, ...given }), [given]);
+  const labels = useMemo(() => mergeLabels(given), [given]);
   const editor = useEditor(document);
+  // One store for the canvas and what is dragged over it.
+  const [reads] = useState(createApiStore);
   useDocumentSync(editor, document, onChange);
   useEditorShortcuts(editor, labels, keyboardShortcuts);
 
   // §17: three columns, side sheets, or the phone's arrangement, whose canvas
   // is the phone whatever the app asked for.
-  const arrangement = arrangementFor(useBreakpoint().width);
+  const arrangement = arrangementFor(useBreakpoint().width, pageSize?.width);
   const stacked = phonePreview || arrangement === "compact";
   const [panel, setPanel] = useState<"add" | "properties" | null>(null);
   const togglePanel = (next: "add" | "properties") =>
@@ -167,77 +184,88 @@ export const LayoutEditor = ({
 
   return (
     <BuilderHostProvider host={host}>
-      <EditorLabelsContext.Provider value={labels}>
-        <View style={styles.screen}>
-          <Toolbar
-            editor={editor}
-            arrangement={arrangement}
-            panel={panel}
-            onPanel={togglePanel}
-            start={toolbarStart}
-            end={toolbarEnd}
-          />
-          {arrangement === "compact" ? (
-            <Banner
-              visible
-              icon="phone-rotate-landscape"
-              message={labels.turnSideways}
+      <ApiStoreContext.Provider value={reads}>
+        <EditorLabelsContext.Provider value={labels}>
+          <View style={styles.screen}>
+            <Toolbar
+              editor={editor}
+              arrangement={arrangement}
+              panel={panel}
+              onPanel={togglePanel}
+              start={toolbarStart}
+              end={toolbarEnd}
             />
-          ) : null}
-          {/* Three columns (§13): Add | Layers, the canvas, Properties; below
-              1400 dp the two panels open over the canvas, one at a time. */}
-          <View style={styles.columns}>
-            <View style={styles.canvas}>
-              <Canvas
-                editor={editor}
-                width={stacked ? PHONE_WIDTH : canvasWidth}
-                stacked={stacked}
-                selectionActions={selectionActions}
-                left={
-                  arrangement === "columns" ? (
-                    side
-                  ) : arrangement === "sheets" ? (
-                    <Sheet side="left" open={panel === "add"} hidden={dragging}>
-                      {side}
-                    </Sheet>
-                  ) : null
-                }
-                onDragStart={() => setDragging(true)}
-                onDragFinish={() => {
-                  // A drag out of the Add sheet has used it: it closes.
-                  setDragging(false);
-                  setPanel((open) => (open === "add" ? null : open));
-                }}
+            {arrangement === "compact" ? (
+              <Banner
+                visible
+                icon="phone-rotate-landscape"
+                message={labels.turnSideways}
               />
+            ) : null}
+            {/* Three columns (§13): Add | Layers, the canvas, Properties; below
+              1400 dp the two panels open over the canvas, one at a time. */}
+            <View style={styles.columns}>
+              <View style={styles.canvas}>
+                <Canvas
+                  editor={editor}
+                  width={stacked ? PHONE_WIDTH : canvasWidth}
+                  stacked={stacked}
+                  pageSize={pageSize}
+                  selectionActions={selectionActions}
+                  left={
+                    arrangement === "columns" ? (
+                      side
+                    ) : arrangement === "sheets" ? (
+                      <Sheet
+                        side="left"
+                        open={panel === "add"}
+                        hidden={dragging}
+                      >
+                        {side}
+                      </Sheet>
+                    ) : null
+                  }
+                  onDragStart={() => setDragging(true)}
+                  onDragFinish={() => {
+                    // A drag out of the Add sheet has used it: it closes.
+                    setDragging(false);
+                    setPanel((open) => (open === "add" ? null : open));
+                  }}
+                />
+              </View>
+              {arrangement === "columns" ? (
+                properties
+              ) : arrangement === "sheets" ? (
+                <Sheet
+                  side="right"
+                  open={panel === "properties"}
+                  hidden={false}
+                >
+                  {properties}
+                </Sheet>
+              ) : null}
             </View>
-            {arrangement === "columns" ? (
-              properties
-            ) : arrangement === "sheets" ? (
-              <Sheet side="right" open={panel === "properties"} hidden={false}>
-                {properties}
-              </Sheet>
+            {arrangement === "compact" ? (
+              <>
+                <BottomSheet
+                  visible={panel === "add"}
+                  onClose={() => setPanel(null)}
+                  title={labels.add}
+                >
+                  {side}
+                </BottomSheet>
+                <BottomSheet
+                  visible={panel === "properties"}
+                  onClose={() => setPanel(null)}
+                  title={labels.properties}
+                >
+                  {properties}
+                </BottomSheet>
+              </>
             ) : null}
           </View>
-          {arrangement === "compact" ? (
-            <>
-              <BottomSheet
-                visible={panel === "add"}
-                onClose={() => setPanel(null)}
-                title={labels.add}
-              >
-                {side}
-              </BottomSheet>
-              <BottomSheet
-                visible={panel === "properties"}
-                onClose={() => setPanel(null)}
-                title={labels.properties}
-              >
-                {properties}
-              </BottomSheet>
-            </>
-          ) : null}
-        </View>
-      </EditorLabelsContext.Provider>
+        </EditorLabelsContext.Provider>
+      </ApiStoreContext.Provider>
     </BuilderHostProvider>
   );
 };

@@ -24,7 +24,7 @@ the checker and the importer (`parseLayout`, `migrateDocument`, which reads vers
 - **`LayoutView`**: the same document drawn live in an app, with the host's data, actions and library widgets.
 - **The Glowup components**, registered when the package is imported (`Button`, `Input`, `Paper`, `Form`, `TabbedPanel`, the
   `Chart` of `@its/glowup-charts`, the `PivotGrid` of `@its/glowup-pivot`…), each with the props the inspector edits.
-  `PageHeader` holds its `actions` (`{ label, icon?, variant?, action }[]`) and its `backAction` as data and shows each one only while
+  `PageHeader` takes components in its actions area, and holds its `actions` (`{ label, icon?, variant?, action }[]`) and its `backAction` as data and shows each one only while
   the host can run it, so an action the host does not have is not drawn and the header keeps the others. `PivotGrid` draws the
   `PivotEngine` the host binds to its `engine` (nothing without one), as tall as its cells. A `TabbedPanel` takes a `badge` on each
   tab (a text, a number or a binding, written in the document) and a `trailing` prop (a binding to the host's node, drawn at the end of
@@ -58,6 +58,14 @@ columns, so several fill a grid while their columns do not overlap (a node place
 `fitRows` (1 to 48) divides the height the page fills into that many rows in a view: `rowHeight` is the least a row gets. A cell's `yieldTo` says where its cells go when a view does not draw it: `"above"` (the default) to the nodes above it, which grow down into them, or `"left"` to the nodes just left of it within its rows, which grow wider. A node with `float: { corner }` sits over its grid at
 that corner. `FAB` and `SpeedDial` can only float: the palette and a drop place them floating, a flow container refuses them, the
 importer sets a float on one that has none, and `checkDocument` reports one placed in a cell. A text may be bound (`"text": { "$bind": {...} }`), and `rules` colour or hide a node when the host says their `when` holds.
+
+A container places its children in the cells of its own grid (as many columns as it is wide). A flow container (`Stack`, `VStack`,
+`HStack`, `Toolbar`, `CardActions`, `ListSection`, `FormControl`) keeps them in order instead, unless the node has `columns`: then it is a
+grid like the others (`setArrangement(doc, id, "grid" | "flow")`, «Disposizione» in the inspector; `arrangementOf(node)` tells which).
+A new container of any of these starts as a grid (a saved one keeps what it has); `PageHeader` is such a container: its actions area takes components. A container's `gap` and `padding`, and the
+grid's `gap` and `padding`, are dp on `SPACING_SCALE` (0, 4, 8, 16, 24, 32); left out, a container takes the page's gap and its
+component's own padding, and the page has no padding. New containers start at 8 (the stacks and `Box`: no padding). Inside a container
+a row is `grid.rowHeight`, or 48 when `fitRows` divides the page.
 
 `emptyDocument(name)` starts one; `parseLayout(text)` reads a file and keeps all of the above (and brings a version 1 document to 2
 with `migrateDocument`); `checkDocument` lists what is wrong with a document (cells that overlap, a child its container does not
@@ -149,8 +157,11 @@ const host = useMemo<BuilderHost>(
     // A saved widget of the app's library, by the `ref` of a `Library` node.
     resolveLibrary: (ref) =>
       library.find((widget) => widget.id === ref)?.node ?? null,
-    // The inspector's controls for a binding and an action; left out, a text box.
-    BindingField: FieldPicker,
+    // The data the inspector offers, and the reads of `api` bindings (below).
+    dataCatalog: catalog,
+    resolveApi: (source, params) => reads[source](params),
+    // Your own control for a binding, in place of the catalog's picker.
+    // BindingField: FieldPicker,
     ActionField: ActionPicker,
   }),
   [values, actions, library],
@@ -165,6 +176,29 @@ answers from, as above; a value that arrives later (a count, an aggregate) comes
 A bound text the host cannot give, or an action it cannot run, hides its node; a bound prop it cannot give, or gives in a shape the
 prop does not take (an object for a text, a text for a list), is left out, and the node is still drawn. A host that throws is read as
 one that does not know: the page is never broken by it. `emptyHost` resolves nothing, for a page with only literals.
+
+### Data without JSON
+
+With a `dataCatalog` the inspector draws a picker for every data prop: the source (record, page, aggregates, counts, reads), then
+the entry, offering only the types the prop takes (`acceptedTypes`, or the descriptor's `accepts`), then the entry's parameters.
+
+```ts
+const catalog: DataEntry[] = [
+  {
+    id: "sales",
+    label: "Sales by month",
+    group: "api",
+    type: "list", // "text" | "number" | "boolean" | "date" | "list" | "record"
+    binding: { kind: "api", source: "sales", path: "months" },
+    params: [{ name: "year", label: "Year", type: "number", fromPage: true }],
+  },
+];
+```
+
+The document stores `{ "$bind": { "kind", "source", "path", "params" } }`, never an address. Every kind but `api` goes to
+`resolveBinding`. An `api` one goes to `resolveApi(source, params)`, which returns a promise: a `Skeleton` (or the component's own
+loading state) is drawn meanwhile, `path` is read from the answer, a rejection leaves the empty state, and each source with its
+parameters is asked once for the life of a view (`apiScope`, a branch or a tenant, asks again when it changes).
 
 **Colours are never values.** A `color` prop holds a role of the theme, `{ "role": "primary", "variant": "container" }` (`variant`
 is `"main"` by default, `"container"` or `"onContainer"`), and is turned into the colour of the current theme and scheme when the
@@ -207,6 +241,7 @@ const Editor = () => {
       host={host}
       fits="page"
       labels={ENGLISH_LABELS}
+      pageSize={{ width, height }}
       toolbarEnd={<Button onClick={() => save(document)}>Save</Button>}
     />
   );
@@ -216,17 +251,18 @@ const Editor = () => {
 The app keeps the document and the editor reports each change through `onChange`. A document the editor did not report (an import, a
 rename) is taken in as one undo step; a new `key` starts another layout, with a history of its own.
 
-| Prop                          | Meaning                                                                                                                                                                                                                                |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document`, `onChange`        | The layout, and each change of it: an edit (with a container grown to hold what it put there), an undo, a redo. Opening, measuring or drawing a document is none: an `auto` or `fill` container is drawn to its height, never written. |
-| `host`                        | Resolves the canvas's bindings and library widgets, and draws their fields in the inspector.                                                                                                                                           |
-| `fits`                        | The surface edited: the palette offers the components that fit it.                                                                                                                                                                     |
-| `labels`                      | Any of the editor's words (`EditorLabels`), over the Italian ones; `ENGLISH_LABELS` is the English set. Pass a constant.                                                                                                               |
-| `extraPalette`                | The app's own groups (`PaletteGroup[]`, each item a prepared node), listed before the components: its library of widgets.                                                                                                              |
-| `selectionActions`            | `(node) => SelectionAction[]`: the app's actions on the selected node, on the canvas and in the properties' header.                                                                                                                    |
-| `toolbarStart`, `toolbarEnd`  | The app's buttons at the start of the toolbar, before the layout's name, and at its end, after undo and redo.                                                                                                                          |
-| `phonePreview`, `canvasWidth` | The page at a phone's width, stacked: nodes are selected, not moved; and the page's width in dp, when not a phone's.                                                                                                                   |
-| `keyboardShortcuts`           | Binds Delete, Ctrl+Z, the arrows and the rest on the web (`editorShortcutList` lists them). False while a dialog covers the editor.                                                                                                    |
+| Prop                          | Meaning                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document`, `onChange`        | The layout, and each change of it: an edit (with a container grown to hold what it put there), an undo, a redo. Opening, measuring or drawing a document is none: an `auto` or `fill` container is drawn to its height, never written.                                                                    |
+| `host`                        | Resolves the canvas's bindings and library widgets, and draws their fields in the inspector.                                                                                                                                                                                                              |
+| `fits`                        | The surface edited: the palette offers the components that fit it.                                                                                                                                                                                                                                        |
+| `labels`                      | Any of the editor's words (`EditorLabels`), over the Italian ones; `ENGLISH_LABELS` is the English set. `components` (by type), `props` and `options` (by the manifest's label) and `groups` are added to the language's: an app gives only its own widgets' names.                                       |
+| `pageSize`                    | `{ width?, height }`, in dp: the area the app draws the document in (the height it passes `LayoutView` as `fillHeight`). The canvas's page is that wide and tall, so rows and fills come out as the view's; left out, as tall as the canvas. A node resized down to the page's last row is set to `fill`. |
+| `extraPalette`                | The app's own groups (`PaletteGroup[]`, each item a prepared node), listed before the components: its library of widgets.                                                                                                                                                                                 |
+| `selectionActions`            | `(node) => SelectionAction[]`: the app's actions on the selected node, on the canvas and in the properties' header.                                                                                                                                                                                       |
+| `toolbarStart`, `toolbarEnd`  | The app's buttons at the start of the toolbar, before the layout's name, and at its end, after undo and redo.                                                                                                                                                                                             |
+| `phonePreview`, `canvasWidth` | The page at a phone's width, stacked: nodes are selected, not moved; and the page's width in dp, when not a phone's.                                                                                                                                                                                      |
+| `keyboardShortcuts`           | Binds Delete, Ctrl+Z, the arrows and the rest on the web (`editorShortcutList` lists them). False while a dialog covers the editor.                                                                                                                                                                       |
 
 On a phone the editor stacks the page and offers selection only: moving and resizing need the width of a tablet.
 

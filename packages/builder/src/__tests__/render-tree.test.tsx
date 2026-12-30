@@ -156,7 +156,7 @@ describe("the render tree", () => {
     const onContentHeight = jest.fn();
     await draw(doc, { onContentHeight }).view;
     await fireEvent(screen.getByTestId("frame-n1"), "layout", layoutEvent(300));
-    expect(onContentHeight).toHaveBeenCalledWith("n1", 300);
+    expect(onContentHeight).toHaveBeenCalledWith("n1", 300, expect.anything());
   });
 
   it("dims the node being placed", async () => {

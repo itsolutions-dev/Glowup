@@ -22,6 +22,8 @@ import {
   DimensionValue,
   type StyleProp,
 } from "react-native";
+import TextScaleProvider, { type TextScale } from "./internal/TextScale";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 import { useTheme, getFocusRing } from "../providers/ThemeProvider";
 import Checkbox from "./Checkbox";
 import {
@@ -31,7 +33,7 @@ import {
   useHasDragDrop,
 } from "./DragDrop";
 import Icons from "./Glyph";
-import IconButton from "./IconButton";
+import IconButton, { type IconButtonProps } from "./IconButton";
 import Pagination from "./Pagination";
 import Table, {
   CellText,
@@ -125,6 +127,11 @@ export interface DataGridSection {
 }
 
 export interface DataGridProps {
+  /**
+   * `"large"` draws the header and the cells one step of the type scale bigger,
+   * custom cells included. Defaults to `"default"`.
+   */
+  textScale?: TextScale;
   /** The rows. Ignored when `sections` is given. */
   data?: any[];
   /**
@@ -352,52 +359,65 @@ const HEADER_COMPACT = 32;
 const EXPANDER_WIDTH = 36;
 const SELECT_WIDTH = 48;
 
-const DataGrid = ({
-  data = NO_DATA,
-  sections,
-  columns,
-  tableTitle,
-  width,
-  height,
-  rowsPerPage,
-  hover = false,
-  selected,
-  onClick,
-  loading = false,
-  onEndReached,
-  onEndReachedThreshold = 0.5,
-  density: densityProp,
-  sortColumn,
-  sortDirection,
-  onSort,
-  onColumnReorder,
-  emptyMessage,
-  emptyState,
-  style,
-  rowStyle,
-  headerStyle,
-  compactHeader = false,
-  striped = true,
-  cellPadding,
-  variant,
-  rowActions,
-  revealRowActions,
-  rowActionsWidth = 2 * ACTION_SIZE + 16,
-  hideHeader = false,
-  selection,
-  bulkBar,
-  renderSubRows,
-  expanded,
-  onExpandedChange,
-  headerAfterChevron = false,
-  reorderable: reorderableProp = false,
-  onReorder,
-  footerRow,
-  listFooter,
-  renderRow: renderWholeRow,
-  fit = false,
-  testID,
-}: DataGridProps) => {
+/** Filled icon buttons side by side need room between them. */
+const useActionGap = () => {
+  const { variant } = useDefaultProps<Partial<IconButtonProps>>(
+    "IconButton",
+    {},
+  );
+  return variant && variant !== "standard" ? 4 : 0;
+};
+
+const DataGrid = (rawProps: DataGridProps) => {
+  const {
+    data = NO_DATA,
+    sections,
+    columns,
+    tableTitle,
+    width,
+    height,
+    rowsPerPage,
+    hover = false,
+    selected,
+    onClick,
+    loading = false,
+    onEndReached,
+    onEndReachedThreshold = 0.5,
+    density: densityProp,
+    sortColumn,
+    sortDirection,
+    onSort,
+    onColumnReorder,
+    emptyMessage,
+    emptyState,
+    style,
+    rowStyle,
+    headerStyle,
+    compactHeader = false,
+    striped = true,
+    cellPadding,
+    variant,
+    rowActions,
+    revealRowActions,
+    rowActionsWidth = 2 * ACTION_SIZE + 16,
+    hideHeader = false,
+    selection,
+    bulkBar,
+    renderSubRows,
+    expanded,
+    onExpandedChange,
+    headerAfterChevron = false,
+    reorderable: reorderableProp = false,
+    onReorder,
+    footerRow,
+    listFooter,
+    renderRow: renderWholeRow,
+    fit = false,
+    testID,
+    textScale,
+  } = useDefaultProps("DataGrid", rawProps);
+  // Filled icon buttons side by side need room between them.
+  const actionGap = useActionGap();
   const density = useDensity(densityProp);
   const { theme } = useTheme();
   // The user's order is kept as column ids and applied to the latest `columns`,
@@ -431,10 +451,10 @@ const DataGrid = ({
       else if (!isNothing(actions)) node = true;
     });
     return Math.max(
-      most && most * ACTION_SIZE + 16,
+      most && most * ACTION_SIZE + (most - 1) * actionGap + 16,
       node ? rowActionsWidth : 0,
     );
-  }, [allRows, rowActions, rowActionsWidth]);
+  }, [allRows, rowActions, rowActionsWidth, actionGap]);
   // Grouped sections have no row order to move.
   const reorderable = reorderableProp && !sections;
   const selectable = !!selection;
@@ -886,13 +906,15 @@ const DataGrid = ({
   );
 
   return (
-    <GridLayoutContext.Provider value={layout}>
-      {reorderable && !hasDragDrop ? (
-        <DragDropProvider>{table}</DragDropProvider>
-      ) : (
-        table
-      )}
-    </GridLayoutContext.Provider>
+    <TextScaleProvider scale={textScale}>
+      <GridLayoutContext.Provider value={layout}>
+        {reorderable && !hasDragDrop ? (
+          <DragDropProvider>{table}</DragDropProvider>
+        ) : (
+          table
+        )}
+      </GridLayoutContext.Provider>
+    </TextScaleProvider>
   );
 };
 
@@ -1192,6 +1214,7 @@ const DataGridRow = React.memo(function DataGridRow({
   const cellPadding = useContext(GridLayoutContext)?.cellPadding;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const actionGap = useActionGap();
   const actions = rowActions?.(item, index);
   // Icon buttons keep their own reveal; any other node reveals like `ListItem`'s hover actions.
   const buttons = isActionList(actions);
@@ -1307,6 +1330,7 @@ const DataGridRow = React.memo(function DataGridRow({
                 <IconButton
                   icon={unfolded ? "chevron-down" : "chevron-right"}
                   size="small"
+                  variant="standard"
                   accessibilityLabel={unfolded ? "Collapse" : "Expand"}
                   onClick={() => onToggleExpanded(key)}
                 />
@@ -1340,7 +1364,10 @@ const DataGridRow = React.memo(function DataGridRow({
         >
           {buttons ? (
             <View
-              style={[styles.actions, { opacity: shown ? 1 : 0 }]}
+              style={[
+                styles.actions,
+                { gap: actionGap, opacity: shown ? 1 : 0 },
+              ]}
               onFocus={
                 revealOnHover && web ? () => setFocused(true) : undefined
               }

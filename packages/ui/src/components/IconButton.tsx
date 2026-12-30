@@ -14,6 +14,7 @@ import { useStateLayer } from "./TouchableRipple";
 import CircularProgress from "./Progress/CircularProgress";
 import Badge from "./Badge";
 import Tooltip from "./Tooltip";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
@@ -72,23 +73,24 @@ export interface IconButtonProps {
  * A square, icon-only action. `Button` with only an icon ends up pill-shaped
  * and label-padded, which is why this is its own component.
  */
-const IconButton = ({
-  icon,
-  onClick,
-  variant = "standard",
-  color,
-  title,
-  size = "medium",
-  selected,
-  badge,
-  disabled,
-  loading,
-  accessibilityLabel,
-  style,
-  testID,
-  hitSlop,
-  feedback = true,
-}: IconButtonProps) => {
+const IconButton = (rawProps: IconButtonProps) => {
+  const {
+    icon,
+    onClick,
+    variant = "standard",
+    color,
+    title,
+    size = "medium",
+    selected,
+    badge,
+    disabled,
+    loading,
+    accessibilityLabel,
+    style,
+    testID,
+    hitSlop,
+    feedback = true,
+  } = useDefaultProps("IconButton", rawProps);
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
   const { box, icon: iconSize } = SIZES[size];
@@ -239,11 +241,10 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
   },
   disabled: { opacity: 0.38 },
-  // Inside the circle (the container clips what overflows it) and with a size
-  // of its own, because the Badge is absolutely placed. A wide count grows to
+  // In the corner of the box, outside the circle: the container must not clip
+  // it. With a size of its own, because the Badge is absolutely placed. A wide count grows to
   // the left from the corner.
   badge: { position: "absolute", top: 2, right: 2, width: 16, height: 16 },
 });

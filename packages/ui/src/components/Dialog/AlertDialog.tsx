@@ -7,6 +7,7 @@ import type { IconSource } from "../Icon";
 import Icons from "../Glyph";
 import type { MaterialCommunityIconsGlyphs } from "../types";
 import { colorRoleTokens } from "../internal/colorRole";
+import { useDefaultProps } from "../../providers/ComponentDefaults";
 
 /** The status of an `AlertDialog`: it picks the icon and its colour. */
 export type AlertDialogSeverity = "info" | "success" | "warning" | "error";
@@ -115,6 +116,9 @@ const AlertDialog = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const descriptionId = useId();
   const tone = severity && colorRoleTokens(theme, severity).main;
+  // The body follows the header the app's dialogs have.
+  const start = useDefaultProps("Dialog", {}) as { headerAlign?: string };
+  const atStart = start.headerAlign === "start";
 
   return (
     <Dialog
@@ -159,10 +163,19 @@ const AlertDialog = ({
         </>
       }
     >
-      <View nativeID={descriptionId} style={styles.body}>
-        {!!message && <Text style={styles.message}>{message}</Text>}
+      <View
+        nativeID={descriptionId}
+        style={[styles.body, atStart && styles.bodyStart]}
+      >
+        {!!message && (
+          <Text style={[styles.message, atStart && styles.messageStart]}>
+            {message}
+          </Text>
+        )}
         {typeof children === "string" ? (
-          <Text style={styles.message}>{children}</Text>
+          <Text style={[styles.message, atStart && styles.messageStart]}>
+            {children}
+          </Text>
         ) : (
           children
         )}
@@ -180,6 +193,8 @@ const makeStyles = (theme: Theme) =>
       width: "100%",
       gap: theme.spacing.s,
     },
+    bodyStart: { alignItems: "flex-start" },
+    messageStart: { textAlign: "left" },
     message: {
       ...theme.typography.bodyLarge,
       color: theme.colors.onSurfaceVariant,

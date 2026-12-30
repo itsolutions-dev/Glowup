@@ -98,6 +98,10 @@ export interface LayoutNode {
   /** A grid container's own grid (and a Form's). */
   columns?: number;
   children?: LayoutNode[];
+  /** A container's space between its cells (or its children), in dp; left out, the page's. */
+  gap?: number;
+  /** A container's inner margin, in dp; left out, the component's own. */
+  padding?: number;
   /** A TabbedPanel's panels. */
   tabs?: TabPanel[];
   /** A field inside a Form. */
@@ -108,6 +112,8 @@ export interface GridSettings {
   columns: number;
   rowHeight: number;
   gap: number;
+  /** The margin around the page's grid, in dp; left out, none. */
+  padding?: number;
   /**
    * The page's height, in a view, is divided into this many rows (1–48):
    * `rowHeight` is the least a row gets. Left out, a row is `rowHeight` tall.
@@ -133,7 +139,7 @@ export const emptyDocument = (name: string): LayoutDocument => ({
   format: "glowup-layout",
   version: 2,
   name,
-  grid: { columns: 12, rowHeight: 48, gap: 16 },
+  grid: { columns: 12, rowHeight: 48, gap: 8 },
   items: [],
 });
 

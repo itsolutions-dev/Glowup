@@ -5,6 +5,7 @@
 import type { LayoutDocument, LayoutNode, NodeId } from "./document";
 import { YIELD_TO } from "./document";
 import { isFitRows, isLastDown, overlaps } from "./engine";
+import { arrangementOf, isSpacing } from "./layout";
 import { acceptsChild, entryFor } from "./registry";
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -91,7 +92,13 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
       if (node.text !== undefined && entry && entry.kind !== "text") {
         problems.push(`${node.id}: text on a ${entry.kind}`);
       }
-      if (entry?.kind === "grid" && layout && node.columns !== layout.w) {
+      const arrangement = arrangementOf(node);
+      for (const key of ["gap", "padding"] as const) {
+        if (node[key] !== undefined && !isSpacing(node[key])) {
+          problems.push(`${node.id}: ${key} ${node[key]} is off the scale`);
+        }
+      }
+      if (arrangement === "grid" && layout && node.columns !== layout.w) {
         problems.push(`${node.id}: columns ${node.columns}, width ${layout.w}`);
       }
       if (entry?.kind === "tabs") {
@@ -135,7 +142,7 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
         visit(
           node.children,
           {
-            columns: entry?.kind === "grid" ? (node.columns ?? 0) : null,
+            columns: arrangement === "grid" ? (node.columns ?? 0) : null,
             parent,
           },
           inner,
@@ -151,6 +158,9 @@ export const checkDocument = (doc: LayoutDocument): string[] => {
     problems.push(
       `grid: fitRows ${doc.grid.fitRows} is not a whole number 1 to 48`,
     );
+  }
+  if (doc.grid.padding !== undefined && !isSpacing(doc.grid.padding)) {
+    problems.push(`grid: padding ${doc.grid.padding} is off the scale`);
   }
   visit(doc.items, { columns: doc.grid.columns }, null);
   return problems;

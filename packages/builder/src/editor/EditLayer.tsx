@@ -45,6 +45,7 @@ import type {
 } from "../core/document";
 import { slotOf } from "../core/document";
 import { extent } from "../core/engine";
+import { arrangementOf, slotGrid } from "../core/layout";
 import {
   canPlace,
   duplicateNode,
@@ -97,6 +98,10 @@ interface Layer {
   doc: LayoutDocument;
   editor: Editor;
   pageWidth: number;
+  /** The height the page's grid fills, in dp; undefined when not known. */
+  pageHeight?: number;
+  /** A page row as drawn. */
+  pageRowHeight: number;
   /** The height each auto node's content measured: boxes and cells settle with them. */
   heights: MeasuredHeights;
   /** The size each floating node is drawn at: no cell is painted under it. */
@@ -170,11 +175,20 @@ const ZoneCells = ({
   /** A container's grid: the height it is drawn in. */
   height?: number;
 }) => {
-  const { doc, stacked, heights: measured, floats } = useLayer();
+  const {
+    doc,
+    stacked,
+    heights: measured,
+    floats,
+    pageHeight,
+    pageRowHeight,
+  } = useLayer();
   const { theme } = useTheme();
   const landing = useContext(LandingContext);
   if (stacked) return null;
-  const { rowHeight, gap } = doc.grid;
+  const grid = slotGrid(doc, slot, pageRowHeight) ?? doc.grid;
+  const { rowHeight, gap } = grid;
+  const available = slot.kind === "page" ? pageHeight : height;
   const here = landing && landing.slot === slotKey(slot) ? landing : null;
   // As the render tree draws them: no cell over an auto node's content, a
   // fill drawn to the bottom, or a floating node.
@@ -183,17 +197,18 @@ const ZoneCells = ({
     : drawnCells({
         nodes,
         columns,
-        grid: doc.grid,
+        grid,
         heights: measured,
         floats,
         margin: theme.spacing.m,
         width,
-        height,
+        height: available,
       }).taken;
   const reach = extent(here ? [...taken, here.placement] : taken).rows;
   const rows =
     slot.kind === "page"
-      ? (here?.pageRows ?? settledPageRows(nodes, measured, doc.grid, false))
+      ? (here?.pageRows ??
+        settledPageRows(nodes, measured, grid, false, pageHeight))
       : Math.max(reach, Math.floor(((height ?? 0) + gap) / (rowHeight + gap)));
   return (
     <GridCells
@@ -251,9 +266,24 @@ export const NodeActions = ({
   </>
 );
 
-const Chrome = ({ node }: { node: LayoutNode }) => {
+const Chrome = ({
+  node,
+  drawn,
+}: {
+  node: LayoutNode;
+  /** The cells it is drawn on: a fill is resized from where it reaches. */
+  drawn?: GridPlacement;
+}) => {
   const layer = useLayer();
-  const { doc, styles, pageWidth, stacked, onResize, onResizeCancel } = layer;
+  const {
+    doc,
+    styles,
+    pageWidth,
+    pageRowHeight,
+    stacked,
+    onResize,
+    onResizeCancel,
+  } = layer;
   const rects = useRects();
   const { layout } = node;
   const slot = slotOf(doc, node.id);
@@ -265,21 +295,26 @@ const Chrome = ({ node }: { node: LayoutNode }) => {
       : slot
         ? (rects.get(`inner:${slot.parent}`)?.width ?? 0)
         : 0;
-  const widthOnly = !!(layout?.auto || layout?.fill);
+  const widthOnly = !!layout?.auto;
+  const grid = slot ? slotGrid(doc, slot, pageRowHeight) : null;
+  // A fill reaches further than its own rows: pulled from where it is drawn.
+  const start =
+    layout?.fill && drawn ? { ...layout, h: drawn.h } : (layout ?? null);
   return (
     <>
-      {layout && columns && !stacked ? (
+      {start && columns && grid && !stacked ? (
         <GridResizeHandles
           handles={widthOnly ? WIDTH_ONLY : undefined}
           onResize={(handle, dx, dy, done) =>
             onResize(
               node.id,
               resizePlacement(
-                layout,
+                // Only a height pull starts from where a fill reaches.
+                /[ns]/.test(handle) ? start : layout!,
                 handle,
                 dx,
                 widthOnly ? 0 : dy,
-                cellPitch(width, columns, doc.grid),
+                cellPitch(width, columns, grid),
               ),
               done,
             )
@@ -289,7 +324,7 @@ const Chrome = ({ node }: { node: LayoutNode }) => {
       ) : null}
       <View pointerEvents="none" style={styles.selected} />
       <Typography variant="labelSmall" style={styles.label}>
-        {node.type}
+        {layer.labels.components[node.type] ?? node.type}
       </Typography>
       <View style={styles.actions}>
         <NodeActions
@@ -305,8 +340,10 @@ const Chrome = ({ node }: { node: LayoutNode }) => {
 };
 
 /** The chrome, but not during a move (the box stays where it was); during a resize it stays (its handle is the one being pulled). */
-const ChromeUnlessMoving = ({ node }: { node: LayoutNode }) =>
-  useContext(LandingContext)?.moving ? null : <Chrome node={node} />;
+const ChromeUnlessMoving = (props: {
+  node: LayoutNode;
+  drawn?: GridPlacement;
+}) => (useContext(LandingContext)?.moving ? null : <Chrome {...props} />);
 
 /** A grid container's (or the shown tab panel's) own grid, where the render tree measured it. */
 const InnerZone = ({
@@ -355,7 +392,12 @@ const InnerZone = ({
           width={rect.width}
           height={rect.height}
         />
-        <Boxes nodes={nodes} columns={columns} height={rect.height} />
+        <Boxes
+          slot={slot}
+          nodes={nodes}
+          columns={columns}
+          height={rect.height}
+        />
       </Droppable>
     </View>
   );
@@ -473,7 +515,7 @@ const MeasuredBoxes = ({ nodes }: { nodes: LayoutNode[] }) => (
 const Inside = ({ node }: { node: LayoutNode }) => {
   const { doc, editor, stacked } = useLayer();
   const entry = entryFor(node.type);
-  const kind = entry?.kind;
+  const kind = arrangementOf(node);
   // Stacked, every container's children sit where they were drawn; its tabs
   // still switch panels.
   if (stacked) {
@@ -548,8 +590,10 @@ const Inside = ({ node }: { node: LayoutNode }) => {
 const Box = ({
   node,
   style,
+  drawn,
 }: {
   node: LayoutNode;
+  drawn?: GridPlacement;
   style: React.ComponentProps<typeof View>["style"];
 }) => {
   const { doc, editor, styles, stacked, labels } = useLayer();
@@ -561,7 +605,11 @@ const Box = ({
     onPointerLeave: () => setHovered(false),
   } as object;
   const placeholders = useMemo(
-    () => ({ empty: labels.emptyContainer, library: labels.libraryWidget }),
+    () => ({
+      empty: labels.emptyContainer,
+      library: labels.libraryWidget,
+      names: labels.components,
+    }),
     [labels],
   );
   return (
@@ -601,7 +649,7 @@ const Box = ({
       {hovered && !selected ? (
         <View pointerEvents="none" style={styles.hovered} />
       ) : null}
-      {selected ? <ChromeUnlessMoving node={node} /> : null}
+      {selected ? <ChromeUnlessMoving node={node} drawn={drawn} /> : null}
     </View>
   );
 };
@@ -614,29 +662,33 @@ const Boxes = React.memo(function Boxes({
   nodes,
   columns,
   height,
+  slot,
 }: {
   nodes: LayoutNode[];
   columns: number;
-  /** A container's grid: the height it is drawn in, which a fill reaches. */
+  slot: Slot;
+  /** The height the grid is drawn in, which a fill reaches. */
   height?: number;
 }) {
-  const { doc, heights } = useLayer();
+  const { doc, heights, pageRowHeight } = useLayer();
+  const grid = slotGrid(doc, slot, pageRowHeight) ?? doc.grid;
   // Where the render tree draws each node: an auto one at its content's
   // height, a fill down to the grid's bottom (never written to the document).
-  const placements = settledPlacements(nodes, heights, doc.grid, height ?? 0);
-  const boxes = settledBoxes(nodes, heights, doc.grid, height ?? 0);
+  const placements = settledPlacements(nodes, heights, grid, height ?? 0);
+  const boxes = settledBoxes(nodes, heights, grid, height ?? 0);
   return (
     <>
       {inCells(nodes).map((node) => (
         <Box
           key={node.id}
           node={node}
+          drawn={placements.get(node.id)}
           style={{
             ...boxPlacement(
               placements.get(node.id) ?? (node.layout as GridPlacement),
               columns,
-              doc.grid.rowHeight,
-              doc.grid.gap,
+              grid.rowHeight,
+              grid.gap,
             ),
             ...boxes.get(node.id),
           }}
@@ -651,6 +703,8 @@ export const EditLayer = ({
   editor,
   landing = null,
   pageWidth,
+  pageHeight,
+  pageRowHeight,
   heights,
   floats,
   stacked = false,
@@ -663,6 +717,10 @@ export const EditLayer = ({
   landing?: Landing | null;
   /** The page grid's width, for a resize's cell size. */
   pageWidth: number;
+  /** The height the page's grid fills, in dp; undefined when not known. */
+  pageHeight?: number;
+  /** A page row as drawn; left out, the document's. */
+  pageRowHeight?: number;
   /** The height each auto node's content measured on the canvas. */
   heights: MeasuredHeights;
   /** The size each floating node is drawn at on the canvas. */
@@ -682,6 +740,8 @@ export const EditLayer = ({
       editor,
       styles,
       pageWidth,
+      pageHeight,
+      pageRowHeight: pageRowHeight ?? doc.grid.rowHeight,
       heights,
       floats,
       stacked,
@@ -695,6 +755,8 @@ export const EditLayer = ({
       editor,
       styles,
       pageWidth,
+      pageHeight,
+      pageRowHeight,
       heights,
       floats,
       stacked,
@@ -730,7 +792,12 @@ export const EditLayer = ({
           {stacked ? (
             <MeasuredBoxes nodes={doc.items} />
           ) : (
-            <Boxes nodes={doc.items} columns={doc.grid.columns} />
+            <Boxes
+              slot={PAGE}
+              nodes={doc.items}
+              columns={doc.grid.columns}
+              height={pageHeight}
+            />
           )}
         </Droppable>
       </LayerContext.Provider>

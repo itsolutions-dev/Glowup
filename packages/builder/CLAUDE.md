@@ -10,7 +10,7 @@ when the API or a behaviour changes.
   `ADDON_PACKAGES`): keep to it by hand.
 - **Knows no app.** No app's entities, routes or words in here: what a binding, an action or a library widget means is the
   app's, through `BuilderHost`. The editor's words come through `labels` (`EditorLabels`): `ITALIAN_LABELS` is the default,
-  `ENGLISH_LABELS` the English set, and a new word goes into both, never into a component.
+  `ENGLISH_LABELS` the English set, and a new word goes into both, never into a component. The manifest's names and prop labels are translated in `editor/italian.ts`: a new component or prop gets its line there.
 - **Colours are roles, never values.** The document holds `{ role, variant }` only (a prop, a rule); `colorForProp` turns it into
   a role's name or the theme's colour when a node is drawn. Every style value comes from the theme's tokens.
 - **The generated JSON is never edited by hand.** `src/glowup/props.generated.json` (the Glowup components' prop descriptors)

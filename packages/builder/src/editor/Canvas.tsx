@@ -16,10 +16,11 @@ import React, {
   useState,
   type MutableRefObject,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import {
   Chip,
   DragDropProvider,
+  fitRowHeight,
   ScrollArea,
   Typography,
   useDragScroll,
@@ -46,8 +47,14 @@ import {
   slotOf,
   walk,
 } from "../core/document";
-import { growToFit, placeNode, slotColumns, slotKey } from "../core/operations";
-import { entryFor } from "../core/registry";
+import {
+  growToFit,
+  placeNode,
+  setLayoutFlag,
+  slotColumns,
+  slotKey,
+} from "../core/operations";
+import { arrangementOf, slotGrid } from "../core/layout";
 import { createRects, RectsProvider, useRects } from "../render/rects";
 import { RenderTree } from "../render/RenderTree";
 import {
@@ -67,6 +74,73 @@ import type { Editor } from "./useEditor";
 
 const GROWS = new Set(["grid", "flow", "tabs"]);
 
+/** The canvas's padding around the page: above (the selection's label), below, aside. */
+const PAD = { top: 48, bottom: 24, side: 24 };
+
+/** The page area the app draws the document in, in dp: what `LayoutView` fills. */
+export interface PageSize {
+  width?: number;
+  height: number;
+}
+
+/** How the page stands on the canvas, for a drop, a resize and a growth. */
+interface PageMetrics {
+  /** The height the grid fills, the page's padding left out; undefined when unknown. */
+  height?: number;
+  /** A page row as drawn (`fitRows` divides the height). */
+  rowHeight: number;
+}
+
+const metricsOf = (
+  doc: LayoutDocument,
+  pageHeight: number | undefined,
+): PageMetrics => {
+  const { rowHeight, gap, fitRows, padding = 0 } = doc.grid;
+  const height =
+    pageHeight === undefined
+      ? undefined
+      : Math.max(0, pageHeight - 2 * padding);
+  return {
+    height,
+    rowHeight:
+      fitRows && height !== undefined
+        ? fitRowHeight(height, fitRows, rowHeight, gap)
+        : rowHeight,
+  };
+};
+
+/**
+ * A resize committed or drawn: on the page, a node pulled down to the last row
+ * the page shows fills it (`fill`), and one pulled up from there no longer
+ * does; in a container, pulling a fill's height takes the fill away.
+ */
+const resized = (
+  doc: LayoutDocument,
+  id: NodeId,
+  placement: GridPlacement,
+  page: PageMetrics,
+): LayoutDocument => {
+  const next = placeNode(doc, id, placement);
+  const slot = slotOf(doc, id);
+  const node = findNode(doc, id);
+  if (!slot || !node?.layout || node.layout.auto) return next;
+  const { gap, fitRows } = doc.grid;
+  if (slot.kind === "page" && page.height !== undefined) {
+    // The last row of the page: `fitRows` divides it into exactly so many.
+    const rows =
+      fitRows ?? Math.floor((page.height + gap) / (page.rowHeight + gap));
+    const pulled =
+      placement.y + placement.h !== node.layout.y + node.layout.h ||
+      placement.h !== node.layout.h;
+    return pulled
+      ? setLayoutFlag(next, id, "fill", placement.y + placement.h >= rows)
+      : next;
+  }
+  return node.layout.fill && placement.h !== node.layout.h
+    ? setLayoutFlag(next, id, "fill", false)
+    : next;
+};
+
 /** The height of `rows` rows with the gaps between them. */
 const rowsHeight = (doc: LayoutDocument, rows: number) =>
   rows * doc.grid.rowHeight + (rows - 1) * doc.grid.gap;
@@ -75,14 +149,17 @@ const rowsHeight = (doc: LayoutDocument, rows: number) =>
  * Where the dragged node would land, as one object per landing place: the
  * caller re-renders once per cell crossed, not once per pixel (§18).
  */
-const useDropPlan = (doc: LayoutDocument): DropPlan | null => {
+const useDropPlan = (
+  doc: LayoutDocument,
+  pageRowHeight: number,
+): DropPlan | null => {
   const last = useRef<{ key: string | null; plan: DropPlan | null }>({
     key: null,
     plan: null,
   });
   return useDragState((state) => {
     const plan = state.active
-      ? dropTarget(doc, state.active, state.over)
+      ? dropTarget(doc, state.active, state.over, pageRowHeight)
       : null;
     const key = targetKey(plan);
     if (key !== last.current.key) last.current = { key, plan };
@@ -120,7 +197,7 @@ const FloatingStrip = ({ editor }: { editor: Editor }) => {
         <Chip
           key={node.id}
           testID={`floating-${node.id}`}
-          label={node.type}
+          label={labels.components[node.type] ?? node.type}
           icon="layers-outline"
           variant="outlined"
           size="small"
@@ -137,11 +214,20 @@ const CanvasBody = ({
   drawnRef,
   width,
   stacked,
+  pageHeight,
+  pageWidth: given,
+  overflows,
   selectionActions,
 }: {
   editor: Editor;
   drawnRef: Drawn;
   width?: number;
+  /** The page area's height, in dp; undefined when not known. */
+  pageHeight?: number;
+  /** The page area's width, when the app gives it. */
+  pageWidth?: number;
+  /** The page is wider than the canvas: it scrolls sideways. */
+  overflows: boolean;
   stacked: boolean;
   selectionActions?: (node: LayoutNode) => SelectionAction[];
 }) => {
@@ -153,9 +239,14 @@ const CanvasBody = ({
   // phone's the grids stack, as a phone will draw them, and nothing aims at a
   // cell: no drag, no handles, no growing to the stacked heights.
   const { doc, amend } = editor;
-  const plan = useDropPlan(doc);
+  const page = useMemo(() => metricsOf(doc, pageHeight), [doc, pageHeight]);
+  const plan = useDropPlan(doc, page.rowHeight);
   const placeholders = useMemo(
-    () => ({ empty: labels.emptyContainer, library: labels.libraryWidget }),
+    () => ({
+      empty: labels.emptyContainer,
+      library: labels.libraryWidget,
+      names: labels.components,
+    }),
     [labels],
   );
 
@@ -181,10 +272,10 @@ const CanvasBody = ({
       apply(
         drawnRef.current?.key === key
           ? drawnRef.current.doc
-          : placeNode(doc, id, placement),
+          : resized(doc, id, placement, page),
       );
     },
-    [apply, doc, drawnRef],
+    [apply, doc, drawnRef, page],
   );
   const onResizeCancel = useCallback(() => setResizing(null), []);
   const [pageWidth, setPageWidth] = useState(0);
@@ -216,12 +307,12 @@ const CanvasBody = ({
     if (plan) return applyPlan(doc, plan);
     if (resizing) {
       return {
-        doc: placeNode(doc, resizing.id, resizing.placement),
+        doc: resized(doc, resizing.id, resizing.placement, page),
         id: resizing.id,
       };
     }
     return null;
-  }, [doc, plan, resizing]);
+  }, [doc, plan, resizing, page]);
   const draft = placed?.doc ?? null;
   // Committing the very draft that was drawn keeps its node objects, so the
   // heights the render tree measured on it still count (and a cancelled
@@ -243,15 +334,17 @@ const CanvasBody = ({
     // the bottom, floating nodes at their corners.
     const inner =
       slot.kind === "page" ? null : rects.get(`inner:${slot.parent}`);
+    const grid = slotGrid(draft, slot, page.rowHeight);
+    if (!grid) return null;
     const drawn = drawnCells({
       nodes: slotNodes(draft, slot),
       columns,
-      grid: draft.grid,
+      grid,
       heights,
       floats,
       margin: theme.spacing.m,
       width: inner ? inner.width : pageWidth,
-      height: inner?.height,
+      height: inner ? inner.height : page.height,
     });
     const placement = drawn.placements.get(id);
     if (!placement) return null;
@@ -260,10 +353,27 @@ const CanvasBody = ({
       placement,
       // The node itself too: no cell is drawn over it, its landing rect is.
       taken: drawn.taken,
-      pageRows: settledPageRows(draft.items, heights, draft.grid, true),
+      pageRows: settledPageRows(
+        draft.items,
+        heights,
+        { ...draft.grid, rowHeight: page.rowHeight },
+        true,
+        page.height,
+      ),
       moving: plan !== null,
     };
-  }, [doc, draft, placed, plan, heights, floats, rects, theme, pageWidth]);
+  }, [
+    doc,
+    draft,
+    placed,
+    plan,
+    heights,
+    floats,
+    rects,
+    theme,
+    pageWidth,
+    page,
+  ]);
 
   // A container grows to hold its content (§11.3.5), folded into the edit
   // that made it grow: only one the present edit changed (operations rebuild
@@ -272,22 +382,119 @@ const CanvasBody = ({
   // An `auto` or `fill` container's height is drawn, never written
   // (`growToFit`). A draft's measurements are not the document's: they wait
   // for the drop.
+  // Only the first measure of a node object counts, and a grown one counts as
+  // measured: a later measure of the same node (content loading, the window
+  // resized, a preview switched) is no edit and writes nothing.
+  const measuredNodes = useRef(new WeakSet<LayoutNode>());
   const onContentHeight = useCallback(
-    (id: NodeId, height: number) => {
+    (id: NodeId, height: number, drawn: LayoutNode) => {
+      if (measuredNodes.current.has(drawn)) return;
+      measuredNodes.current.add(drawn);
       amend((current, edited) => {
         const node = findNode(current, id);
-        return edited &&
-          node &&
-          node !== findNode(edited, id) &&
-          GROWS.has(entryFor(node.type)?.kind ?? "")
-          ? growToFit(current, id, height)
-          : current;
+        if (
+          !edited ||
+          !node ||
+          node === findNode(edited, id) ||
+          !GROWS.has(arrangementOf(node) ?? "")
+        ) {
+          return current;
+        }
+        const next = growToFit(current, id, height, page.rowHeight);
+        const grown = next === current ? null : findNode(next, id);
+        if (grown) measuredNodes.current.add(grown);
+        return next;
       });
     },
-    [amend],
+    [amend, page.rowHeight],
   );
 
   const shown = draft ?? doc;
+  const padding = shown.grid.padding ?? 0;
+  const rows = settledPageRows(
+    shown.items,
+    heights,
+    { ...shown.grid, rowHeight: page.rowHeight },
+    draft !== null,
+  );
+  const contentHeight =
+    rowsHeight(
+      { ...shown, grid: { ...shown.grid, rowHeight: page.rowHeight } },
+      rows,
+    ) +
+    2 * padding;
+  const frameWidth = width ?? given;
+  const frame = (
+    <View
+      testID="canvas-frame"
+      style={[
+        themed.frame,
+        frameWidth !== undefined && {
+          width: frameWidth,
+          // A device's width shrinks with the canvas; the page area's does not.
+          ...(width !== undefined ? { maxWidth: "100%" as const } : {}),
+          alignSelf: "center",
+        },
+      ]}
+    >
+      {/* Outside the page's width, so the page is exactly the device's. */}
+      <View pointerEvents="none" style={themed.outline} />
+      <View
+        testID="canvas-page"
+        style={{ minHeight: Math.max(contentHeight, pageHeight ?? 0) }}
+      >
+        <ViewportProvider width={width}>
+          <RenderTree
+            doc={shown}
+            dimmed={plan && placed ? placed.id : null}
+            tabs={editor.tabs}
+            stacked={stacked}
+            placeholders={placeholders}
+            pageHeight={pageHeight}
+            onContentHeight={draft || stacked ? undefined : onContentHeight}
+            onAutoHeight={stacked ? undefined : onAutoHeight}
+            onFloatSize={stacked ? undefined : onFloatSize}
+          />
+        </ViewportProvider>
+        {/* Where the screen ends, when the page is taller and scrolls. */}
+        {pageHeight !== undefined && contentHeight > pageHeight ? (
+          <View
+            testID="canvas-page-end"
+            pointerEvents="none"
+            style={[themed.pageEnd, { top: pageHeight }]}
+          />
+        ) : null}
+        <View
+          testID="edit-layer"
+          style={[
+            StyleSheet.absoluteFill,
+            padding > 0 && {
+              top: padding,
+              right: padding,
+              bottom: padding,
+              left: padding,
+            },
+          ]}
+          onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
+        >
+          <EditLayer
+            doc={doc}
+            editor={editor}
+            landing={landing}
+            pageWidth={pageWidth}
+            pageHeight={page.height}
+            pageRowHeight={page.rowHeight}
+            heights={heights}
+            floats={floats}
+            stacked={stacked}
+            onResize={onResize}
+            onResizeCancel={onResizeCancel}
+            selectionActions={selectionActions}
+          />
+        </View>
+      </View>
+    </View>
+  );
   return (
     <ScrollArea
       {...scroll}
@@ -304,59 +511,19 @@ const CanvasBody = ({
         </Typography>
       ) : null}
       <FloatingStrip editor={editor} />
-      <View
-        testID="canvas-frame"
-        style={[
-          themed.frame,
-          width !== undefined && {
-            width,
-            maxWidth: "100%",
-            alignSelf: "center",
-          },
-        ]}
-      >
-        {/* Outside the page's width, so the page is exactly the device's. */}
-        <View pointerEvents="none" style={themed.outline} />
-        <View
-          style={{
-            minHeight: rowsHeight(
-              doc,
-              settledPageRows(shown.items, heights, shown.grid, draft !== null),
-            ),
-          }}
+      {overflows ? (
+        // Room above for the top row's chrome, which this scroller would clip.
+        <ScrollView
+          horizontal
+          testID="canvas-sideways"
+          style={styles.sideways}
+          contentContainerStyle={styles.sidewaysContent}
         >
-          <ViewportProvider width={width}>
-            <RenderTree
-              doc={shown}
-              dimmed={plan && placed ? placed.id : null}
-              tabs={editor.tabs}
-              stacked={stacked}
-              placeholders={placeholders}
-              onContentHeight={draft || stacked ? undefined : onContentHeight}
-              onAutoHeight={stacked ? undefined : onAutoHeight}
-              onFloatSize={stacked ? undefined : onFloatSize}
-            />
-          </ViewportProvider>
-          <View
-            testID="edit-layer"
-            style={StyleSheet.absoluteFill}
-            onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
-          >
-            <EditLayer
-              doc={doc}
-              editor={editor}
-              landing={landing}
-              pageWidth={pageWidth}
-              heights={heights}
-              floats={floats}
-              stacked={stacked}
-              onResize={onResize}
-              onResizeCancel={onResizeCancel}
-              selectionActions={selectionActions}
-            />
-          </View>
-        </View>
-      </View>
+          {frame}
+        </ScrollView>
+      ) : (
+        frame
+      )}
     </ScrollArea>
   );
 };
@@ -366,6 +533,7 @@ export const Canvas = ({
   left,
   width,
   stacked = false,
+  pageSize,
   selectionActions,
   onDragStart,
   onDragFinish,
@@ -379,6 +547,11 @@ export const Canvas = ({
   width?: number;
   /** A phone's arrangement: the grids stack, nothing is dragged or resized. */
   stacked?: boolean;
+  /**
+   * The page area the app draws the document in: the canvas's page is that
+   * wide and tall. Left out, as tall as the canvas.
+   */
+  pageSize?: PageSize;
   /** The app's actions on the selected node, beside duplicate and delete. */
   selectionActions?: (node: LayoutNode) => SelectionAction[];
   /** Drawn left of the canvas, inside its drag and drop: what it adds from. */
@@ -386,9 +559,30 @@ export const Canvas = ({
 }) => {
   const rects = useMemo(() => createRects(), []);
   const drawnRef: Drawn = useRef(null);
+  // The canvas's own size: the page's height when the app gives none.
+  const [view, setView] = useState({ width: 0, height: 0 });
+  const measured = view.height - PAD.top - PAD.bottom;
+  const pageHeight = stacked
+    ? undefined
+    : (pageSize?.height ?? (measured > 0 ? measured : undefined));
+  const pageWidth =
+    stacked || width !== undefined ? undefined : pageSize?.width;
+  const overflows =
+    pageWidth !== undefined &&
+    view.width > 0 &&
+    pageWidth > view.width - 2 * PAD.side;
+  const pageHeightRef = useRef(pageHeight);
+  useEffect(() => {
+    pageHeightRef.current = pageHeight;
+  }, [pageHeight]);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     onDragFinish?.();
-    const plan = dropTarget(editor.doc, active, over);
+    const plan = dropTarget(
+      editor.doc,
+      active,
+      over,
+      metricsOf(editor.doc, pageHeightRef.current).rowHeight,
+    );
     if (!plan) return;
     const drawn = drawnRef.current;
     const placed =
@@ -408,13 +602,29 @@ export const Canvas = ({
       >
         <View style={styles.row}>
           {left}
-          <CanvasBody
-            editor={editor}
-            drawnRef={drawnRef}
-            width={width}
-            stacked={stacked}
-            selectionActions={selectionActions}
-          />
+          <View
+            testID="canvas-viewport"
+            style={styles.viewport}
+            onLayout={(event) => {
+              const next = event.nativeEvent.layout;
+              setView((now) =>
+                now.width === next.width && now.height === next.height
+                  ? now
+                  : { width: next.width, height: next.height },
+              );
+            }}
+          >
+            <CanvasBody
+              editor={editor}
+              drawnRef={drawnRef}
+              width={width}
+              stacked={stacked}
+              pageHeight={pageHeight}
+              pageWidth={pageWidth}
+              overflows={overflows}
+              selectionActions={selectionActions}
+            />
+          </View>
         </View>
       </DragDropProvider>
     </RectsProvider>
@@ -423,10 +633,17 @@ export const Canvas = ({
 
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: "row" },
+  viewport: { flex: 1 },
   scroller: { flexGrow: 1, flexShrink: 1 },
+  sideways: { flexGrow: 0, marginTop: -PAD.top },
+  sidewaysContent: { flexGrow: 1, paddingTop: PAD.top },
   // Room above the top row for a selected node's label and buttons, which a
   // scroll view would otherwise clip; room below for the last row's handles.
-  content: { paddingTop: 48, paddingBottom: 24, paddingHorizontal: 24 },
+  content: {
+    paddingTop: PAD.top,
+    paddingBottom: PAD.bottom,
+    paddingHorizontal: PAD.side,
+  },
   // As far above the page as the content's top padding: the selection's label fits between.
   note: { textAlign: "center", marginBottom: 48 },
   strip: {
@@ -442,6 +659,14 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     backdrop: { backgroundColor: theme.colors.surfaceContainer },
     frame: { backgroundColor: theme.colors.surface },
+    pageEnd: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      borderTopWidth: 1,
+      borderStyle: "dashed",
+      borderColor: theme.colors.outline,
+    },
     outline: {
       position: "absolute",
       top: -1,

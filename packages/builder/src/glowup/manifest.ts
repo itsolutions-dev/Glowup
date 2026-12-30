@@ -36,6 +36,19 @@ const entry = (
   ...more,
 });
 
+/** A new container's spacing: closer than the components' own 16. */
+const SPACED = { spacing: { gap: 8, padding: 8 } };
+/** A new container with no margin of its own. */
+const FLUSH = { spacing: { gap: 8, padding: 0 } };
+/** A row or a column: a new one places its children in cells, as every container. */
+const GRIDDED = { startsAsGrid: true as const };
+/** A stack, spaced by its own `spacing` prop while it flows. */
+const STACK = {
+  ...GRIDDED,
+  ownGap: true as const,
+  spacing: { padding: 0 },
+};
+
 /** A field: bound by a Form inside one, held in state outside. */
 const field = (
   valueProp: string,
@@ -110,20 +123,22 @@ const ENTRIES: ManifestEntry[] = [
     defaultText: "Text",
   }),
   entry("Divider", "leaf", [F, "minus"], [6, 1], [1, 1]),
-  entry("Paper", "grid", [F, "card-outline"], [6, 4], [2, 2]),
+  entry("Paper", "grid", [F, "card-outline"], [6, 4], [2, 2], SPACED),
   entry("Card", "grid", [F, "card-text-outline"], [6, 4], [2, 2], {
     defaultProps: { variant: "outlined" },
+    ...SPACED,
   }),
   entry("CardTitle", "leaf", [F, "format-title"], [6, 1], [2, 1], {
     defaultProps: { title: "Title" },
   }),
-  entry("CardContent", "grid", [F, "card-text"], [6, 3], [2, 1]),
+  entry("CardContent", "grid", [F, "card-text"], [6, 3], [2, 1], SPACED),
   entry("CardCover", "leaf", [F, "image-area"], [6, 3], [2, 2], {
     defaultProps: { source: PLACEHOLDER, alt: "Cover" },
   }),
   entry("CardActions", "flow", [F, "gesture-tap-button"], [6, 1], [2, 1], {
     direction: "row",
     accepts: ["Button", "IconButton", "ProgressButton"],
+    ...GRIDDED,
   }),
   entry("Icon", "leaf", [F, "star-outline"], [1, 1], [1, 1], {
     defaultProps: { source: "star-outline" },
@@ -265,6 +280,7 @@ const ENTRIES: ManifestEntry[] = [
     ...field("value", "onChange", ""),
   }),
   entry("FormControl", "flow", [I, "form-select"], [4, 2], [1, 1], {
+    ...GRIDDED,
     direction: "column",
   }),
   entry("DateTimePicker", "leaf", [I, "calendar-clock"], [4, 2], [2, 2], {
@@ -285,7 +301,10 @@ const ENTRIES: ManifestEntry[] = [
   entry("HelperText", "text", [I, "help-circle-outline"], [4, 1], [1, 1], {
     defaultText: "Helper text",
   }),
-  entry("Form", "grid", [I, "form-select"], [6, 4], [2, 2], { form: true }),
+  entry("Form", "grid", [I, "form-select"], [6, 4], [2, 2], {
+    form: true,
+    ...FLUSH,
+  }),
 
   // Data display
   entry("Avatar", "leaf", [D, "account-circle-outline"], [1, 1], [1, 1], {
@@ -296,6 +315,7 @@ const ENTRIES: ManifestEntry[] = [
     defaultProps: { label: "Active" },
   }),
   entry("DataGrid", "leaf", [D, "table"], [12, 6], [4, 3], {
+    ownLoading: { while: ["data"], props: { data: [], loading: true } },
     defaultProps: {
       columns: [
         { id: "name", label: "Name" },
@@ -313,6 +333,7 @@ const ENTRIES: ManifestEntry[] = [
   entry("ListSection", "flow", [D, "format-list-group"], [4, 3], [2, 1], {
     direction: "column",
     accepts: ["ListItem", "ListSubheader"],
+    ...GRIDDED,
   }),
   entry("ListSubheader", "text", [D, "format-header-pound"], [4, 1], [1, 1], {
     defaultText: "Section",
@@ -363,6 +384,7 @@ const ENTRIES: ManifestEntry[] = [
     defaultProps: { title: "Title" },
   }),
   entry("Toolbar", "flow", [N, "dots-horizontal"], [6, 1], [1, 1], {
+    ...GRIDDED,
     direction: "row",
   }),
   entry("Breadcrumbs", "leaf", [N, "chevron-double-right"], [6, 1], [2, 1], {
@@ -393,7 +415,13 @@ const ENTRIES: ManifestEntry[] = [
   }),
 
   // Layout
-  entry("PageHeader", "leaf", [L, "page-layout-header"], [12, 2], [4, 1], {
+  // Its actions area holds what is dropped in it, on a grid.
+  entry("PageHeader", "flow", [L, "page-layout-header"], [12, 2], [4, 1], {
+    direction: "row",
+    startsAsGrid: true,
+    ownPadding: true,
+    spacing: { gap: 8 },
+
     defaultProps: { title: "Title", variant: "card" },
     props: [
       ...(PROPS.PageHeader ?? []).filter((prop) => prop.name !== "hero"),
@@ -401,20 +429,30 @@ const ENTRIES: ManifestEntry[] = [
     ],
     render: PageHeaderNode,
   }),
-  entry("Box", "grid", [L, "square-outline"], [6, 4], [1, 1]),
+  entry("Box", "grid", [L, "square-outline"], [6, 4], [1, 1], FLUSH),
   entry("Stack", "flow", [L, "view-sequential-outline"], [4, 3], [1, 1], {
     direction: "column",
+    ...STACK,
   }),
   entry("VStack", "flow", [L, "view-sequential-outline"], [4, 3], [1, 1], {
     direction: "column",
     props: fixedDirection("VStack"),
+    ...STACK,
   }),
   entry("HStack", "flow", [L, "view-column-outline"], [6, 1], [1, 1], {
     direction: "row",
     props: fixedDirection("HStack"),
+    ...STACK,
   }),
   entry("Spacer", "leaf", [L, "arrow-expand-vertical"], [1, 1], [1, 1]),
-  entry("ScrollArea", "grid", [L, "gesture-swipe-vertical"], [6, 4], [2, 2]),
+  entry(
+    "ScrollArea",
+    "grid",
+    [L, "gesture-swipe-vertical"],
+    [6, 4],
+    [2, 2],
+    FLUSH,
+  ),
 ];
 
 /**

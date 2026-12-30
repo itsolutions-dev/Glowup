@@ -55,6 +55,7 @@ const PROPS: PropDescriptor[] = [
     control: "binding",
     group: "data",
     bindable: true,
+    accepts: ["list"],
   },
   { name: "title", label: "Title", control: "text", group: "look" },
   {
@@ -157,6 +158,7 @@ const ChartNode = ({
   title,
   palette,
   showLegend,
+  loading,
 }: Record<string, unknown>) => {
   const { theme } = useTheme();
   // Without rows there is nothing to draw (the canvas shows the mock instead).
@@ -166,6 +168,7 @@ const ChartNode = ({
   const name = typeof title === "string" ? title : "";
   const shared = {
     ...(name ? { title: name } : {}),
+    ...(loading === true ? { loading } : {}),
   };
   const colors = (count: number) =>
     palette === "sequential" && count > 0
@@ -202,6 +205,7 @@ registerComponent({
   palette: { group: "Charts", icon: "chart-bar" },
   props: PROPS,
   render: ChartNode,
+  ownLoading: { while: ["data"], props: { data: [], loading: true } },
   mock: () => ({
     data: [
       { label: "Jan", value: 12 },

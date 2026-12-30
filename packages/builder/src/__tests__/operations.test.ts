@@ -380,6 +380,8 @@ describe("the editing operations, for the palette and the stacks", () => {
     expect(createNode(doc, "Paper")).toEqual({
       id: "n7",
       type: "Paper",
+      gap: 8,
+      padding: 8,
       props: {},
       columns: 6,
       children: [],

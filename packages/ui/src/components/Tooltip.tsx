@@ -20,6 +20,7 @@ import { useTheme, Theme } from "../providers/ThemeProvider";
 import Portal, { usePortalHost } from "./Portal";
 import Button from "./Button";
 import { useEscapeKey } from "./internal/useEscapeKey";
+import { hasBodyPortal, toBody } from "./internal/bodyPortal";
 
 export interface TooltipProps {
   /**
@@ -107,7 +108,9 @@ const Tooltip = ({
   const persistent = rich && !!action;
   // A persistent tip renders inline, right after its anchor, so Tab moves from
   // the anchor into the action; a portalled tip sits at the end of the page.
-  const portalled = hasPortalHost && !persistent;
+  // On the web the document itself takes the tip, with a host or without.
+  const inBody = hasBodyPortal() && !persistent;
+  const portalled = (hasPortalHost || inBody) && !persistent;
   const tipRef = useRef<View>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -343,10 +346,12 @@ const Tooltip = ({
       {/*
         A tooltip cannot use the native Modal the kit's other overlays use: it
         must never take touches. Portalled, it escapes an `overflow: hidden`
-        parent and any sibling stacking context; with no host mounted it stays
-        where it always was, positioned against the anchor.
+        parent and any sibling stacking context (a list row). The web portals it
+        to the document; on iOS and Android, with no host mounted, it stays
+        positioned against the anchor.
       */}
-      {visible && (portalled ? <Portal>{tip}</Portal> : tip)}
+      {visible &&
+        (inBody ? toBody(tip) : portalled ? <Portal>{tip}</Portal> : tip)}
     </View>
   );
 };

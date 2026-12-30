@@ -20,6 +20,7 @@ import React, {
 import { StyleSheet, View } from "react-native";
 import {
   GridLayout,
+  Skeleton,
   TabContent,
   Tabs,
   useTheme,
@@ -32,6 +33,7 @@ import {
   useBuilderHost,
   type BuilderHost,
 } from "../BuilderHost";
+import type { ApiReader, ApiState } from "../core/data";
 import type {
   GridSettings,
   LayoutDocument,
@@ -39,14 +41,19 @@ import type {
 } from "../core/document";
 import { reclaimHidden } from "../core/reclaim";
 import { badgeOf } from "../core/values";
+import { arrangementOf, innerGridOf } from "../core/layout";
 import { entryFor } from "../core/registry";
+import { createApiStore, useApiStore, type ApiStore } from "./apiStore";
 import { BuilderModeProvider } from "./mode";
 import { NodeBoundary } from "./NodeBoundary";
 import {
   COMPONENTS,
   drawNode,
+  gapStyle,
+  gridHolderStyle,
   LibraryRefs,
   noop,
+  paddingStyle,
   tallestPanel,
   type Drawn,
 } from "./shared";
@@ -59,6 +66,9 @@ interface ViewState {
   draw: Draw;
   grid: GridSettings;
   report: Report;
+  api: ApiReader;
+  /** The answers so far: a new one draws the grids again. */
+  version: number;
 }
 
 const ViewContext = createContext<ViewState | null>(null);
@@ -69,21 +79,38 @@ const ViewContext = createContext<ViewState | null>(null);
  * renders. A host that has new answers is a new host. A node that throws
  * while it is resolved carries the error, which its boundary meets.
  */
-const rememberDraw = (host: BuilderHost, theme: Theme): Draw => {
-  // What a node draws as depends on the library widgets above it (a cycle is cut).
-  const cache = new WeakMap<LayoutNode, Map<string, Drawn | null>>();
+const rememberDraw = (
+  host: BuilderHost,
+  theme: Theme,
+  store: ApiStore,
+): Draw => {
+  // What a node draws as depends on the library widgets above it (a cycle is
+  // cut), and on where the `api` reads it made stand.
+  const cache = new WeakMap<
+    LayoutNode,
+    Map<string, { drawn: Drawn | null; reads: [string, ApiState][] }>
+  >();
   return (node, refs) => {
     const key = refs.join("\n");
     let byRefs = cache.get(node);
     if (!byRefs) cache.set(node, (byRefs = new Map()));
-    if (byRefs.has(key)) return byRefs.get(key) as Drawn | null;
+    const kept = byRefs.get(key);
+    if (kept?.reads.every(([one, state]) => store.state(one) === state)) {
+      return kept.drawn;
+    }
+    const reads: [string, ApiState][] = [];
+    const api: ApiReader = (source, params) => {
+      const read = store.read(host, source, params);
+      reads.push([read.key, read.state]);
+      return read.state;
+    };
     let drawn: Drawn | null;
     try {
-      drawn = drawNode(node, host, theme, "view", refs);
+      drawn = drawNode(node, host, theme, "view", refs, api);
     } catch (error) {
       drawn = { node, props: {}, fills: !!node.layout, refs, error };
     }
-    byRefs.set(key, drawn);
+    byRefs.set(key, { drawn, reads });
     return drawn;
   };
 };
@@ -155,17 +182,21 @@ const Controlled = ({
 const ViewGrid = ({
   nodes,
   columns,
+  rowHeight,
+  gap,
   fillHeight,
   fitRows,
   testID,
 }: {
   nodes: LayoutNode[];
   columns: number;
+  rowHeight: number;
+  gap: number;
   fillHeight?: number;
   fitRows?: number;
   testID?: string;
 }) => {
-  const { draw, grid } = useContext(ViewContext) as ViewState;
+  const { draw } = useContext(ViewContext) as ViewState;
   const refs = useContext(LibraryRefs);
   const cells = nodes.filter((node) => node.layout || node.float);
   const shown = drawable(cells, draw, refs);
@@ -199,8 +230,8 @@ const ViewGrid = ({
         corner: node.float!.corner,
       }))}
       columns={columns}
-      rowHeight={grid.rowHeight}
-      gap={grid.gap}
+      rowHeight={rowHeight}
+      gap={gap}
       fillHeight={fillHeight}
       fitRows={fitRows}
       testID={testID}
@@ -223,7 +254,7 @@ const ViewTabs = ({
   node: LayoutNode;
   trailing?: ReactNode;
 }) => {
-  const { grid } = useContext(ViewContext) as ViewState;
+  const { grid, api } = useContext(ViewContext) as ViewState;
   const host = useBuilderHost();
   const panels = node.tabs ?? [];
   const [picked, setPicked] = useState(0);
@@ -234,16 +265,24 @@ const ViewTabs = ({
       <Tabs
         tabs={panels.map((tab) => ({
           label: tab.label,
-          badge: badgeOf(tab.badge, host),
+          badge: badgeOf(
+            tab.badge,
+            host,
+            undefined,
+            host.resolveApi ? api : undefined,
+          ),
         }))}
         activeTab={shown}
         onChange={setPicked}
         trailing={trailing}
       />
       {panel ? (
-        <TabContent activeTab={0}>
+        <TabContent activeTab={0} style={paddingStyle(node)}>
           <View style={{ minHeight: tallestPanel(node, grid) }}>
-            <ViewGrid nodes={panel.children} columns={panel.columns} />
+            <ViewGrid
+              nodes={panel.children}
+              {...innerGridOf(grid, node, panel.columns)}
+            />
           </View>
         </TabContent>
       ) : null}
@@ -251,12 +290,16 @@ const ViewTabs = ({
   );
 };
 
+/** What stands for a component while its data is read. */
+const Loading = () => <Skeleton width="100%" height={48} />;
+
 const ViewBody = ({ drawn }: { drawn: Drawn }) => {
-  const { draw } = useContext(ViewContext) as ViewState;
+  const { draw, grid } = useContext(ViewContext) as ViewState;
   const refs = useContext(LibraryRefs);
   // Met inside the node's boundary, which leaves the node out and reports it.
   if ("error" in drawn) throw drawn.error;
   const { node, props, text } = drawn;
+  if (drawn.loading) return <Loading />;
   const entry = entryFor(node.type);
   if (entry?.kind === "tabs") {
     return <ViewTabs node={node} trailing={props.trailing as ReactNode} />;
@@ -264,22 +307,30 @@ const ViewBody = ({ drawn }: { drawn: Drawn }) => {
 
   const Component = entry?.render ?? COMPONENTS[node.type];
   if (!Component) return null;
-  const fill = [styles.fill, props.style];
+  const fill = [styles.fill, props.style, paddingStyle(node)];
 
-  if (entry?.kind === "grid") {
+  if (entry && arrangementOf(node) === "grid") {
+    const inner = (
+      <ViewGrid nodes={node.children ?? []} {...innerGridOf(grid, node)} />
+    );
     return (
       <Component
         {...(entry.form ? { onSubmit: noop } : {})}
         {...props}
         style={fill}
       >
-        <ViewGrid nodes={node.children ?? []} columns={node.columns ?? 1} />
+        {entry.kind === "grid" ? (
+          inner
+        ) : // An empty one draws nothing, as an empty row does.
+        (node.children?.length ?? 0) > 0 ? (
+          <View style={gridHolderStyle(node)}>{inner}</View>
+        ) : null}
       </Component>
     );
   }
   if (entry?.kind === "flow") {
     return (
-      <Component {...props} style={fill}>
+      <Component {...props} style={[...fill, gapStyle(node)]}>
         {drawable(node.children ?? [], draw, refs).map((child) => (
           <ViewNode key={child.node.id} drawn={child.drawn} />
         ))}
@@ -360,22 +411,46 @@ export const LayoutView = ({
     (node, error) => onErrorRef.current?.(node, error),
     [],
   );
-  const draw = useMemo(() => rememberDraw(host, theme), [host, theme]);
+  // The reads live as long as the view does, whatever host it is given.
+  const [own] = useState(createApiStore);
+  const [store, version] = useApiStore(own);
+  const draw = useMemo(
+    () => rememberDraw(host, theme, store),
+    [host, theme, store],
+  );
+  const api = useCallback<ApiReader>(
+    (source, params) => store.read(host, source, params).state,
+    [host, store],
+  );
   const view = useMemo(
-    () => ({ draw, grid: document.grid, report }),
-    [draw, document.grid, report],
+    () => ({ draw, grid: document.grid, report, api, version }),
+    [draw, document.grid, report, api, version],
+  );
+  const { columns, rowHeight, gap, fitRows, padding = 0 } = document.grid;
+  const page = (
+    <ViewGrid
+      nodes={document.items}
+      columns={columns}
+      rowHeight={rowHeight}
+      gap={gap}
+      fillHeight={
+        fillHeight === undefined
+          ? undefined
+          : Math.max(0, fillHeight - 2 * padding)
+      }
+      fitRows={fitRows}
+      testID={testID}
+    />
   );
   return (
     <BuilderHostProvider host={host}>
       <BuilderModeProvider value="view">
         <ViewContext.Provider value={view}>
-          <ViewGrid
-            nodes={document.items}
-            columns={document.grid.columns}
-            fillHeight={fillHeight}
-            fitRows={document.grid.fitRows}
-            testID={testID}
-          />
+          {padding > 0 ? (
+            <View style={[styles.fill, { padding }]}>{page}</View>
+          ) : (
+            page
+          )}
         </ViewContext.Provider>
       </BuilderModeProvider>
     </BuilderHostProvider>

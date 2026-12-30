@@ -50,9 +50,7 @@
       "name": "AbsoluteCenter",
       "source": "packages/ui/src/components/Layout/AbsoluteCenter.tsx",
       "propsTypeName": "AbsoluteCenterProps",
-      "extends": [
-        "ViewProps"
-      ],
+      "extends": ["ViewProps"],
       "props": [
         {
           "name": "axis",
@@ -60,11 +58,7 @@
           "required": false,
           "default": "\"both\"",
           "description": "Which axis the child is centred on. On the other axis it keeps its normal\nplace (the start, or the full width of a vertically centred child).\nDefaults to `\"both\"`.",
-          "values": [
-            "both",
-            "horizontal",
-            "vertical"
-          ],
+          "values": ["both", "horizontal", "vertical"],
           "deprecated": false
         },
         {
@@ -135,11 +129,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "`\"outlined\"` is a bordered panel on the surface, `\"contained\"` a filled\ntonal one without a border, `\"plain\"` no panel at all: a row of body text\n(12 above and below, 8 at the sides) whose chevron points right while shut\nand down while open, over a list. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "contained",
-            "plain"
-          ],
+          "values": ["outlined", "contained", "plain"],
           "deprecated": false
         }
       ]
@@ -262,12 +252,7 @@
           "required": false,
           "default": "\"small\"",
           "description": "`\"small\"` and `\"center\"` keep the title in the 64dp row; `\"medium\"` and\n`\"large\"` move it to a second, larger line. Defaults to `\"small\"`.",
-          "values": [
-            "small",
-            "center",
-            "medium",
-            "large"
-          ],
+          "values": ["small", "center", "medium", "large"],
           "deprecated": false
         }
       ]
@@ -276,9 +261,7 @@
       "name": "AspectRatio",
       "source": "packages/ui/src/components/Layout/AspectRatio.tsx",
       "propsTypeName": "AspectRatioProps",
-      "extends": [
-        "Omit<BoxProps, \"height\">"
-      ],
+      "extends": ["Omit<BoxProps, \"height\">"],
       "props": [
         {
           "name": "align",
@@ -401,9 +384,7 @@
       "name": "Autocomplete",
       "source": "packages/ui/src/components/Autocomplete.tsx",
       "propsTypeName": "AutocompleteProps",
-      "extends": [
-        "AutocompleteSingleProps | AutocompleteMultipleProps"
-      ],
+      "extends": ["AutocompleteSingleProps | AutocompleteMultipleProps"],
       "props": [
         {
           "name": "onChange",
@@ -514,10 +495,7 @@
           "type": "\"inside\" | \"outside\"",
           "required": false,
           "description": "Where the label is drawn: `\"outside\"` above the box, or `\"inside\"` within\nit. Independent of `variant`. Defaults to `\"outside\"`.",
-          "values": [
-            "inside",
-            "outside"
-          ],
+          "values": ["inside", "outside"],
           "deprecated": false
         },
         {
@@ -608,10 +586,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "The look of the box: `\"outlined\"` is a bordered box on the surface,\n`\"filled\"` a tinted box (like `PinInput`'s) that shows its border only\nwhile focused or in error. Where the label sits is `labelPlacement`'s\nbusiness, not the variant's. Defaults to `\"outlined\"`.",
-          "values": [
-            "filled",
-            "outlined"
-          ],
+          "values": ["filled", "outlined"],
           "deprecated": false
         }
       ]
@@ -688,11 +663,7 @@
           "required": false,
           "default": "\"circular\"",
           "description": "Shape: full circle, rounded corners, or square.",
-          "values": [
-            "circular",
-            "rounded",
-            "square"
-          ],
+          "values": ["circular", "rounded", "square"],
           "deprecated": false
         }
       ]
@@ -786,12 +757,7 @@
           "type": "\"top-right\" | \"bottom-right\" | \"top-left\" | \"bottom-left\"",
           "required": false,
           "description": "The corner of the parent the badge is pinned to, overlapping it slightly.\nLeft out, the badge is only absolutely placed and the parent (or `style`)\npositions it.",
-          "values": [
-            "top-right",
-            "bottom-right",
-            "top-left",
-            "bottom-left"
-          ],
+          "values": ["top-right", "bottom-right", "top-left", "bottom-left"],
           "deprecated": false
         },
         {
@@ -807,10 +773,7 @@
           "type": "\"small\" | \"large\"",
           "required": false,
           "default": "\"large\"",
-          "values": [
-            "small",
-            "large"
-          ],
+          "values": ["small", "large"],
           "deprecated": false
         },
         {
@@ -887,11 +850,7 @@
           "required": false,
           "default": "\"banner\"",
           "description": "`\"strip\"` draws a one-line tinted strip for a narrow card: rounded, with no\nline under it, and the `actions` on the message's own row at its end, in\nthe type's text colour (readable on its tint). `\"band\"` is a tinted band across a pane: square\ncorners and no line under it, the icon and the actions at the top of the row (a `title` and\na message that runs to several lines keep the action level with the title). Defaults to `\"banner\"`.",
-          "values": [
-            "banner",
-            "strip",
-            "band"
-          ],
+          "values": ["banner", "strip", "band"],
           "deprecated": false
         },
         {
@@ -900,10 +859,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"compact\"` tightens a `\"band\"` into a strip over a pane: a 16 dp icon, the title in `labelMedium` and the\nlinks in the type's own colour (its icon colour, not the text on its tint), 10/20 padding and a hairline\nunder it in that colour at 28%. Only a band takes it. Defaults to `\"default\"`.",
-          "values": [
-            "default",
-            "compact"
-          ],
+          "values": ["default", "compact"],
           "deprecated": false
         },
         {
@@ -918,10 +874,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "What the banner sits on. `\"primary\"` draws it for a primary-coloured\nparent: a rounded tint of `onPrimary` with `onPrimary` text, whatever\nits `type` (which then only picks the icon and its colour). Defaults to\n`\"default\"`.",
-          "values": [
-            "default",
-            "primary"
-          ],
+          "values": ["default", "primary"],
           "deprecated": false
         },
         {
@@ -937,10 +890,7 @@
           "required": false,
           "default": "\"soft\"",
           "description": "`\"solid\"` fills the banner with the type's own colour and sets its text and icon in the colour\nthat reads on it, with rounded corners and no line under it: a closed state that takes the page\nover (converted, disqualified). Defaults to `\"soft\"`, the tinted container. The `default` type has\nno colour of its own and stays tinted.",
-          "values": [
-            "soft",
-            "solid"
-          ],
+          "values": ["soft", "solid"],
           "deprecated": false
         },
         {
@@ -1098,9 +1048,7 @@
       "name": "Box",
       "source": "packages/ui/src/components/Layout/Box.tsx",
       "propsTypeName": "BoxProps",
-      "extends": [
-        "ViewProps"
-      ],
+      "extends": ["ViewProps"],
       "props": [
         {
           "name": "align",
@@ -1235,10 +1183,7 @@
           "required": false,
           "default": "\"quiet\"",
           "description": "`\"link\"` draws the items that open something as links in the primary\ncolour, an icon of 18 px before its label, 10 px between an item and its\nseparator, the current item in the medium weight. Defaults to `\"quiet\"`.",
-          "values": [
-            "quiet",
-            "link"
-          ],
+          "values": ["quiet", "link"],
           "deprecated": false
         },
         {
@@ -1269,9 +1214,7 @@
       "name": "Break",
       "source": "packages/ui/src/components/Layout/Break.tsx",
       "propsTypeName": "BreakProps",
-      "extends": [
-        "ViewProps"
-      ],
+      "extends": ["ViewProps"],
       "props": [
         {
           "name": "block",
@@ -1405,10 +1348,7 @@
           "required": false,
           "default": "\"faded\"",
           "description": "How the button looks while `disabled`: `\"faded\"` keeps its colours at 38%\nopacity; `\"neutral\"` draws the M3 disabled button, grey (`onSurface` at 12%\nas the fill, at 38% as the label), whatever its colour. Defaults to `\"faded\"`.",
-          "values": [
-            "faded",
-            "neutral"
-          ],
+          "values": ["faded", "neutral"],
           "deprecated": false
         },
         {
@@ -1446,10 +1386,7 @@
           "required": false,
           "default": "\"start\"",
           "description": "Icon side relative to the label.",
-          "values": [
-            "start",
-            "end"
-          ],
+          "values": ["start", "end"],
           "deprecated": false
         },
         {
@@ -1504,10 +1441,7 @@
           "required": false,
           "default": "\"button\"",
           "description": "`\"submit\"` submits the enclosing `Form` when pressed, after `onClick`, on\nevery platform. While the form submits (an async `onSubmit` or validator\nis running) it shows `loading`, and it is `disabled` with the form. A\nbutton outside a `Form` ignores it. Defaults to `\"button\"`.",
-          "values": [
-            "button",
-            "submit"
-          ],
+          "values": ["button", "submit"],
           "deprecated": false
         },
         {
@@ -1565,10 +1499,7 @@
           "required": false,
           "default": "\"tonal\"",
           "description": "Look of the unselected buttons; selected ones are filled. Defaults to `\"tonal\"`.",
-          "values": [
-            "tonal",
-            "outlined"
-          ],
+          "values": ["tonal", "outlined"],
           "deprecated": false
         },
         {
@@ -1604,10 +1535,7 @@
           "required": false,
           "default": "\"primary\"",
           "description": "`\"neutral\"` draws a `segmented` track in the outline colour with the unpicked labels in\n`onSurfaceVariant`, for answers that carry their own colour (yes green, no red). Defaults to `\"primary\"`.",
-          "values": [
-            "primary",
-            "neutral"
-          ],
+          "values": ["primary", "neutral"],
           "deprecated": false
         },
         {
@@ -1616,11 +1544,7 @@
           "required": false,
           "default": "\"standard\"",
           "description": "`\"standard\"` spaces the buttons apart; `\"connected\"` joins them into one\ncontrol (the successor of segmented buttons); `\"segmented\"` is one track in\na single outline, the picked segment filled and the others bare inside it\n(`mode` does not apply). Defaults to `\"standard\"`.",
-          "values": [
-            "standard",
-            "connected",
-            "segmented"
-          ],
+          "values": ["standard", "connected", "segmented"],
           "deprecated": false
         }
       ]
@@ -1648,13 +1572,7 @@
           "type": "1 | 2 | 3 | 4 | 5",
           "required": false,
           "description": "Lifts the card to a `Paper` level (1 to 5): that level's surface role\nand, on the web, its shadow from `theme.components.paper.shadow`, in\nplace of the variant's own. For a tile on a page of another colour.",
-          "values": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ],
+          "values": [1, 2, 3, 4, 5],
           "deprecated": false
         },
         {
@@ -1676,10 +1594,7 @@
           "required": false,
           "default": "\"scrim\"",
           "description": "How the `hoverOverlay` is tinted: the `scrim` role at 60% (the default),\nor the `primary` role at 70%, a blue veil that lets the tile show through.",
-          "values": [
-            "scrim",
-            "primary"
-          ],
+          "values": ["scrim", "primary"],
           "deprecated": false
         },
         {
@@ -1707,12 +1622,7 @@
           "type": "\"elevated\" | \"filled\" | \"outlined\" | \"glow\"",
           "required": false,
           "default": "\"filled\"",
-          "values": [
-            "elevated",
-            "filled",
-            "outlined",
-            "glow"
-          ],
+          "values": ["elevated", "filled", "outlined", "glow"],
           "deprecated": false
         }
       ]
@@ -1735,11 +1645,7 @@
           "required": false,
           "default": "\"end\"",
           "description": "Where the buttons sit on the row. M3 puts card actions on the right.",
-          "values": [
-            "start",
-            "end",
-            "space-between"
-          ],
+          "values": ["start", "end", "space-between"],
           "deprecated": false
         },
         {
@@ -1919,9 +1825,7 @@
       "name": "Center",
       "source": "packages/ui/src/components/Layout/Center.tsx",
       "propsTypeName": "CenterProps",
-      "extends": [
-        "Omit<BoxProps, \"variant\">"
-      ],
+      "extends": ["Omit<BoxProps, \"variant\">"],
       "props": [
         {
           "name": "align",
@@ -1961,10 +1865,7 @@
           "required": false,
           "default": "\"row\"",
           "description": "Whether the children flow in a row or in a column; either way each is\ncentred on both axes. Defaults to `\"row\"`.",
-          "values": [
-            "row",
-            "column"
-          ],
+          "values": ["row", "column"],
           "deprecated": false
         },
         {
@@ -2099,10 +2000,7 @@
           "type": "\"left\" | \"right\"",
           "required": false,
           "default": "\"right\"",
-          "values": [
-            "left",
-            "right"
-          ],
+          "values": ["left", "right"],
           "deprecated": false
         }
       ]
@@ -2139,10 +2037,7 @@
           "required": false,
           "default": "\"column\"",
           "description": "Stacks the options (`\"column\"`) or lays them in a wrapping line (`\"row\"`). Defaults to `\"column\"`.",
-          "values": [
-            "column",
-            "row"
-          ],
+          "values": ["column", "row"],
           "deprecated": false
         },
         {
@@ -2217,11 +2112,7 @@
           "type": "\"button\" | \"radio\" | \"checkbox\"",
           "required": false,
           "description": "Overrides the role of a pressable chip (`\"button\"`). A chip that toggles\ninside a group is a `\"radio\"` or a `\"checkbox\"`, and then reports\n`selected` as checked.",
-          "values": [
-            "button",
-            "radio",
-            "checkbox"
-          ],
+          "values": ["button", "radio", "checkbox"],
           "deprecated": false
         },
         {
@@ -2230,11 +2121,7 @@
           "required": false,
           "default": "\"rounded\"",
           "description": "Corner shape: `\"rounded\"` (the default), `\"squared\"` for square corners,\n`\"circular\"` for a pill.",
-          "values": [
-            "rounded",
-            "squared",
-            "circular"
-          ],
+          "values": ["rounded", "squared", "circular"],
           "deprecated": false
         },
         {
@@ -2257,10 +2144,7 @@
           "required": false,
           "default": "\"pill\"",
           "description": "How `count` is drawn: a `\"pill\"` (the default) or `\"plain\"`, the number alone in the small label type, faint until\nthe chip is `selected`, then in the accent colour. For a filter chip whose tally reads as a caption.",
-          "values": [
-            "pill",
-            "plain"
-          ],
+          "values": ["pill", "plain"],
           "deprecated": false
         },
         {
@@ -2352,12 +2236,7 @@
           "required": false,
           "default": "\"medium\"",
           "description": "`\"small\"` renders a compact 24px chip, `\"large\"` a 40px one. `\"xs\"` is a\n16px tag pill: the label alone, in the small label type, with no icon,\ncheck, close button, dot or count.",
-          "values": [
-            "xs",
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["xs", "small", "medium", "large"],
           "deprecated": false
         },
         {
@@ -2400,11 +2279,7 @@
           "type": "\"filled\" | \"tonal\" | \"outlined\"",
           "required": false,
           "default": "\"filled\"",
-          "values": [
-            "filled",
-            "tonal",
-            "outlined"
-          ],
+          "values": ["filled", "tonal", "outlined"],
           "deprecated": false
         }
       ]
@@ -2475,11 +2350,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "Chip look. Defaults to `\"outlined\"`, the M3 filter chip.",
-          "values": [
-            "filled",
-            "tonal",
-            "outlined"
-          ],
+          "values": ["filled", "tonal", "outlined"],
           "deprecated": false
         },
         {
@@ -2592,10 +2463,7 @@
           "required": false,
           "default": "\"row\"",
           "description": "`\"row\"` gives the cards equal widths side by side, `\"column\"` stacks them. Defaults to `\"row\"`.",
-          "values": [
-            "row",
-            "column"
-          ],
+          "values": ["row", "column"],
           "deprecated": false
         },
         {
@@ -3145,10 +3013,7 @@
           "type": "\"always\" | \"hover\"",
           "required": false,
           "description": "When the row actions show: `\"always\"`, or `\"hover\"`, only while the\npointer is over the row or one of them has the focus (web; on a touch\nscreen they always show). Defaults to `\"always\"` for `DataGridRowAction[]`\nand `\"hover\"` for a node.",
-          "values": [
-            "always",
-            "hover"
-          ],
+          "values": ["always", "hover"],
           "deprecated": false
         },
         {
@@ -3211,10 +3076,7 @@
           "name": "sortDirection",
           "type": "\"asc\" | \"desc\"",
           "required": false,
-          "values": [
-            "asc",
-            "desc"
-          ],
+          "values": ["asc", "desc"],
           "deprecated": false
         },
         {
@@ -3256,9 +3118,7 @@
       "name": "DatePicker",
       "source": "packages/ui/src/components/DatePicker.tsx",
       "propsTypeName": "DatePickerProps",
-      "extends": [
-        "DistributiveOmit<DateTimePickerProps, \"mode\">"
-      ],
+      "extends": ["DistributiveOmit<DateTimePickerProps, \"mode\">"],
       "props": [
         {
           "name": "onChange",
@@ -3285,10 +3145,7 @@
           "type": "\"text\" | \"numeric\"",
           "required": false,
           "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
-          "values": [
-            "text",
-            "numeric"
-          ],
+          "values": ["text", "numeric"],
           "deprecated": false
         },
         {
@@ -3337,10 +3194,7 @@
           "type": "\"outlined\" | \"filled\"",
           "required": false,
           "description": "The look of the field's box, as `variant` on `Input`: `\"outlined\"` is a\nbordered box on the surface, `\"filled\"` a tinted box that shows its border\nonly while the picker is open, the typed text has focus, or there is an\n`error`. Named apart from `variant`, which already chooses between the\nfield and the inline picker. Does nothing for `variant=\"static\"`, which has\nno field. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         },
         {
@@ -3542,10 +3396,7 @@
           "type": "\"text\" | \"numeric\"",
           "required": false,
           "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
-          "values": [
-            "text",
-            "numeric"
-          ],
+          "values": ["text", "numeric"],
           "deprecated": false
         },
         {
@@ -3594,10 +3445,7 @@
           "type": "\"outlined\" | \"filled\"",
           "required": false,
           "description": "The look of the field's box, as `variant` on `Input`: `\"outlined\"` is a\nbordered box on the surface, `\"filled\"` a tinted box that shows its border\nonly while the picker is open, the typed text has focus, or there is an\n`error`. Named apart from `variant`, which already chooses between the\nfield and the inline picker. Does nothing for `variant=\"static\"`, which has\nno field. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         },
         {
@@ -3930,11 +3778,7 @@
           "required": false,
           "default": "\"fade\"",
           "description": "How the dialog comes and goes, on the theme's motion tokens: `\"fade\"`\nfades in and grows from 95%, `\"slide\"` slides up from the bottom edge,\n`\"none\"` is instant. A `fullScreen` dialog always slides unless `\"none\"`.\nDefaults to `\"fade\"`.",
-          "values": [
-            "none",
-            "slide",
-            "fade"
-          ],
+          "values": ["none", "slide", "fade"],
           "deprecated": false
         },
         {
@@ -3943,10 +3787,7 @@
           "required": false,
           "default": "\"scroll\"",
           "description": "With `fullScreen`: `\"fill\"` leaves the body unpadded and unscrolled, the\nchildren filling the room under the header (an editor of panes that\nscroll on their own). Defaults to `\"scroll\"`.",
-          "values": [
-            "scroll",
-            "fill"
-          ],
+          "values": ["scroll", "fill"],
           "deprecated": false
         },
         {
@@ -4033,10 +3874,7 @@
           "required": false,
           "default": "\"end\"",
           "description": "Where `headerActions` sit: `\"end\"` (the default) before the close icon, at the far end of the header;\n`\"start\"` right after the title block, vertically centred on it, with the close icon still at the end\n(a confidence chip and what matched, beside the title of a comparison).",
-          "values": [
-            "end",
-            "start"
-          ],
+          "values": ["end", "start"],
           "deprecated": false
         },
         {
@@ -4045,10 +3883,7 @@
           "required": false,
           "default": "\"surface\"",
           "description": "With `fullScreen`: `\"primary\"` draws the header as a bar in the primary\ncolour, the `icon` before the title, the title and the close icon in\n`onPrimary`, and the close control at the end of the bar. Defaults to\n`\"surface\"`, the plain header with the close control first.",
-          "values": [
-            "surface",
-            "primary"
-          ],
+          "values": ["surface", "primary"],
           "deprecated": false
         },
         {
@@ -4071,10 +3906,7 @@
           "required": false,
           "default": "\"auto\"",
           "description": "Web: where focus goes once the dialog is open. `\"auto\"` leaves it to the\nmodal's focus trap, which takes the first focusable element (the close\nicon, or a field in the body). `\"actions\"` focuses the first control of\nthe `actions` row, so an alert starts on its least destructive button.\nIgnored by `fullScreen`. Defaults to `\"auto\"`.",
-          "values": [
-            "auto",
-            "actions"
-          ],
+          "values": ["auto", "actions"],
           "deprecated": false
         },
         {
@@ -4125,10 +3957,7 @@
           "required": false,
           "default": "\"small\"",
           "description": "The size of the overline with `compactHeader`: `\"small\"` is `labelSmall`, `\"medium\"`\n`labelLarge` (14/20), for a header whose title is `\"large\"`. Ignored without\n`compactHeader`. Defaults to `\"small\"`.",
-          "values": [
-            "small",
-            "medium"
-          ],
+          "values": ["small", "medium"],
           "deprecated": false
         },
         {
@@ -4144,10 +3973,7 @@
           "type": "\"dialog\" | \"alertdialog\"",
           "required": false,
           "description": "The ARIA role of the card, for the web and for screen readers elsewhere.\n`\"alertdialog\"` marks a dialog that interrupts to ask for an answer (see\n`AlertDialog`); the title then names the card. Left out, the card has no\nrole of its own and react-native-web's modal supplies `dialog`.",
-          "values": [
-            "dialog",
-            "alertdialog"
-          ],
+          "values": ["dialog", "alertdialog"],
           "deprecated": false
         },
         {
@@ -4207,11 +4033,7 @@
           "required": false,
           "default": "\"small\"",
           "description": "The size of the title with `compactHeader`: `\"small\"` is `titleSmall`,\n`\"medium\"` `titleMedium` (16/24) and `\"large\"` `titleMedium`'s weight at\n`headlineSmall`'s size (24/32). Ignored without `compactHeader`. Defaults to\n`\"small\"`.",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["small", "medium", "large"],
           "deprecated": false
         },
         {
@@ -4265,10 +4087,7 @@
           "type": "\"horizontal\" | \"vertical\"",
           "required": false,
           "default": "\"horizontal\"",
-          "values": [
-            "horizontal",
-            "vertical"
-          ],
+          "values": ["horizontal", "vertical"],
           "deprecated": false
         },
         {
@@ -4525,11 +4344,7 @@
           "required": false,
           "default": "\"medium\"",
           "description": "The size of the text, the pencil and the open field (`\"small\"` is dense). Defaults to `\"medium\"`.",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["small", "medium", "large"],
           "deprecated": false
         },
         {
@@ -4546,12 +4361,7 @@
           "required": false,
           "default": "\"both\"",
           "description": "What confirms the edit: `\"blur\"` (focus leaving the field), `\"enter\"`\n(Enter), `\"both\"`, or `\"none\"`, which shows check and close buttons to\nconfirm and cancel with. Escape cancels in every mode. Defaults to\n`\"both\"`.",
-          "values": [
-            "blur",
-            "enter",
-            "both",
-            "none"
-          ],
+          "values": ["blur", "enter", "both", "none"],
           "deprecated": false
         },
         {
@@ -4596,10 +4406,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "The look of the open field: `\"outlined\"` or `\"filled\"`, as in `Input`. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         }
       ]
@@ -4641,10 +4448,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"large\"` is the invitation that fills a pane: a 90 px icon, the message\nin `bodyLarge`, 16 between them. Defaults to `\"default\"`.",
-          "values": [
-            "default",
-            "large"
-          ],
+          "values": ["default", "large"],
           "deprecated": false
         },
         {
@@ -4653,10 +4457,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"plain\"` is the quiet state of a list that is empty because of its filters: the bare icon with no disc,\nthe message in `onSurfaceVariant` and an outlined action. Defaults to `\"default\"`.",
-          "values": [
-            "default",
-            "plain"
-          ],
+          "values": ["default", "plain"],
           "deprecated": false
         }
       ]
@@ -4684,10 +4485,7 @@
           "type": "\"left\" | \"right\"",
           "required": false,
           "description": "`animated` only: edge the label grows from. Match it to the FAB's corner.",
-          "values": [
-            "left",
-            "right"
-          ],
+          "values": ["left", "right"],
           "deprecated": false
         },
         {
@@ -4722,10 +4520,7 @@
           "type": "\"static\" | \"dynamic\"",
           "required": false,
           "description": "`animated` only. `static` keeps the icon put and slides the label out\nbeside it; `dynamic` lets the icon travel with the label as the pill grows.",
-          "values": [
-            "static",
-            "dynamic"
-          ],
+          "values": ["static", "dynamic"],
           "deprecated": false
         },
         {
@@ -4771,11 +4566,7 @@
           "type": "\"container\" | \"primary\" | \"brand\"",
           "required": false,
           "description": "`\"container\"` (the default) is the tonal `primaryContainer` fill, `\"primary\"` the\nsolid `primary` one: the page's one main action. `\"brand\"` is the palette's gradient and\nits content colour, as `Button brand` (not drawn by `animated`; without a `gradient` in the\npalette it is `primary`).",
-          "values": [
-            "container",
-            "primary",
-            "brand"
-          ],
+          "values": ["container", "primary", "brand"],
           "deprecated": false
         },
         {
@@ -5226,9 +5017,7 @@
       "name": "Grid",
       "source": "packages/ui/src/components/Layout/Grid.tsx",
       "propsTypeName": "GridProps",
-      "extends": [
-        "Omit<ViewProps, \"style\" | \"children\">"
-      ],
+      "extends": ["Omit<ViewProps, \"style\" | \"children\">"],
       "props": [
         {
           "name": "autoSize",
@@ -5468,10 +5257,7 @@
           "required": false,
           "default": "\"normal\"",
           "description": "`none` removes the 16px gutter that aligns the text with the field body.",
-          "values": [
-            "normal",
-            "none"
-          ],
+          "values": ["normal", "none"],
           "deprecated": false
         },
         {
@@ -5912,10 +5698,7 @@
           "required": false,
           "default": "\"lazy\"",
           "description": "`\"lazy\"` loads the page when the frame comes near the viewport. Defaults to `\"lazy\"`.",
-          "values": [
-            "lazy",
-            "eager"
-          ],
+          "values": ["lazy", "eager"],
           "deprecated": false
         },
         {
@@ -6104,10 +5887,7 @@
           "required": false,
           "default": "\".\"",
           "description": "The decimal mark a `type=\"number\"` field types and shows: `\",\"` for a user\nwho writes 12,50. `value` and `onChange` stay in the plain form\n(\"12.50\"), so the app parses nothing; a typed \".\" is then ignored, as a\nthousands mark. Defaults to `\".\"`.",
-          "values": [
-            ".",
-            ","
-          ],
+          "values": [".", ","],
           "deprecated": false
         },
         {
@@ -6176,10 +5956,7 @@
           "type": "\"inside\" | \"outside\"",
           "required": false,
           "description": "Where the label is drawn: `\"outside\"` above the box, or `\"inside\"`, small,\nabove the text within it. Independent of `variant`. Defaults to `\"outside\"`.",
-          "values": [
-            "inside",
-            "outside"
-          ],
+          "values": ["inside", "outside"],
           "deprecated": false
         },
         {
@@ -6292,10 +6069,7 @@
           "type": "\"regular\" | \"large\"",
           "required": false,
           "description": "`\"large\"` keeps the text at 16 px when `density` is `\"dense\"` (14 px), in a 40 px\nbox: a form whose other fields (a date picker's) draw 16. Defaults to `\"regular\"`.",
-          "values": [
-            "regular",
-            "large"
-          ],
+          "values": ["regular", "large"],
           "deprecated": false
         },
         {
@@ -6309,10 +6083,7 @@
           "type": "\"text\" | \"number\"",
           "required": false,
           "default": "\"text\"",
-          "values": [
-            "text",
-            "number"
-          ],
+          "values": ["text", "number"],
           "deprecated": false
         },
         {
@@ -6321,10 +6092,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "The look of the box: `\"outlined\"` is a bordered box on the surface,\n`\"filled\"` a tinted box (like `PinInput`'s) that shows its border only\nwhile focused or in error. Where the label sits is `labelPlacement`'s\nbusiness, not the variant's. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         }
       ]
@@ -6407,10 +6175,7 @@
           "type": "\"inside\" | \"outside\"",
           "required": false,
           "description": "Where the label is drawn: `\"outside\"` above the box, or `\"inside\"`, small,\nabove the text within it. Independent of `variant`. Defaults to `\"outside\"`.",
-          "values": [
-            "inside",
-            "outside"
-          ],
+          "values": ["inside", "outside"],
           "deprecated": false
         },
         {
@@ -6506,10 +6271,7 @@
           "required": false,
           "default": "\"regular\"",
           "description": "`\"small\"` draws the text in `bodySmall` (12/16) in place of the density's\n16 (or 14 when dense): the note of a compact card. Defaults to `\"regular\"`.",
-          "values": [
-            "regular",
-            "small"
-          ],
+          "values": ["regular", "small"],
           "deprecated": false
         },
         {
@@ -6524,10 +6286,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "The look of the box: `\"outlined\"` is a bordered box on the surface,\n`\"filled\"` a tinted box that shows its border only while focused or in\nerror. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         }
       ]
@@ -6621,11 +6380,7 @@
           "required": false,
           "default": "\"hover\"",
           "description": "Underline behaviour. Defaults to `\"hover\"`.",
-          "values": [
-            "always",
-            "hover",
-            "none"
-          ],
+          "values": ["always", "hover", "none"],
           "deprecated": false
         },
         {
@@ -7054,10 +6809,7 @@
           "required": false,
           "default": "\"always\"",
           "description": "\"always\" shows every label, \"selected\" only the active one.",
-          "values": [
-            "always",
-            "selected"
-          ],
+          "values": ["always", "selected"],
           "deprecated": false
         }
       ]
@@ -7154,12 +6906,7 @@
           "required": false,
           "default": "\"left\"",
           "description": "The window edge it is attached to: `\"left\"` and `\"right\"` are columns of\n`width`, `\"top\"` and `\"bottom\"` span the full width and are as tall as\ntheir content, up to `height`. The edges are physical, not mirrored in\nright-to-left layouts. Defaults to `\"left\"`.",
-          "values": [
-            "left",
-            "right",
-            "top",
-            "bottom"
-          ],
+          "values": ["left", "right", "top", "bottom"],
           "deprecated": false
         },
         {
@@ -7168,10 +6915,7 @@
           "required": false,
           "default": "\"tonal\"",
           "description": "How the selected item is drawn: `\"tonal\"` is the secondary container,\n`\"brand\"` the palette's gradient with its own content colour. A palette\nwithout a `gradient` stays tonal. Defaults to `\"tonal\"`.",
-          "values": [
-            "tonal",
-            "brand"
-          ],
+          "values": ["tonal", "brand"],
           "deprecated": false
         },
         {
@@ -7207,10 +6951,7 @@
           "required": false,
           "default": "\"static\"",
           "description": "`\"static\"` is a permanent panel in the layout, beside the content, with no\nscrim. `\"swipeable\"` slides over the content on a scrim, and a drag toward\nits edge, the scrim, Android back and Escape (web) close it.\nDefaults to `\"static\"`.",
-          "values": [
-            "static",
-            "swipeable"
-          ],
+          "values": ["static", "swipeable"],
           "deprecated": false
         },
         {
@@ -7257,10 +6998,7 @@
           "required": false,
           "default": "\"top\"",
           "description": "Where the destinations sit vertically. Defaults to `\"top\"`.",
-          "values": [
-            "top",
-            "center"
-          ],
+          "values": ["top", "center"],
           "deprecated": false
         },
         {
@@ -7290,11 +7028,7 @@
           "required": false,
           "default": "\"always\"",
           "description": "`\"always\"` labels every destination, `\"selected\"` only the active one,\n`\"none\"` none (the label is still the accessible name). Defaults to `\"always\"`.",
-          "values": [
-            "always",
-            "selected",
-            "none"
-          ],
+          "values": ["always", "selected", "none"],
           "deprecated": false
         },
         {
@@ -7458,10 +7192,7 @@
           "required": false,
           "default": "\"title\"",
           "description": "Where `status` and `tags` are drawn: `\"title\"` on the title's row, `\"block\"` after the whole\nheading (title and subtitle), centred on it, so a tall tag does not stretch the title's row; the heading then takes no more room than its text, so they stay next to it.\nDefaults to `\"title\"`.",
-          "values": [
-            "title",
-            "block"
-          ],
+          "values": ["title", "block"],
           "deprecated": false
         },
         {
@@ -7496,10 +7227,7 @@
           "type": "\"primary\" | \"onSurface\"",
           "required": false,
           "description": "The title's colour role: `\"primary\"` or `\"onSurface\"`. Defaults to\n`\"primary\"`, and `\"onSurface\"` in a `\"card\"`.",
-          "values": [
-            "primary",
-            "onSurface"
-          ],
+          "values": ["primary", "onSurface"],
           "deprecated": false
         },
         {
@@ -7508,10 +7236,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"compact\"` draws the title at 20/28, as a `\"card\"` does, in any variant.\nDefaults to `\"default\"`: `headlineSmall` (24/32), 20/28 in a `\"card\"`.",
-          "values": [
-            "default",
-            "compact"
-          ],
+          "values": ["default", "compact"],
           "deprecated": false
         },
         {
@@ -7796,10 +7521,7 @@
           "required": false,
           "default": "\"current-password\"",
           "description": "What the platform's password manager should do: fill the saved password\n(`\"current-password\"`) or offer to generate and save a new one\n(`\"new-password\"`). Defaults to `\"current-password\"`.",
-          "values": [
-            "current-password",
-            "new-password"
-          ],
+          "values": ["current-password", "new-password"],
           "deprecated": false
         },
         {
@@ -7869,10 +7591,7 @@
           "type": "\"inside\" | \"outside\"",
           "required": false,
           "description": "Where the label is drawn: `\"outside\"` above the box, or `\"inside\"`, small,\nabove the text within it. Independent of `variant`. Defaults to `\"outside\"`.",
-          "values": [
-            "inside",
-            "outside"
-          ],
+          "values": ["inside", "outside"],
           "deprecated": false
         },
         {
@@ -7995,10 +7714,7 @@
           "type": "\"regular\" | \"large\"",
           "required": false,
           "description": "`\"large\"` keeps the text at 16 px when `density` is `\"dense\"` (14 px), in a 40 px\nbox: a form whose other fields (a date picker's) draw 16. Defaults to `\"regular\"`.",
-          "values": [
-            "regular",
-            "large"
-          ],
+          "values": ["regular", "large"],
           "deprecated": false
         },
         {
@@ -8013,10 +7729,7 @@
           "type": "\"outlined\" | \"filled\"",
           "required": false,
           "description": "The look of the box: `\"outlined\"` is a bordered box on the surface,\n`\"filled\"` a tinted box (like `PinInput`'s) that shows its border only\nwhile focused or in error. Where the label sits is `labelPlacement`'s\nbusiness, not the variant's. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         },
         {
@@ -8133,10 +7846,7 @@
           "required": false,
           "default": "\"numeric\"",
           "description": "Restricts the accepted characters. Defaults to `\"numeric\"`.",
-          "values": [
-            "numeric",
-            "alphanumeric"
-          ],
+          "values": ["numeric", "alphanumeric"],
           "deprecated": false
         },
         {
@@ -8145,10 +7855,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "Cell style: `\"outlined\"` draws each cell as a bordered box on the surface,\n`\"filled\"` as a tinted box that shows its border only while focused or in\nerror. Defaults to `\"outlined\"`.",
-          "values": [
-            "filled",
-            "outlined"
-          ],
+          "values": ["filled", "outlined"],
           "deprecated": false
         }
       ]
@@ -8200,10 +7907,7 @@
           "required": false,
           "default": "\"fade\"",
           "description": "How it comes and goes, on the theme's motion tokens: `\"fade\"` fades in and\ngrows from 95%, `\"none\"` is instant. Defaults to `\"fade\"`.",
-          "values": [
-            "none",
-            "fade"
-          ],
+          "values": ["none", "fade"],
           "deprecated": false
         },
         {
@@ -8276,13 +7980,7 @@
           "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"center\"",
           "required": false,
           "description": "Where `label` goes: `\"center\"` inside the ring, or `\"top\"`, `\"bottom\"`,\n`\"left\"` or `\"right\"` of it. Defaults to `\"center\"` for a ring with a\n`progress` and to `\"right\"` for a spinner, which is too small to hold a label.",
-          "values": [
-            "top",
-            "bottom",
-            "left",
-            "right",
-            "center"
-          ],
+          "values": ["top", "bottom", "left", "right", "center"],
           "deprecated": false
         },
         {
@@ -8477,10 +8175,7 @@
           "required": false,
           "default": "\"fill\"",
           "description": "How progress is drawn inside the surface: `fill` sweeps a darker (or, in\nthe dark scheme, lighter) tone of the button across it; `bar` runs a 4dp\nline along its bottom edge.",
-          "values": [
-            "fill",
-            "bar"
-          ],
+          "values": ["fill", "bar"],
           "deprecated": false
         },
         {
@@ -8581,10 +8276,7 @@
           "type": "\"button\" | \"submit\"",
           "required": false,
           "description": "`\"submit\"` submits the enclosing `Form` when pressed, after `onClick`, as on `Button`.",
-          "values": [
-            "button",
-            "submit"
-          ],
+          "values": ["button", "submit"],
           "deprecated": false
         },
         {
@@ -8740,10 +8432,7 @@
           "type": "\"left\" | \"right\"",
           "required": false,
           "default": "\"right\"",
-          "values": [
-            "left",
-            "right"
-          ],
+          "values": ["left", "right"],
           "deprecated": false
         }
       ]
@@ -8781,10 +8470,7 @@
           "required": false,
           "default": "1",
           "description": "The step of the rating: `1` rates whole icons, `0.5` lets the pointer pick\neither half of an icon. Defaults to `1`.",
-          "values": [
-            0.5,
-            1
-          ],
+          "values": [0.5, 1],
           "deprecated": false
         },
         {
@@ -8843,10 +8529,7 @@
           "type": "\"sm\" | \"lg\"",
           "required": true,
           "description": "`\"sm\"` is a pill for a list row: the version and the score. `\"lg\"` is a\ncircle with the score and, beside it, a caption over the band's name.",
-          "values": [
-            "sm",
-            "lg"
-          ],
+          "values": ["sm", "lg"],
           "deprecated": false
         },
         {
@@ -8941,11 +8624,7 @@
           "required": false,
           "default": "\"vertical\"",
           "description": "The axis that scrolls. `\"both\"` nests a horizontal scroll view in a\nvertical one, so the content may overflow in either direction. Defaults to\n`\"vertical\"`.",
-          "values": [
-            "vertical",
-            "horizontal",
-            "both"
-          ],
+          "values": ["vertical", "horizontal", "both"],
           "deprecated": false
         },
         {
@@ -8998,12 +8677,7 @@
           "required": false,
           "default": "\"auto\"",
           "description": "When the scrollbars are visible.\n- `auto`: whenever the content overflows.\n- `always`: always, overflowing or not.\n- `scroll`: while scrolling or dragging, and `scrollHideDelay` after.\n- `hover`: while the pointer is over the area (web), and while scrolling\n  or dragging. Without a pointer, as on a phone, it behaves like `scroll`.\n\nDefaults to `\"auto\"`.",
-          "values": [
-            "auto",
-            "always",
-            "scroll",
-            "hover"
-          ],
+          "values": ["auto", "always", "scroll", "hover"],
           "deprecated": false
         },
         {
@@ -9054,10 +8728,7 @@
           "required": false,
           "default": "\"normal\"",
           "description": "`\"dense\"` is a 32 px bar for a toolbar or a header, beside buttons; `\"normal\"` is 56 px.",
-          "values": [
-            "normal",
-            "dense"
-          ],
+          "values": ["normal", "dense"],
           "deprecated": false
         },
         {
@@ -9114,10 +8785,7 @@
           "required": false,
           "default": "\"filled\"",
           "description": "`\"filled\"` is the tinted bar (the default); `\"outlined\"` has no tint, only the outline every bar has, on the surface.",
-          "values": [
-            "filled",
-            "outlined"
-          ],
+          "values": ["filled", "outlined"],
           "deprecated": false
         }
       ]
@@ -9204,10 +8872,7 @@
           "required": false,
           "default": "\"outside\"",
           "description": "Where the label is drawn: `\"outside\"` above the box, or `\"inside\"`, small,\nabove the value. Independent of `variant`; with chips showing it stays\nabove the box. Defaults to `\"outside\"`.",
-          "values": [
-            "inside",
-            "outside"
-          ],
+          "values": ["inside", "outside"],
           "deprecated": false
         },
         {
@@ -9517,10 +9182,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"soft\"` is the quiet slider: the filled track in the role's container colour, a white thumb ringed in\nthe role's colour, and a value bubble in the container colour drawn as a drop pointing at the thumb.\nDefaults to `\"default\"`.",
-          "values": [
-            "default",
-            "soft"
-          ],
+          "values": ["default", "soft"],
           "deprecated": false
         },
         {
@@ -9575,10 +9237,7 @@
           "type": "\"drag\" | \"always\"",
           "required": false,
           "description": "The value bubble over the thumb: `\"drag\"` shows it while the thumb is\ndragged, `\"always\"` keeps it on screen. Left out, the bubble is drawn\nwhile dragging when `showValueLabel` is set, and not otherwise.",
-          "values": [
-            "drag",
-            "always"
-          ],
+          "values": ["drag", "always"],
           "deprecated": false
         }
       ]
@@ -9683,10 +9342,7 @@
           "required": false,
           "default": "\"vertical\"",
           "description": "Which axis `size` applies to. Defaults to `\"vertical\"`.",
-          "values": [
-            "vertical",
-            "horizontal"
-          ],
+          "values": ["vertical", "horizontal"],
           "deprecated": false
         },
         {
@@ -9709,10 +9365,7 @@
           "type": "\"asc\" | \"desc\"",
           "required": true,
           "description": "`\"asc\"` draws an up arrow, `\"desc\"` a down one.",
-          "values": [
-            "asc",
-            "desc"
-          ],
+          "values": ["asc", "desc"],
           "deprecated": false
         },
         {
@@ -9813,10 +9466,7 @@
           "required": false,
           "default": "\"floating\"",
           "description": "`\"floating\"` (default) pins the dial 16 dp from a corner of the screen,\nover a layer that fills its parent. `\"inline\"` leaves where it sits to\nits parent, as `FAB placement=\"inline\"` does: put it in a corner of a grid\nor any positioned box, and its trigger is exactly there. `position` then\nonly says which side the labels open towards.",
-          "values": [
-            "floating",
-            "inline"
-          ],
+          "values": ["floating", "inline"],
           "deprecated": false
         },
         {
@@ -9839,10 +9489,7 @@
           "required": false,
           "default": "\"container\"",
           "description": "The trigger's fill, as `FAB`'s `tone`: `\"primary\"` is the solid primary one, for the page's one main action. Defaults to `\"container\"`.",
-          "values": [
-            "container",
-            "primary"
-          ],
+          "values": ["container", "primary"],
           "deprecated": false
         }
       ]
@@ -9902,11 +9549,7 @@
           "required": false,
           "default": "\"filled\"",
           "description": "Defaults to `\"filled\"`.",
-          "values": [
-            "filled",
-            "tonal",
-            "outlined"
-          ],
+          "values": ["filled", "tonal", "outlined"],
           "deprecated": false
         },
         {
@@ -9947,11 +9590,7 @@
           "required": false,
           "default": "\"center\"",
           "description": "Where the number sits in the field. `\"right\"` is for amounts, `\"left\"` for a field read like text. Defaults to `\"center\"`.",
-          "values": [
-            "left",
-            "center",
-            "right"
-          ],
+          "values": ["left", "center", "right"],
           "deprecated": false
         },
         {
@@ -10031,9 +9670,7 @@
       "name": "Stack",
       "source": "packages/ui/src/components/Layout/Stack.tsx",
       "propsTypeName": "StackProps",
-      "extends": [
-        "Omit<BoxProps, \"variant\" | \"gap\">"
-      ],
+      "extends": ["Omit<BoxProps, \"variant\" | \"gap\">"],
       "props": [
         {
           "name": "align",
@@ -10073,10 +9710,7 @@
           "required": false,
           "default": "\"vertical\"",
           "description": "Stacking axis. Defaults to `\"vertical\"`.",
-          "values": [
-            "vertical",
-            "horizontal"
-          ],
+          "values": ["vertical", "horizontal"],
           "deprecated": false
         },
         {
@@ -10181,10 +9815,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"quiet\"` is the slim path of a detail page: segments 28 px high and 4 px apart, only the current stage in\nthe medium weight with a dark dot, the passed ones regular with their colour as the dot, the ones to come\nwith every part faint. Defaults to `\"default\"`.",
-          "values": [
-            "default",
-            "quiet"
-          ],
+          "values": ["default", "quiet"],
           "deprecated": false
         },
         {
@@ -10249,10 +9880,7 @@
           "required": false,
           "default": "\"column\"",
           "description": "`\"column\"` stacks the label over the value. `\"row\"` puts them on one line,\nthe value after the label, with the delta right behind the value. Defaults\nto `\"column\"`.",
-          "values": [
-            "column",
-            "row"
-          ],
+          "values": ["column", "row"],
           "deprecated": false
         },
         {
@@ -10307,11 +9935,7 @@
           "type": "\"up\" | \"down\" | \"flat\"",
           "required": false,
           "description": "Direction of `delta`. Drives the arrow, and the colour unless `trendColor` is set.",
-          "values": [
-            "up",
-            "down",
-            "flat"
-          ],
+          "values": ["up", "down", "flat"],
           "deprecated": false
         },
         {
@@ -10633,10 +10257,7 @@
           "required": false,
           "default": "\"column\"",
           "description": "`\"column\"` stacks the caption over the value, `\"row\"` puts them side by side.",
-          "values": [
-            "column",
-            "row"
-          ],
+          "values": ["column", "row"],
           "deprecated": false
         },
         {
@@ -10910,13 +10531,7 @@
           "required": false,
           "default": "\"success\"",
           "description": "The state, which picks the colours and the icon: `info` for something to look at, `neutral` for neither good nor bad. Defaults to `\"success\"`.",
-          "values": [
-            "success",
-            "error",
-            "warning",
-            "info",
-            "neutral"
-          ],
+          "values": ["success", "error", "warning", "info", "neutral"],
           "deprecated": false
         }
       ]
@@ -10962,10 +10577,7 @@
           "required": false,
           "default": "\"row\"",
           "description": "`\"row\"` lays the steps out side by side, the label under each circle;\n`\"column\"` stacks them, the label beside each circle. Defaults to `\"row\"`.",
-          "values": [
-            "row",
-            "column"
-          ],
+          "values": ["row", "column"],
           "deprecated": false
         },
         {
@@ -10973,10 +10585,7 @@
           "type": "\"faded\" | \"neutral\"",
           "required": false,
           "description": "`\"dots\"` / `\"progress\"`: how Back and Next look while disabled, as `Button`'s\n`disabledTone`. Defaults to `\"faded\"`.",
-          "values": [
-            "faded",
-            "neutral"
-          ],
+          "values": ["faded", "neutral"],
           "deprecated": false
         },
         {
@@ -11043,11 +10652,7 @@
           "required": false,
           "default": "\"steps\"",
           "description": "`\"steps\"` draws a numbered circle and a label per step. `\"dots\"` and\n`\"progress\"` draw a row of dots or a bar between the optional Back and\nNext buttons, for a form or a set of pages on a phone. Defaults to\n`\"steps\"`.",
-          "values": [
-            "steps",
-            "dots",
-            "progress"
-          ],
+          "values": ["steps", "dots", "progress"],
           "deprecated": false
         }
       ]
@@ -11164,11 +10769,7 @@
           "required": false,
           "default": "\"md\"",
           "description": "The height and the type of the tabs. Defaults to `\"md\"`.",
-          "values": [
-            "sm",
-            "md",
-            "lg"
-          ],
+          "values": ["sm", "md", "lg"],
           "deprecated": false
         },
         {
@@ -11190,10 +10791,7 @@
           "required": false,
           "default": "\"standard\"",
           "description": "`\"standard\"` is a bar with an underline under the active tab. `\"rounded\"`\nis a pill-shaped active tab on a rounded track. Defaults to `\"standard\"`.",
-          "values": [
-            "standard",
-            "rounded"
-          ],
+          "values": ["standard", "rounded"],
           "deprecated": false
         },
         {
@@ -11343,10 +10941,7 @@
           "type": "\"text\" | \"numeric\"",
           "required": false,
           "description": "How the closed field writes a single date (`mode=\"date\"`), a date and time\n(`mode=\"datetime\"`, the time after the digits: \"27/08/2026 09:00\") or the two ends\nof a range: `\"text\"` is the locale's words (\"27 Aug 2026\"), `\"numeric\"` digits in\nthe locale's field order (\"27/08/2026\"), as a typed field shows it.\nDefaults to `\"text\"`.",
-          "values": [
-            "text",
-            "numeric"
-          ],
+          "values": ["text", "numeric"],
           "deprecated": false
         },
         {
@@ -11395,10 +10990,7 @@
           "type": "\"outlined\" | \"filled\"",
           "required": false,
           "description": "The look of the field's box, as `variant` on `Input`: `\"outlined\"` is a\nbordered box on the surface, `\"filled\"` a tinted box that shows its border\nonly while the picker is open, the typed text has focus, or there is an\n`error`. Named apart from `variant`, which already chooses between the\nfield and the inline picker. Does nothing for `variant=\"static\"`, which has\nno field. Defaults to `\"outlined\"`.",
-          "values": [
-            "outlined",
-            "filled"
-          ],
+          "values": ["outlined", "filled"],
           "deprecated": false
         },
         {
@@ -11631,12 +11223,7 @@
           "required": false,
           "default": "\"end\"",
           "description": "Where the label sits relative to the switch: `\"start\"` and `\"end\"` are\nthe left and right in a left-to-right layout, `\"top\"` and `\"bottom\"`\nstack them. Defaults to `\"end\"`.",
-          "values": [
-            "start",
-            "end",
-            "top",
-            "bottom"
-          ],
+          "values": ["start", "end", "top", "bottom"],
           "deprecated": false
         },
         {
@@ -11645,11 +11232,7 @@
           "required": false,
           "default": "\"medium\"",
           "description": "Switch size: `\"small\"` is 24 x 14, `\"medium\"` 32 x 18, `\"large\"` 40 x 22.\n`width` and `height` override it. Defaults to `\"medium\"`.",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["small", "medium", "large"],
           "deprecated": false
         },
         {
@@ -11693,11 +11276,7 @@
           "required": false,
           "default": "\"button\"",
           "description": "Accessibility role. The group sets this per its selection mode.",
-          "values": [
-            "radio",
-            "checkbox",
-            "button"
-          ],
+          "values": ["radio", "checkbox", "button"],
           "deprecated": false
         },
         {
@@ -11867,10 +11446,7 @@
           "required": false,
           "default": "\"standard\"",
           "description": "Floating only. `\"standard\"` is `surfaceContainer`; `\"vibrant\"` is\n`primaryContainer` — give its actions `onPrimaryContainer` content.\nDefaults to `\"standard\"`.",
-          "values": [
-            "standard",
-            "vibrant"
-          ],
+          "values": ["standard", "vibrant"],
           "deprecated": false
         },
         {
@@ -11886,10 +11462,7 @@
           "required": false,
           "default": "\"horizontal\"",
           "description": "Floating only. Defaults to `\"horizontal\"`.",
-          "values": [
-            "horizontal",
-            "vertical"
-          ],
+          "values": ["horizontal", "vertical"],
           "deprecated": false
         },
         {
@@ -11918,10 +11491,7 @@
           "required": false,
           "default": "\"docked\"",
           "description": "`\"docked\"` spans the width of the screen's bottom edge (it replaces the\nbottom app bar); `\"floating\"` is a pill that floats over the content.\nDefaults to `\"docked\"`.",
-          "values": [
-            "docked",
-            "floating"
-          ],
+          "values": ["docked", "floating"],
           "deprecated": false
         }
       ]
@@ -11995,12 +11565,7 @@
           "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
           "required": false,
           "default": "\"top\"",
-          "values": [
-            "top",
-            "bottom",
-            "left",
-            "right"
-          ],
+          "values": ["top", "bottom", "left", "right"],
           "deprecated": false
         },
         {
@@ -12023,10 +11588,7 @@
           "required": false,
           "default": "\"plain\"",
           "description": "`\"plain\"` is the one-line label for an icon-only control. `\"rich\"` adds a\n`title` and an `action`, for context a label cannot carry. Defaults to\n`\"plain\"`.",
-          "values": [
-            "plain",
-            "rich"
-          ],
+          "values": ["plain", "rich"],
           "deprecated": false
         }
       ]
@@ -12035,9 +11597,7 @@
       "name": "TouchableRipple",
       "source": "packages/ui/src/components/TouchableRipple.tsx",
       "propsTypeName": "TouchableRippleProps",
-      "extends": [
-        "Omit<\n  PressableProps,\n  \"style\" | \"children\"\n>"
-      ],
+      "extends": ["Omit<\n  PressableProps,\n  \"style\" | \"children\"\n>"],
       "props": [
         {
           "name": "children",
@@ -12213,11 +11773,7 @@
           "required": false,
           "default": "\"none\"",
           "description": "What pressing a row does. `\"none\"` opens and closes it, `\"single\"` selects\nit (and only it), `\"multiple\"` toggles it in the selection. The chevron\nalways opens and closes. Defaults to `\"none\"`.",
-          "values": [
-            "none",
-            "single",
-            "multiple"
-          ],
+          "values": ["none", "single", "multiple"],
           "deprecated": false
         },
         {
@@ -12234,11 +11790,7 @@
           "required": false,
           "default": "\"medium\"",
           "description": "Row height and text size: 32, 40 or 48 px. Defaults to `\"medium\"`.",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["small", "medium", "large"],
           "deprecated": false
         },
         {
@@ -12259,9 +11811,7 @@
       "name": "Typography",
       "source": "packages/ui/src/components/Typography.tsx",
       "propsTypeName": "TypographyProps",
-      "extends": [
-        "Omit<TextProps, \"onPress\">"
-      ],
+      "extends": ["Omit<TextProps, \"onPress\">"],
       "props": [
         {
           "name": "children",
@@ -12274,12 +11824,7 @@
           "type": "\"left\" | \"center\" | \"right\" | \"justify\"",
           "required": false,
           "description": "Horizontal alignment of the text within its box.",
-          "values": [
-            "left",
-            "center",
-            "right",
-            "justify"
-          ],
+          "values": ["left", "center", "right", "justify"],
           "deprecated": false
         },
         {
@@ -12461,10 +12006,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"large\"` is a roomier dropzone for a dialog of its own: a 48 px primary icon, a body-large prompt,\n32 px of padding, a quiet outline on a tinted surface. Defaults to `\"default\"`.",
-          "values": [
-            "default",
-            "large"
-          ],
+          "values": ["default", "large"],
           "deprecated": false
         },
         {
@@ -12492,10 +12034,7 @@
           "required": false,
           "default": "\"dropzone\"",
           "description": "`\"dropzone\"` is a dashed area to drop files on or press; `\"button\"` is a plain button (a drop on it still works on web). Defaults to `\"dropzone\"`.",
-          "values": [
-            "dropzone",
-            "button"
-          ],
+          "values": ["dropzone", "button"],
           "deprecated": false
         }
       ]
@@ -12589,10 +12128,7 @@
           "required": false,
           "default": "\"round\"",
           "description": "`\"square\"` draws each row's mark as a small square with softened corners in place of a round dot. Defaults to `\"round\"`.",
-          "values": [
-            "round",
-            "square"
-          ],
+          "values": ["round", "square"],
           "deprecated": false
         },
         {
@@ -12601,10 +12137,7 @@
           "required": false,
           "default": "\"column\"",
           "description": "`\"column\"` stacks the rows with each value at the right end. `\"inline\"` lays\nthem side by side in a wrapping line, each value right after its label: the\nkey under a bar. Defaults to `\"column\"`.",
-          "values": [
-            "column",
-            "inline"
-          ],
+          "values": ["column", "inline"],
           "deprecated": false
         },
         {
@@ -12688,10 +12221,7 @@
           "required": false,
           "default": "\"tonal\"",
           "description": "How a column's head is filled: `\"tonal\"` (the default) is the soft tint of its colour with its text on it, `\"solid\"`\nthe colour itself with the text that reads on it (a heat scale from cool to hot over the stages).",
-          "values": [
-            "tonal",
-            "solid"
-          ],
+          "values": ["tonal", "solid"],
           "deprecated": false
         },
         {
@@ -12883,10 +12413,7 @@
           "required": false,
           "default": "\"regular\"",
           "description": "`\"compact\"` draws a denser row for a narrow card: a 28 px disc, the subject\nand the text in `bodySmall`, every chip a 16 px tag pill with no vertical\nmargin and a regular `bodySmall` label. Defaults to\n`\"regular\"`.",
-          "values": [
-            "regular",
-            "compact"
-          ],
+          "values": ["regular", "compact"],
           "deprecated": false
         },
         {
@@ -13005,10 +12532,7 @@
           "type": "\"top\" | \"bottom\"",
           "required": false,
           "description": "Draws the states (and the lock, with `lockedLabel`) as a key, above or below the matrix.",
-          "values": [
-            "top",
-            "bottom"
-          ],
+          "values": ["top", "bottom"],
           "deprecated": false
         },
         {
@@ -13056,10 +12580,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"soft\"` is a roomy grid for a dialog: no line under the header, the column names in small spaced\ncapitals, 40 px cells with a 12 px corner and 8 px between them, their icon in the state's own colour.\nDefaults to `\"default\"`.",
-          "values": [
-            "default",
-            "soft"
-          ],
+          "values": ["default", "soft"],
           "deprecated": false
         }
       ]
@@ -13143,10 +12664,7 @@
           "required": false,
           "default": "\"outlined\"",
           "description": "How a line that differs is drawn. `\"outlined\"` (the default) puts a line around each value and tints\nthe one kept. `\"banded\"` tints the whole line and sets it off from the next with a rule: the value\nkept is drawn on the surface in a heavy outline, the other struck through and faint.",
-          "values": [
-            "outlined",
-            "banded"
-          ],
+          "values": ["outlined", "banded"],
           "deprecated": false
         },
         {
@@ -13435,10 +12953,7 @@
           "type": "\"tonal\" | \"chip\"",
           "required": false,
           "description": "How a variable is drawn: `\"tonal\"` is a small tag in the primary\ncontainer (the default); `\"chip\"` is a grey pill with a round cross, as\na mail editor draws its fields, 110 px wide at least. Web only.",
-          "values": [
-            "tonal",
-            "chip"
-          ],
+          "values": ["tonal", "chip"],
           "deprecated": false
         },
         {
@@ -13797,10 +13312,7 @@
           "type": "\"phone\" | \"desktop\"",
           "required": true,
           "description": "`\"phone\"`: a handset with the message as a bubble. `\"desktop\"`: a window with the page in it.",
-          "values": [
-            "phone",
-            "desktop"
-          ],
+          "values": ["phone", "desktop"],
           "deprecated": false
         },
         {
@@ -13816,10 +13328,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`\"large\"` draws the device as the pane's own: white and raised, rounded\nat 73 px (a handset cut by the lower edge of its pane), with the status\nbar, the bubble and the title in larger type, and the page of a window at\nmost 600 px wide. It takes the width and height its parent gives. Defaults\nto `\"default\"`.",
-          "values": [
-            "default",
-            "large"
-          ],
+          "values": ["default", "large"],
           "deprecated": false
         },
         {
@@ -13869,10 +13378,7 @@
           "required": false,
           "default": "\"card\"",
           "description": "`\"page\"` draws the blocks as a mail client lays the page out: rows with\n4% of the width around them, a title at 32, text at 16 on a 1.7 line, a\nbutton as a pill, a container as a plain column (no box), a picture as a\n1.5 placeholder, a variable as a grey pill with a round cross. Defaults to\n`\"card\"`, the compact preview.",
-          "values": [
-            "card",
-            "page"
-          ],
+          "values": ["card", "page"],
           "deprecated": false
         },
         {
@@ -13970,10 +13476,7 @@
           "required": false,
           "default": "\"default\"",
           "description": "`compact` draws a closer flow: 10 px connectors with a 20 px «+», smaller cards on the surface colour, a fork whose\nbracket joins the legs' centres with rounded corners, a short line between a branch's label and its card, and, inside a\nfork's leg, a «+» that rests on the next card. Defaults to `default`.",
-          "values": [
-            "default",
-            "compact"
-          ],
+          "values": ["default", "compact"],
           "deprecated": false
         },
         {
@@ -14758,10 +14261,7 @@
           "type": "\"column\" | \"row\"",
           "required": false,
           "default": "\"column\"",
-          "values": [
-            "column",
-            "row"
-          ],
+          "values": ["column", "row"],
           "deprecated": false
         },
         {
@@ -14796,9 +14296,7 @@
       "name": "HStack",
       "source": "packages/ui/src/components/Layout/Stack.tsx",
       "propsTypeName": "StackAxisProps",
-      "extends": [
-        "Omit<StackProps, \"direction\">"
-      ],
+      "extends": ["Omit<StackProps, \"direction\">"],
       "props": [
         {
           "name": "align",
@@ -14912,9 +14410,7 @@
       "name": "VStack",
       "source": "packages/ui/src/components/Layout/Stack.tsx",
       "propsTypeName": "StackAxisProps",
-      "extends": [
-        "Omit<StackProps, \"direction\">"
-      ],
+      "extends": ["Omit<StackProps, \"direction\">"],
       "props": [
         {
           "name": "align",

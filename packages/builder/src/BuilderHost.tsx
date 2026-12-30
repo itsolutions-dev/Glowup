@@ -7,6 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import type { DataEntry } from "./core/data";
 import type { ActionRef, Binding, LayoutNode } from "./core/document";
 import type { PropDescriptor } from "./core/props";
 
@@ -25,6 +26,23 @@ export interface BuilderHost {
   resolveBinding(binding: Binding["$bind"]): unknown;
   actionAvailable(ref: ActionRef["$action"]): boolean;
   runAction(ref: ActionRef["$action"]): void;
+  /**
+   * The data the inspector offers: each data prop gets a picker of the
+   * entries of the types it takes.
+   */
+  dataCatalog?: readonly DataEntry[];
+  /**
+   * Reads one `api` binding: `source` is a name of the app's closed list of
+   * reads (one it does not know must reject), `params` are written values,
+   * the page's already resolved. Asked once per source and parameters for the
+   * life of a view; a rejection leaves the component in its empty state.
+   */
+  resolveApi?(
+    source: string,
+    params: Record<string, unknown>,
+  ): Promise<unknown>;
+  /** What the reads are read for (a branch, a tenant): a new one reads again. */
+  apiScope?: string | number;
   /** A saved widget of the app's library, by a `Library` node's `ref`; synchronous, read once per host. */
   resolveLibrary?(ref: string | number): LayoutNode | null;
   /** The inspector's control for a `binding` prop; left out, a plain text box. */

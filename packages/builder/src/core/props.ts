@@ -1,3 +1,5 @@
+import type { DataType } from "./data";
+
 // What the inspector knows about one prop of a component: which control edits
 // it, on which tab, and when it applies. Generated for the Glowup components
 // (`npm run gen:props`), written by hand for an app's own.
@@ -32,6 +34,8 @@ export interface PropDescriptor {
   appliesWhen?: Record<string, unknown[]>;
   /** Accepts a `$bind` to a field or an aggregate instead of a literal. */
   bindable?: boolean;
+  /** The data types its picker offers; left out, told by the control and type. */
+  accepts?: DataType[];
   /**
    * An `action` prop the component can do without: when the host cannot run
    * it the prop is left out and the node is still drawn, instead of being hidden.

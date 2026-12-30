@@ -14,6 +14,7 @@ import {
   type Slot,
 } from "./document";
 import { entryFor } from "./registry";
+import { arrangementOf } from "./layout";
 import { canPlace, moveNode } from "./operations";
 
 const isData = (value: unknown) =>
@@ -47,38 +48,49 @@ export interface Layer {
   children?: Layer[];
 }
 
-/** `Typography · Codice fiscale`: the type and the first words it shows. */
-const labelOf = (node: LayoutNode) => {
+/** What a component is called, by its type: the editor's labels. */
+export type ComponentNames = Readonly<Record<string, string>>;
+
+/** `Typography · Codice fiscale`: the component and the first words it shows. */
+const labelOf = (node: LayoutNode, names: ComponentNames) => {
   const said = [node.text, node.props.label, node.props.title].find(
     (value): value is string => typeof value === "string" && value !== "",
   );
   const words = said?.split(/\s+/).slice(0, 4).join(" ");
-  return words ? `${node.type} · ${words}` : node.type;
+  const name = names[node.type] ?? node.type;
+  return words ? `${name} · ${words}` : name;
 };
 
-const layer = (node: LayoutNode): Layer => {
+const layer = (node: LayoutNode, names: ComponentNames): Layer => {
   if (node.tabs) {
     return {
       id: node.id,
-      label: labelOf(node),
+      label: labelOf(node, names),
       children: node.tabs.map((tab, i) => ({
         id: `${node.id}:tab${i}`,
         label: tab.label,
-        children: tab.children.map(layer),
+        children: tab.children.map((child) => layer(child, names)),
       })),
     };
   }
   return node.children
-    ? { id: node.id, label: labelOf(node), children: node.children.map(layer) }
-    : { id: node.id, label: labelOf(node) };
+    ? {
+        id: node.id,
+        label: labelOf(node, names),
+        children: node.children.map((child) => layer(child, names)),
+      }
+    : { id: node.id, label: labelOf(node, names) };
 };
 
 /** The document as the Layers panel's tree, a TabbedPanel's tabs as rows of their own. */
-export const layerTree = (doc: LayoutDocument): Layer[] => doc.items.map(layer);
+export const layerTree = (
+  doc: LayoutDocument,
+  names: ComponentNames = {},
+): Layer[] => doc.items.map((node) => layer(node, names));
 
 /** The slot a node moved into a container lands in (a TabbedPanel's first panel). */
 const slotFor = (container: LayoutNode): Slot | null => {
-  const kind = entryFor(container.type)?.kind;
+  const kind = arrangementOf(container);
   if (kind === "grid" || kind === "flow") {
     return { kind: "children", parent: container.id };
   }
@@ -89,6 +101,7 @@ const slotFor = (container: LayoutNode): Slot | null => {
 export const moveTargets = (
   doc: LayoutDocument,
   id: NodeId,
+  names: ComponentNames = {},
 ): { id: NodeId | null; label: string }[] => {
   const node = findNode(doc, id);
   if (!node) return [];
@@ -99,7 +112,7 @@ export const moveTargets = (
       const inside =
         container.id === id || ancestors(doc, container.id).includes(id);
       return slot && !inside && canPlace(doc, node.type, slot, id)
-        ? [{ id: container.id, label: labelOf(container) }]
+        ? [{ id: container.id, label: labelOf(container, names) }]
         : [];
     }),
   ];

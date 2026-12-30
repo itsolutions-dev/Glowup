@@ -14,6 +14,8 @@ export * from "./providers/palettes";
 export * from "./providers/colorRef";
 export * from "./providers/toneFrom";
 export { useDensity, type Density } from "./providers/Density";
+export type { ComponentDefaults } from "./providers/ComponentDefaults";
+export type { TextScale } from "./components/internal/TextScale";
 export {
   default as ViewportProvider,
   type ViewportProviderProps,

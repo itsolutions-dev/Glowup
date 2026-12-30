@@ -16,6 +16,7 @@ import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { useStateLayer } from "./TouchableRipple";
 import { cornerStyle, type Corner } from "./internal/cornerPlacement";
 import { gradientStyle } from "../providers/gradient";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
@@ -53,10 +54,15 @@ export interface FABProps {
   /**
    * `"container"` (the default) is the tonal `primaryContainer` fill, `"primary"` the
    * solid `primary` one: the page's one main action. `"brand"` is the palette's gradient and
-   * its content colour, as `Button brand` (not drawn by `animated`; without a `gradient` in the
-   * palette it is `primary`).
+   * its content colour, as `Button brand` (without a `gradient` in the palette it is `primary`).
    */
   tone?: "container" | "primary" | "brand";
+  /**
+   * Draws the gradient whatever the `tone` says, as `tone="brand"` does: for an
+   * app whose floating actions are all on the brand (set it in
+   * `componentDefaults`). Without a `gradient` in the palette it has no effect.
+   */
+  brand?: boolean;
   position?: FABPosition;
   placement?: FABPlacement;
   disabled?: boolean;
@@ -109,7 +115,8 @@ const EXPANDED_PADDING = 16;
  * <FAB variant="animated" icon="plus" label="New ticket" extended={extended} onClick={create} />
  * ```
  */
-const FAB = (props: FABProps) => {
+const FAB = (rawProps: FABProps) => {
+  const props = useDefaultProps("FAB", rawProps);
   // Icons are never read: without label the FAB is only "<icon> FAB".
   if (!props.label) {
     warnOnce(
@@ -132,6 +139,7 @@ const StaticFab = ({
   variant = "icon",
   size = "medium",
   tone = "container",
+  brand = false,
   position = "bottom-right",
   placement = "floating",
   disabled,
@@ -143,7 +151,7 @@ const StaticFab = ({
   const emitFeedback = useInteractionFeedback(feedback);
   const insets = useInsets();
   const gradient =
-    tone === "brand" && theme.gradient
+    (brand || tone === "brand") && theme.gradient
       ? gradientStyle(theme.gradient.from, theme.gradient.to)
       : undefined;
   const solid = tone === "primary" || tone === "brand";
@@ -219,6 +227,7 @@ const AnimatedFab = ({
   onClick,
   size = "medium",
   tone = "container",
+  brand = false,
   extended = true,
   animateFrom = "right",
   iconMode = "static",
@@ -234,10 +243,20 @@ const AnimatedFab = ({
   const emitFeedback = useInteractionFeedback(feedback);
   const insets = useInsets();
   const solid = tone === "primary" || tone === "brand";
-  const fill = solid ? theme.colors.primary : theme.colors.primaryContainer;
-  const onFill = solid
-    ? theme.colors.onPrimary
-    : theme.colors.onPrimaryContainer;
+  const gradient =
+    (brand || tone === "brand") && theme.gradient
+      ? gradientStyle(theme.gradient.from, theme.gradient.to)
+      : undefined;
+  const fill = gradient
+    ? theme.gradient!.from
+    : solid
+      ? theme.colors.primary
+      : theme.colors.primaryContainer;
+  const onFill = gradient
+    ? theme.gradient!.on
+    : solid
+      ? theme.colors.onPrimary
+      : theme.colors.onPrimaryContainer;
   const stateLayer = useStateLayer(fill, onFill);
   const m = METRICS[size];
   const labelStyle =
@@ -310,6 +329,8 @@ const AnimatedFab = ({
         { height: m.box, borderRadius: m.radius },
         placement === "floating" && styles.floating,
         placement === "inline" ? null : cornerStyle(position, insets),
+        gradient && !disabled ? gradient : undefined,
+        gradient && disabled ? { backgroundColor: fill } : undefined,
         { width },
         style,
       ]}
@@ -346,7 +367,9 @@ const AnimatedFab = ({
         style={(state: PressableState) => [
           styles.pressable,
           {
-            backgroundColor: stateLayer(state, disabled),
+            backgroundColor: gradient
+              ? "transparent"
+              : stateLayer(state, disabled),
             // The pill grows from one edge, so the content has to hug the
             // opposite one or the icon drifts as the width changes.
             justifyContent:

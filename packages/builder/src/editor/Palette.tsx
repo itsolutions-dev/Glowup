@@ -104,7 +104,7 @@ export const Palette = ({
         ...group,
         {
           id: type,
-          name: type,
+          name: labels.components[type] ?? type,
           icon: entry.palette.icon,
           data: { kind: "new", type },
           add: (doc, selected, tabs) =>
@@ -113,14 +113,19 @@ export const Palette = ({
       ]);
     }
     return [...own, ...byGroup];
-  }, [extra, fits]);
+  }, [extra, fits, labels]);
 
   const groups = useMemo(() => {
     const text = query.trim().toLowerCase();
     return all
       .map(([group, entries]): [string, Entry[]] => [
         group,
-        entries.filter((entry) => entry.name.toLowerCase().includes(text)),
+        entries.filter(
+          (entry) =>
+            entry.name.toLowerCase().includes(text) ||
+            // Found by the component's own name too.
+            entry.data.type.toLowerCase() === text,
+        ),
       ])
       .filter(([, entries]) => entries.length > 0);
   }, [all, query]);

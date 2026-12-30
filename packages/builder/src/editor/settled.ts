@@ -94,11 +94,14 @@ export const settledPageRows = (
   heights: MeasuredHeights,
   grid: GridSettings,
   dragging: boolean,
+  /** The height the page fills, in dp, its padding left out; 0 when unknown. */
+  available = 0,
 ): number =>
   Math.max(
     4,
-    extent([...settledPlacements(items, heights, grid).values()]).rows +
-      (dragging ? 4 : 0),
+    Math.floor((available + grid.gap) / (grid.rowHeight + grid.gap)),
+    extent([...settledPlacements(items, heights, grid, available).values()])
+      .rows + (dragging ? 4 : 0),
   );
 
 /** A grid as the edit layer meets it. */

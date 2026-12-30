@@ -74,6 +74,8 @@ const isHeaderAction = (value: unknown): value is HeaderAction =>
 export const PageHeaderNode = ({
   actions,
   backAction,
+  children,
+  style: _style,
   ...rest
 }: Record<string, unknown>) => {
   const { shows, run } = useActions();
@@ -93,6 +95,9 @@ export const PageHeaderNode = ({
         ]
       : [];
   });
+  // What the layout places in the header: its grid, or its children in a row.
+  const placed = React.Children.toArray(children as React.ReactNode);
+  const all = [...buttons, ...placed];
   // The view hands the action over as a function (`resolveProps`, which leaves
   // the prop out when the host cannot run it); a written `{ use }` is asked of the host here.
   const back = typeof backAction === "function" ? undefined : runOf(backAction);
@@ -106,7 +111,7 @@ export const PageHeaderNode = ({
     <PageHeader
       {...(rest as unknown as PageHeaderProps)}
       onBack={onBack}
-      actions={buttons.length > 0 ? buttons : undefined}
+      actions={all.length > 0 ? all : undefined}
     />
   );
 };

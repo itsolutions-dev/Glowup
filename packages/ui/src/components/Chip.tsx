@@ -18,6 +18,7 @@ import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { useStateLayer } from "./TouchableRipple";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 
 const DOT_ROLES: string[] = [
   "primary",
@@ -56,6 +57,16 @@ export interface ChipProps {
    * check, close button, dot or count.
    */
   size?: "xs" | "small" | "medium" | "large";
+  /**
+   * The smallest `size` the chip is drawn at: a smaller `size` is raised to it.
+   * For an app that sets it in `componentDefaults`, so no chip is under it.
+   */
+  minSize?: "xs" | "small" | "medium" | "large";
+  /**
+   * Takes the whole width of its place, the label centred: the chips of one column of a list come
+   * out the same width.
+   */
+  fullWidth?: boolean;
   /**
    * A second, quieter text after the label, in the small label type and the body's regular weight, in the label's colour
    * at 70% (the tag of a recipient: `supervisore`). Not drawn by `xs`.
@@ -142,34 +153,39 @@ export interface ChipProps {
   testID?: string;
 }
 
-const Chip = ({
-  label,
-  onClick,
-  onClose,
-  icon,
-  selected = false,
-  disabled = false,
-  variant = "filled",
-  color,
-  size = "medium",
-  note,
-  count,
-  countLook = "pill",
-  countTone,
-  dot,
-  tone,
-  toneOpacity,
-  fillOpacity,
-  outlineOpacity,
-  showCheck = true,
-  border: borderShape = "rounded",
-  toneFrom,
-  accessibilityRole,
-  style = {},
-  labelStyle,
-  feedback = true,
-  testID,
-}: ChipProps) => {
+const Chip = (rawProps: ChipProps) => {
+  const {
+    label,
+    onClick,
+    onClose,
+    icon,
+    selected = false,
+    disabled = false,
+    variant = "filled",
+    color,
+    size: asked = "medium",
+    minSize = "xs",
+    fullWidth = false,
+    note,
+    count,
+    countLook = "pill",
+    countTone,
+    dot,
+    tone,
+    toneOpacity,
+    fillOpacity,
+    outlineOpacity,
+    showCheck = true,
+    border: borderShape = "rounded",
+    toneFrom,
+    accessibilityRole,
+    style = {},
+    labelStyle,
+    feedback = true,
+    testID,
+  } = useDefaultProps("Chip", rawProps);
+  // `HEIGHTS` is declared smallest first.
+  const size = HEIGHTS[asked] < HEIGHTS[minSize] ? minSize : asked;
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -307,6 +323,7 @@ const Chip = ({
         styles.container,
         (size === "small" || xs) && styles.containerSmall,
         size === "large" && styles.containerLarge,
+        fullWidth && styles.fullWidth,
         style,
         {
           height,
@@ -364,6 +381,7 @@ const Chip = ({
           />
         )}
         <Text
+          numberOfLines={1}
           style={[
             styles.label,
             (size === "small" || xs) && styles.labelSmall,
@@ -460,9 +478,16 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "center",
       alignItems: "center",
       alignSelf: "flex-start",
+      // In a cell narrower than the chip, the label ends in an ellipsis: the chip keeps its shape.
+      maxWidth: "100%",
       ...Platform.select({
         web: { transition: "all 200ms ease-in-out" },
       }),
+    },
+    fullWidth: {
+      width: "100%",
+      marginLeft: 0,
+      marginRight: 0,
     },
     containerSmall: {
       paddingHorizontal: theme.spacing.s,
@@ -473,9 +498,12 @@ const makeStyles = (theme: Theme) =>
     content: {
       flexDirection: "row",
       alignItems: "center",
+      flexShrink: 1,
+      minWidth: 0,
     },
     label: {
       ...theme.typography.labelLarge,
+      flexShrink: 1,
       color: theme.colors.primary,
     },
     labelSmall: {

@@ -33,6 +33,7 @@ import {
 import { a11yState } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
 import { gradientStyle } from "../providers/gradient";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "dashed" | "text";
 export type ButtonColor = ColorRole;
@@ -79,7 +80,7 @@ export const getButtonColors = (
   const onPrimary = onSurface === "primary";
   // The brand button is the palette's gradient, whose start colour is the fill
   // wherever no gradient can be drawn.
-  if (brand && variant === "filled" && theme.gradient) {
+  if (brand && variant === "filled" && color === "primary" && theme.gradient) {
     return {
       bg: theme.gradient.from,
       on: theme.gradient.on,
@@ -132,7 +133,8 @@ export interface ButtonProps {
    * Fills a `"filled"` button with the palette's gradient and its own text colour:
    * the one call to action of a screen, or of a row of a list (the same action
    * on each row), so use it once per screen or per row. Without a
-   * `gradient` in the palette, or in another variant, it has no effect.
+   * `gradient` in the palette, in another variant or with another `color`
+   * than `"primary"`, it has no effect.
    */
   brand?: boolean;
   /**
@@ -163,6 +165,11 @@ export interface ButtonProps {
    * instead of 48.
    */
   density?: Density;
+  /**
+   * The control's height in px, the same at either density; a label that
+   * wraps still grows it. Left out, the padding tokens set the height.
+   */
+  height?: number;
   /**
    * How the button looks while `disabled`: `"faded"` keeps its colours at 38%
    * opacity; `"neutral"` draws the M3 disabled button, grey (`onSurface` at 12%
@@ -205,35 +212,37 @@ export interface ButtonProps {
 
 const noop = () => {};
 
-const Button = ({
-  onClick,
-  iconName,
-  size,
-  variant = "filled",
-  color = "primary",
-  brand = false,
-  surface = "default",
-  disabled = false,
-  style = {},
-  iconStyle = {},
-  loading = false,
-  busy = false,
-  underlay,
-  labelStyle,
-  fullWidth = false,
-  density,
-  disabledTone = "faded",
-  badge,
-  badgeColor,
-  endIconName,
-  iconPosition = "start",
-  type = "button",
-  accessibilityLabel,
-  accessibilityHint,
-  testID,
-  feedback = true,
-  children,
-}: ButtonProps) => {
+const Button = (rawProps: ButtonProps) => {
+  const {
+    onClick,
+    iconName,
+    size,
+    variant = "filled",
+    color = "primary",
+    brand = false,
+    surface = "default",
+    disabled = false,
+    style = {},
+    iconStyle = {},
+    loading = false,
+    busy = false,
+    underlay,
+    labelStyle,
+    fullWidth = false,
+    density,
+    disabledTone = "faded",
+    badge,
+    badgeColor,
+    endIconName,
+    iconPosition = "start",
+    type = "button",
+    accessibilityLabel,
+    accessibilityHint,
+    testID,
+    feedback = true,
+    height,
+    children,
+  } = useDefaultProps("Button", rawProps);
   const { theme } = useTheme();
   const formSubmit = useFormSubmit();
   const submit = type === "submit" ? formSubmit : undefined;
@@ -267,7 +276,11 @@ const Button = ({
     };
   }, [theme, variant, color, brand, surface, neutral]);
   const gradient =
-    brand && variant === "filled" && theme.gradient && !neutral
+    brand &&
+    variant === "filled" &&
+    color === "primary" &&
+    theme.gradient &&
+    !neutral
       ? gradientStyle(theme.gradient.from, theme.gradient.to)
       : undefined;
   const stateLayer = useStateLayer(stateBase, on);
@@ -389,6 +402,10 @@ const Button = ({
                 : theme.components.button.paddingVertical) - inset,
             paddingHorizontal:
               theme.components.button.paddingHorizontal - inset,
+            ...(height !== undefined && {
+              minHeight: height,
+              paddingVertical: theme.spacing.xs,
+            }),
             ...ring,
             opacity: isDisabled && !neutral ? 0.38 : 1,
           },

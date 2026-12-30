@@ -10,7 +10,6 @@ import {
   ColorRolePicker,
   IconPicker,
   Input,
-  InputArea,
   NumberField,
   Select,
   Switch,
@@ -31,6 +30,8 @@ import {
 } from "../core/props";
 import { entryFor } from "../core/registry";
 import { isActionRef, isBinding, isColorRef } from "../core/values";
+import { DataPicker, entriesFor } from "./DataPicker";
+import { DraftField } from "./DraftField";
 import { useLabels, type EditorLabels, type JsonKind } from "./labels";
 
 const same = (a: unknown, b: unknown) =>
@@ -116,70 +117,7 @@ export const readJson = (
   return { value: parsed };
 };
 
-/**
- * A field that keeps what was typed while it is refused: `commit` applies the
- * text and returns why it could not, or null. A new value from outside (an
- * undo, another node) replaces the text.
- */
-export const DraftField = ({
-  label,
-  value,
-  commit,
-  area = false,
-  onLeave = false,
-}: {
-  label: string;
-  value: string;
-  commit: (text: string) => string | null;
-  area?: boolean;
-  /**
-   * Commit when the field is left (or Enter is pressed), not on every
-   * keystroke: a position typed digit by digit would otherwise place the node
-   * at every number on the way ("1", then "10") and push others for nothing.
-   */
-  onLeave?: boolean;
-}) => {
-  const [text, setText] = useState(value);
-  const [problem, setProblem] = useState<string | null>(null);
-  // A new value from outside replaces the text (React's "adjusting state
-  // when a prop changes": during the render, not in an effect).
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-    setProblem(null);
-  }
-  const onChange = (next: string) => {
-    setText(next);
-    setProblem(onLeave ? null : commit(next));
-  };
-  const leave = () => {
-    const why = commit(text);
-    setProblem(why);
-    // Applied, or nothing to apply: the field shows the stored value again
-    // (a changed one arrives as a new value and replaces it anyway).
-    if (!why) setText(value);
-  };
-  return area ? (
-    <InputArea
-      label={label}
-      value={text}
-      onChange={onChange}
-      error={problem ?? undefined}
-      minRows={3}
-    />
-  ) : (
-    <Input
-      label={label}
-      value={text}
-      onChange={onChange}
-      error={problem ?? undefined}
-      {...(onLeave
-        ? { onBlur: leave, inputProps: { onSubmitEditing: leave } }
-        : {})}
-    />
-  );
-};
+export { DraftField };
 
 /** A value as JSON, refused when it is not JSON of the kind it replaces; emptied, unset. */
 export const JsonField = ({
@@ -304,7 +242,8 @@ const Captioned = ({
  * A value that can be bound: with the host's field, a switch between the
  * value typed in (`children`) and one bound to the app's data. Switched on,
  * what the host's field returns is stored; off, the binding goes and the
- * value is back to its default. Without the host's field, the value alone.
+ * value is back to its default. Without the host's field, the picker of the
+ * host's catalog; with neither, the value alone.
  */
 export const Bindable = ({
   label,
@@ -322,11 +261,29 @@ export const Bindable = ({
 }) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const { BindingField } = useBuilderHost();
+  const { BindingField, dataCatalog } = useBuilderHost();
   const labels = useLabels();
   // Switched on, before the host's field has returned a binding.
   const [wanted, setWanted] = useState(false);
-  if (!BindingField) return <>{children}</>;
+  if (!BindingField) {
+    const offers =
+      !!dataCatalog &&
+      (isBinding(stored) || entriesFor(prop, dataCatalog).length > 0);
+    if (!offers) return <>{children}</>;
+    const control = controlOf(prop);
+    return (
+      <DataPicker
+        label={label}
+        prop={prop}
+        stored={stored}
+        catalog={dataCatalog}
+        onChange={onChange}
+        // A `binding` prop has no value to write by hand.
+        literal={control === "binding" ? undefined : children}
+        folded={control === "json"}
+      />
+    );
+  }
   const bound = isBinding(stored) || wanted;
   return (
     <View style={styles.field}>
@@ -412,7 +369,7 @@ const Literal = ({
   const host = useBuilderHost();
   const labels = useLabels();
   const value = stored ?? prop.default;
-  const { label } = prop;
+  const label = labels.props[prop.label] ?? prop.label;
   const colours = useMemo(
     () => (control === "color" ? colourChoices(prop, theme) : null),
     [control, prop, theme],
@@ -443,7 +400,10 @@ const Literal = ({
         </View>
       );
     case "select": {
-      const given = prop.options ?? [];
+      const given = (prop.options ?? []).map((option) => ({
+        ...option,
+        label: labels.options[option.label] ?? option.label,
+      }));
       // A prop with no default can go back to unset, unless an option already does.
       const choices =
         prop.default === undefined &&
@@ -551,7 +511,9 @@ const PropField = ({
   onChange: (value: unknown) => void;
   styles: Styles;
 }) => {
-  const { BindingField } = useBuilderHost();
+  const { BindingField, dataCatalog } = useBuilderHost();
+  const labels = useLabels();
+  const label = labels.props[prop.label] ?? prop.label;
   const control = controlOf(prop);
   const literal = (
     <Literal
@@ -562,21 +524,20 @@ const PropField = ({
       styles={styles}
     />
   );
-  if (BindingField && (prop.bindable || control === "binding")) {
+  if (
+    (BindingField || dataCatalog) &&
+    (prop.bindable || control === "binding") &&
+    (BindingField || isBinding(stored) || entriesFor(prop, dataCatalog).length)
+  ) {
     return (
-      <Bindable
-        label={prop.label}
-        prop={prop}
-        stored={stored}
-        onChange={onChange}
-      >
+      <Bindable label={label} prop={prop} stored={stored} onChange={onChange}>
         {literal}
       </Bindable>
     );
   }
   // No field of the host's: a binding stored is shown as JSON.
   return isBinding(stored) ? (
-    <JsonField label={prop.label} value={stored} onChange={onChange} />
+    <JsonField label={label} value={stored} onChange={onChange} />
   ) : (
     literal
   );

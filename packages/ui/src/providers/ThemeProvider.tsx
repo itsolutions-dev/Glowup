@@ -20,6 +20,11 @@ import {
 import { palettes, type ThemePalette } from "./palettes";
 import { DensityContext, type Density } from "./Density";
 import { applyWebScrollbars } from "./webScrollbars";
+import {
+  ComponentDefaultsContext,
+  mergeComponentDefaults,
+  type ComponentDefaults,
+} from "./ComponentDefaults";
 
 /**
  * The design tokens exactly as `theme.json` declares them.
@@ -461,6 +466,7 @@ export const ThemeProvider = ({
   onInteractionFeedback,
   density,
   themeScrollbars = true,
+  componentDefaults,
   initialMode = "system",
   mode: controlledMode,
   onModeChange,
@@ -512,6 +518,12 @@ export const ThemeProvider = ({
    * scrollbars alone. Defaults to `true`; does nothing on iOS and Android.
    */
   themeScrollbars?: boolean;
+  /**
+   * Props every use of a component inside takes unless it says otherwise:
+   * `{ IconButton: { variant: "tonal" } }`. A nested provider's are merged over
+   * the outer one's. Keep its identity stable (declare it outside render).
+   */
+  componentDefaults?: ComponentDefaults;
 }) => {
   const systemScheme = useSyncExternalStore(
     subscribeToScheme,
@@ -602,12 +614,19 @@ export const ThemeProvider = ({
   const parentFeedback = useContext(InteractionFeedbackContext);
   const feedback = onInteractionFeedback ? emit : parentFeedback;
   const parentDensity = useContext(DensityContext);
+  const parentDefaults = useContext(ComponentDefaultsContext);
+  const defaults = useMemo(
+    () => mergeComponentDefaults(parentDefaults, componentDefaults),
+    [parentDefaults, componentDefaults],
+  );
 
   return (
     <ThemeContext.Provider value={value}>
       <InteractionFeedbackContext.Provider value={feedback}>
         <DensityContext.Provider value={density ?? parentDensity}>
-          {children}
+          <ComponentDefaultsContext.Provider value={defaults}>
+            {children}
+          </ComponentDefaultsContext.Provider>
         </DensityContext.Provider>
       </InteractionFeedbackContext.Provider>
     </ThemeContext.Provider>

@@ -5,6 +5,7 @@
 
 import { colorOf, type ColorRef, type Theme } from "@its/glowup-ui";
 import type { BuilderHost } from "../BuilderHost";
+import { readPath, type ApiReader, type DataType } from "./data";
 import type { ActionRef, Binding, LayoutNode, TabPanel } from "./document";
 import { takesRoleName, type PropDescriptor } from "./props";
 import { entryFor } from "./registry";
@@ -99,6 +100,62 @@ const kindOf = (value: unknown): string =>
   Array.isArray(value) ? "array" : value === null ? "null" : typeof value;
 
 /**
+ * The data types a prop takes, for the picker; null when any: the written
+ * `accepts`, or what the control and type say.
+ */
+export const acceptedTypes = (
+  prop: PropDescriptor,
+): readonly DataType[] | null => {
+  if (prop.accepts) return prop.accepts;
+  switch (prop.control) {
+    case "text":
+      return ["text", "number"];
+    case "number":
+      return ["number"];
+    case "boolean":
+      return ["boolean"];
+    case "icon":
+    case "color":
+      return ["text"];
+    case "select": {
+      const kinds = new Set(
+        (prop.options ?? []).flatMap((option): DataType[] => {
+          const kind = typeof option.value;
+          return kind === "string"
+            ? ["text"]
+            : kind === "number" || kind === "boolean"
+              ? [kind]
+              : [];
+        }),
+      );
+      return kinds.size > 0 ? [...kinds] : ["text", "number", "boolean"];
+    }
+    case "json": {
+      if (prop.type !== undefined && /^Date(\s*\|\s*null)?$/.test(prop.type)) {
+        return ["date"];
+      }
+      const kinds =
+        prop.type !== undefined
+          ? kindsOf(prop.type)
+          : prop.default !== undefined
+            ? new Set([kindOf(prop.default)])
+            : null;
+      if (!kinds) return null;
+      const types: Record<string, DataType> = {
+        array: "list",
+        object: "record",
+        string: "text",
+        number: "number",
+        boolean: "boolean",
+      };
+      return [...kinds].flatMap((kind) => types[kind] ?? []);
+    }
+    default:
+      return null;
+  }
+};
+
+/**
  * Whether a bound value is of the shape its prop takes, by the descriptor's
  * control and written type: a text gets a string or a number, a list a list,
  * and so on. One that is not is absent: a component is never handed an
@@ -152,6 +209,34 @@ const ask = (host: BuilderHost, binding: Binding["$bind"]): unknown => {
   }
 };
 
+/** A binding answered now: its value, or that an `api` read is still coming. */
+const answer = (
+  host: BuilderHost,
+  binding: Binding["$bind"],
+  api: ApiReader | undefined,
+): { value?: unknown; loading?: true } => {
+  if (binding.kind !== "api") return { value: ask(host, binding) };
+  if (!api || typeof binding.source !== "string") return {};
+  const params: Record<string, unknown> = {};
+  for (const [name, given] of Object.entries(
+    isObject(binding.params) ? binding.params : {},
+  )) {
+    // A parameter bound to a value of the page's.
+    const value = isBinding(given) ? ask(host, given.$bind) : given;
+    // A page value that is not there: nothing is read without it.
+    if (value === undefined || value === null) {
+      if (isBinding(given)) return {};
+      continue;
+    }
+    params[name] = value;
+  }
+  const state = api(binding.source, params);
+  if (state.status === "loading") return { loading: true };
+  return state.status === "ready"
+    ? { value: readPath(state.value, binding.path) }
+    : {};
+};
+
 /**
  * A tab's badge as the tab shows it: the written one, or the host's answer to
  * its binding (a text or a number; anything else is none). `placeholder`
@@ -161,13 +246,17 @@ export const badgeOf = (
   badge: TabPanel["badge"],
   host: BuilderHost,
   placeholder?: string,
+  api?: ApiReader,
 ): string | number | undefined => {
   if (!isBinding(badge)) {
     return isText(badge) ? badge : undefined;
   }
-  if (placeholder !== undefined) return placeholder;
-  const resolved = ask(host, badge.$bind);
-  return isText(resolved) ? resolved : undefined;
+  // The canvas resolves only what it can read: an `api` one.
+  if (placeholder !== undefined && !(api && badge.$bind.kind === "api")) {
+    return placeholder;
+  }
+  const { value } = answer(host, badge.$bind, api);
+  return isText(value) ? value : undefined;
 };
 
 /** Whether the host can run the action; one that throws cannot. */
@@ -192,8 +281,16 @@ export const resolveProps = (
   node: LayoutNode,
   host: BuilderHost,
   theme: Theme,
-): { props: Record<string, unknown>; text?: string; hidden: boolean } => {
+  api?: ApiReader,
+): {
+  props: Record<string, unknown>;
+  text?: string;
+  hidden: boolean;
+  /** The props (and `text`) whose `api` read is still coming. */
+  loading?: string[];
+} => {
   let hidden = false;
+  const loading: string[] = [];
   const props: Record<string, unknown> = {};
   const described = entryFor(node.type)?.props ?? [];
   const descriptor = (name: string) =>
@@ -201,13 +298,22 @@ export const resolveProps = (
   // A node from outside the document's type (a host's library widget) may lack its props.
   for (const [name, value] of Object.entries(node.props ?? {})) {
     if (isBinding(value)) {
-      const resolved = ask(host, value.$bind);
+      const { value: resolved, loading: coming } = answer(
+        host,
+        value.$bind,
+        api,
+      );
       const prop = descriptor(name);
-      if (fitsProp(prop, resolved)) {
+      if (coming) {
+        loading.push(name);
+      } else if (fitsProp(prop, resolved)) {
         props[name] =
           prop?.control === "color" && isColorRef(resolved)
             ? colorForProp(theme, resolved, prop)
             : resolved;
+      } else if (value.$bind.kind === "api" && api && prop) {
+        // A list that could not be read is an empty one: its empty state.
+        if (acceptedTypes(prop)?.join() === "list") props[name] = [];
       }
     } else if (isActionRef(value)) {
       const ref = value.$action;
@@ -222,8 +328,13 @@ export const resolveProps = (
 
   let text: string | undefined;
   if (isBinding(node.text)) {
-    const resolved = ask(host, node.text.$bind);
-    if (isText(resolved)) text = String(resolved);
+    const { value: resolved, loading: coming } = answer(
+      host,
+      node.text.$bind,
+      api,
+    );
+    if (coming) loading.push("text");
+    else if (isText(resolved)) text = String(resolved);
     else hidden = true;
   } else {
     text = node.text;
@@ -239,5 +350,10 @@ export const resolveProps = (
     if (rule.hidden) hidden = true;
   }
 
-  return text === undefined ? { props, hidden } : { props, text, hidden };
+  return {
+    props,
+    hidden,
+    ...(text === undefined ? {} : { text }),
+    ...(loading.length > 0 ? { loading } : {}),
+  };
 };

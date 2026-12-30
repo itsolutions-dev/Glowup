@@ -16,6 +16,7 @@ import type {
 import { YIELD_TO } from "./document";
 import { firstFreeCell, isFitRows, isLastDown, overlaps } from "./engine";
 import { normalizeFields } from "./forms";
+import { isSpacing } from "./layout";
 import { acceptsChild, entryFor } from "./registry";
 import { isActionRef, isBinding, isColorRef } from "./values";
 
@@ -103,6 +104,11 @@ const readLayout = (parsed: unknown): ImportResult => {
   if (parsed.grid.fitRows !== undefined) {
     if (isFitRows(parsed.grid.fitRows)) grid.fitRows = parsed.grid.fitRows;
     else notes.push("Removed the grid's fitRows: not a whole number 1 to 48");
+  }
+
+  if (parsed.grid.padding !== undefined) {
+    if (isSpacing(parsed.grid.padding)) grid.padding = parsed.grid.padding;
+    else notes.push("Removed the grid's padding: off the spacing scale");
   }
 
   // Ids: the first of each stays, a repeated one gets the next free number.
@@ -223,6 +229,12 @@ const readLayout = (parsed: unknown): ImportResult => {
           ...(auto === true ? { auto } : {}),
         };
       }
+      for (const key of ["gap", "padding"] as const) {
+        const value = raw[key];
+        if (value === undefined) continue;
+        if (isSpacing(value)) node[key] = value;
+        else notes.push(`Removed ${id}'s ${key}: off the spacing scale`);
+      }
       const form = inForm || entry.form === true;
       // On a grid, a container's columns follow its width (§7), the width as
       // the placement below will cut it to the slot's columns.
@@ -240,7 +252,11 @@ const readLayout = (parsed: unknown): ImportResult => {
         }
         return own;
       };
-      if (entry.kind === "grid") {
+      if (
+        entry.kind === "grid" ||
+        // A flow container arranged on a grid says so by its columns.
+        (entry.kind === "flow" && Number.isInteger(raw.columns))
+      ) {
         node.columns = follow(raw.columns);
         node.children = slot(list(raw.children), type, node.columns, form);
       } else if (entry.kind === "flow") {

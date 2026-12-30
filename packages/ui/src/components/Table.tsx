@@ -17,6 +17,8 @@ import {
   DimensionValue,
   Platform,
 } from "react-native";
+import TextScaleProvider, { type TextScale } from "./internal/TextScale";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 import Icons from "./Glyph";
 import Pagination from "./Pagination";
 import { useTheme, getFocusRing } from "../providers/ThemeProvider";
@@ -69,6 +71,8 @@ const rowKey = (row: Record<string, unknown>, index: number) =>
 export type TableRowData = Record<string, string | number | ReactNode>;
 
 export interface TableProps {
+  /** `"large"` draws the header and the cells one step of the type scale bigger. Defaults to `"default"`. */
+  textScale?: TextScale;
   /**
    * The primitives (`TableHead`, `TableRow`, `TableCell`, ...), when you lay the
    * rows out yourself. Ignored when `columns` is given.
@@ -127,7 +131,16 @@ const NO_ROWS: TableRowData[] = [];
 const isEmptyCell = (value: unknown) =>
   value === null || value === undefined || value === "" || value === false;
 
-const Table = ({
+const Table = (rawProps: TableProps) => {
+  const { textScale, ...props } = useDefaultProps("Table", rawProps);
+  return (
+    <TextScaleProvider scale={textScale}>
+      <TableFrame {...props} />
+    </TextScaleProvider>
+  );
+};
+
+const TableFrame = ({
   children,
   style,
   columns,

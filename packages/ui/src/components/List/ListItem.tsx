@@ -1,3 +1,5 @@
+import TextScaleProvider, { type TextScale } from "../internal/TextScale";
+import { useDefaultProps } from "../../providers/ComponentDefaults";
 import React, { useMemo, useState } from "react";
 import {
   GestureResponderEvent,
@@ -90,6 +92,11 @@ export interface ListItemProps {
   itemPressedStyle?: object;
   itemHoveredStyle?: object;
   testID?: string;
+  /**
+   * `"large"` draws the row's small text (the secondary line, and the custom
+   * slots) one step of the type scale bigger. Defaults to `"default"`.
+   */
+  textScale?: TextScale;
 }
 
 const isText = (node: React.ReactNode) =>
@@ -118,7 +125,16 @@ const pressRow = (event: GestureResponderEvent, onClick: () => void) => {
   onClick();
 };
 
-function ListItem({
+function ListItem(rawProps: ListItemProps) {
+  const { textScale, ...props } = useDefaultProps("ListItem", rawProps);
+  return (
+    <TextScaleProvider scale={textScale}>
+      <ListRow {...props} />
+    </TextScaleProvider>
+  );
+}
+
+function ListRow({
   primaryText,
   secondaryText,
   onClick,

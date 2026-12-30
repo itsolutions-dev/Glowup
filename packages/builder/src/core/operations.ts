@@ -25,6 +25,7 @@ import {
   type Placed,
 } from "./engine";
 import { normalizeFields } from "./forms";
+import { arrangementOf, isSpacing, slotGrid } from "./layout";
 import { acceptsChild, entryFor } from "./registry";
 
 /** A grid slot takes a cell; a flow container takes an index. */
@@ -38,9 +39,7 @@ export const slotColumns = (doc: LayoutDocument, slot: Slot): number | null => {
   const parent = findNode(doc, slot.parent);
   if (!parent) return null;
   if (slot.kind === "tab") return parent.tabs?.[slot.tab]?.columns ?? null;
-  return entryFor(parent.type)?.kind === "grid"
-    ? (parent.columns ?? null)
-    : null;
+  return arrangementOf(parent) === "grid" ? (parent.columns ?? null) : null;
 };
 
 const slotExists = (doc: LayoutDocument, slot: Slot) => {
@@ -49,7 +48,8 @@ const slotExists = (doc: LayoutDocument, slot: Slot) => {
   if (!parent) return false;
   return slot.kind === "tab"
     ? !!parent.tabs?.[slot.tab]
-    : Array.isArray(parent.children);
+    : // A flow container saved without children holds none yet.
+      Array.isArray(parent.children) || entryFor(parent.type)?.kind === "flow";
 };
 
 const setSlotNodes = (
@@ -151,7 +151,7 @@ export const canPlace = (
 
 /** A container's own grids follow its width. */
 const withWidth = (node: LayoutNode, layout: GridPlacement): LayoutNode => {
-  const kind = entryFor(node.type)?.kind;
+  const kind = arrangementOf(node);
   return {
     ...node,
     layout,
@@ -251,7 +251,11 @@ export const createNode = (doc: LayoutDocument, type: string): LayoutNode => {
   };
   if (entry.defaultText !== undefined) node.text = entry.defaultText;
   if (entry.floating) node.float = { corner: "bottomRight" };
-  if (entry.kind === "grid") {
+  if (entry.spacing?.gap !== undefined) node.gap = entry.spacing.gap;
+  if (entry.spacing?.padding !== undefined) {
+    node.padding = entry.spacing.padding;
+  }
+  if (entry.kind === "grid" || entry.startsAsGrid) {
     node.columns = entry.defaultSize.w;
     node.children = [];
   }
@@ -537,12 +541,16 @@ export const growToFit = (
   doc: LayoutDocument,
   id: NodeId,
   contentHeight: number,
+  /** The page's row as drawn, when `fitRows` divides its height. */
+  pageRowHeight?: number,
 ): LayoutDocument => {
   const node = findNode(doc, id);
   const slot = slotOf(doc, id);
   if (!node?.layout || !slot || !Number.isFinite(contentHeight)) return doc;
   if (node.layout.auto || node.layout.fill) return doc;
-  const rows = rowsFor(contentHeight, doc.grid.rowHeight, doc.grid.gap);
+  const grid = slotGrid(doc, slot, pageRowHeight);
+  if (!grid) return doc;
+  const rows = rowsFor(contentHeight, grid.rowHeight, grid.gap);
   if (rows <= node.layout.h) return doc;
   return setSlotNodes(
     doc,
@@ -615,3 +623,120 @@ export const moveTab = (
     next.splice(to, 0, panel);
     return next;
   });
+
+/**
+ * Turns a node on a grid's `fill` (down to the grid's bottom) or `auto` (as
+ * tall as its content) on or off. A fill is refused while something sits
+ * under the node in its columns.
+ */
+export const setLayoutFlag = (
+  doc: LayoutDocument,
+  id: NodeId,
+  flag: "fill" | "auto",
+  on: boolean,
+): LayoutDocument => {
+  const node = findNode(doc, id);
+  const slot = slotOf(doc, id);
+  if (!node?.layout || !slot || node.float || !!node.layout[flag] === on) {
+    return doc;
+  }
+  if (
+    on &&
+    flag === "fill" &&
+    !isLastDown(gridItems(slotNodes(doc, slot)), id)
+  ) {
+    return doc;
+  }
+  return updateNode(doc, id, (one) => {
+    const { [flag]: _old, ...layout } = one.layout!;
+    return { ...one, layout: on ? { ...layout, [flag]: true } : layout };
+  });
+};
+
+/**
+ * The `gap` or `padding` of a container, or of the page (`id` null), in dp on
+ * the spacing scale; `undefined` goes back to the default (the page keeps a
+ * gap of its own, so there it is refused).
+ */
+export const setSpacing = (
+  doc: LayoutDocument,
+  id: NodeId | null,
+  key: "gap" | "padding",
+  value: number | undefined,
+): LayoutDocument => {
+  if (value !== undefined && !isSpacing(value)) return doc;
+  if (id === null) {
+    if (doc.grid[key] === value || (key === "gap" && value === undefined)) {
+      return doc;
+    }
+    const { [key]: _old, ...grid } = doc.grid;
+    return {
+      ...doc,
+      grid: {
+        ...grid,
+        ...(value === undefined ? {} : { [key]: value }),
+      } as LayoutDocument["grid"],
+    };
+  }
+  return updateNode(doc, id, (node) => {
+    if (node[key] === value) return node;
+    const { [key]: _old, ...rest } = node;
+    return value === undefined ? rest : { ...rest, [key]: value };
+  });
+};
+
+/**
+ * How a flow container arranges its children: `"grid"` gives each the cells it
+ * had in reading order (a column one under the other, a row side by side,
+ * wrapping), as tall as their content; `"flow"` takes the cells away and keeps
+ * that order. Refused for any other node, and for `"flow"` while something
+ * floats over the grid.
+ */
+export const setArrangement = (
+  doc: LayoutDocument,
+  id: NodeId,
+  arrangement: "grid" | "flow",
+): LayoutDocument => {
+  const node = findNode(doc, id);
+  const slot = slotOf(doc, id);
+  const entry = entryFor(node?.type ?? "");
+  if (!node || !slot || entry?.kind !== "flow") return doc;
+  if (arrangementOf(node) === arrangement) return doc;
+  const children = node.children ?? [];
+  if (arrangement === "flow") {
+    if (children.some((child) => child.float)) return doc;
+    const ordered = [...children]
+      .sort(
+        (a, b) =>
+          (a.layout?.y ?? 0) - (b.layout?.y ?? 0) ||
+          (a.layout?.x ?? 0) - (b.layout?.x ?? 0),
+      )
+      .map(({ layout: _dropped, ...child }) => child);
+    const { columns: _columns, ...rest } = node;
+    return normalizeFields(
+      updateNode(doc, id, () => ({ ...rest, children: ordered })),
+    );
+  }
+  // As wide as its cells; in a flow itself, as wide as the page.
+  const columns = node.layout?.w ?? doc.grid.columns;
+  const across = entry.direction === "row";
+  let x = 0;
+  let y = 0;
+  const placed = children.map((child) => {
+    const { defaultSize } = entryFor(child.type)!;
+    const w = across
+      ? Math.min(Math.max(defaultSize.w, contentColumns(child)), columns)
+      : columns;
+    if (x + w > columns) {
+      x = 0;
+      y += 1;
+    }
+    const layout = { x, y, w, h: 1, auto: true };
+    if (across) x += w;
+    else y += 1;
+    return withWidth(child, layout);
+  });
+  return normalizeFields(
+    updateNode(doc, id, (one) => ({ ...one, columns, children: placed })),
+  );
+};

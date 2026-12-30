@@ -15,6 +15,7 @@ import React, {
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import {
   GridLayout,
+  Skeleton,
   TabContent,
   Tabs,
   Typography,
@@ -25,12 +26,15 @@ import {
 import { useBuilderHost } from "../BuilderHost";
 import { shownTab } from "../core/canvasMath";
 import { badgeOf } from "../core/values";
+import { arrangementOf, innerGridOf } from "../core/layout";
 import type {
   GridSettings,
   LayoutDocument,
   LayoutNode,
   NodeId,
 } from "../core/document";
+import type { ApiReader } from "../core/data";
+import { ApiStoreContext, useApiStore } from "./apiStore";
 import { entryFor } from "../core/registry";
 import { BuilderModeProvider } from "./mode";
 import { NodeBoundary } from "./NodeBoundary";
@@ -38,8 +42,11 @@ import { createRects, RectsProvider, useRects, type Rect } from "./rects";
 import {
   COMPONENTS,
   drawNode,
+  gapStyle,
+  gridHolderStyle,
   LibraryRefs,
   noop,
+  paddingStyle,
   tallestPanel,
   type Drawn,
 } from "./shared";
@@ -50,12 +57,17 @@ const NO_TABS: Record<NodeId, number> = {};
 export interface RenderTreePlaceholders {
   empty: string;
   library: string;
+  /** What each component is called, by its type, on the one that stands for a broken node. */
+  names?: Readonly<Record<string, string>>;
 }
 
 const PLACEHOLDERS: RenderTreePlaceholders = {
   empty: "Drop components here",
   library: "Library widget",
 };
+
+/** A node's content measured `height` dp tall, as drawn from the object `node`. */
+type ContentHeight = (id: NodeId, height: number, node: LayoutNode) => void;
 
 interface Tree {
   grid: GridSettings;
@@ -64,7 +76,7 @@ interface Tree {
   /** A phone's arrangement: grids stack, and every node is measured where it lands. */
   stacked: boolean;
   placeholders: RenderTreePlaceholders;
-  onContentHeight?: (id: NodeId, height: number) => void;
+  onContentHeight?: ContentHeight;
   onAutoHeight?: (id: NodeId, height: number) => void;
   onFloatSize?: (id: NodeId, width: number, height: number) => void;
 }
@@ -78,6 +90,20 @@ const TreeContext = createContext<Tree | null>(null);
 const InLibrary = createContext(false);
 /** The frame of the node whose body is being drawn: what offsets are measured against. */
 const ParentFrame = createContext<RefObject<View | null> | null>(null);
+
+/** The reads the canvas asks for, as the view asks for them. */
+const useApiReader = (): [ApiReader | undefined, number] => {
+  const host = useBuilderHost();
+  const [store, version] = useApiStore();
+  const api = useMemo<ApiReader | undefined>(
+    () =>
+      host.resolveApi
+        ? (source, params) => store.read(host, source, params).state
+        : undefined,
+    [host, store],
+  );
+  return [api, version];
+};
 
 /** Where `view` sits inside `frame`, both measured in the window. */
 const offsetIn = (
@@ -107,21 +133,41 @@ const Placeholder = ({ label }: { label?: string }) => {
 };
 
 /** One grid of placed nodes: the page's, a container's, a tab panel's. */
-const Grid = ({ nodes, columns }: { nodes: LayoutNode[]; columns: number }) => {
+const Grid = ({
+  nodes,
+  columns,
+  rowHeight,
+  gap,
+  fillHeight,
+  fitRows,
+}: {
+  nodes: LayoutNode[];
+  columns: number;
+  rowHeight: number;
+  gap: number;
+  fillHeight?: number;
+  fitRows?: number;
+}) => {
   const tree = useContext(TreeContext) as Tree;
   // A floating node sits over the grid, in no cells of its own.
   const placed = nodes.filter((node) => node.layout && !node.float);
   const floating = nodes.filter((node) => node.float);
   return (
     <GridLayout
-      layout={placed.map((node) => ({ id: node.id, ...node.layout! }))}
+      layout={placed.map((node) => ({
+        id: node.id,
+        ...node.layout!,
+        ...(entryFor(node.type)?.bounded ? { bounded: true } : {}),
+      }))}
       floating={floating.map((node) => ({
         id: node.id,
         corner: node.float!.corner,
       }))}
       columns={columns}
-      rowHeight={tree.grid.rowHeight}
-      gap={tree.grid.gap}
+      rowHeight={rowHeight}
+      gap={gap}
+      fillHeight={fillHeight}
+      fitRows={fitRows}
       // Stacked only for a phone (under its ViewportProvider), as the export
       // does there; otherwise the canvas, narrower than the window, never stacks.
       stackBelow={tree.stacked ? "medium" : "compact"}
@@ -160,40 +206,49 @@ const Measured = ({
   return <View ref={ref} onLayout={measure} {...view} />;
 };
 
-/** A container's own grid, measured against the container's frame. */
+/**
+ * A container's own grid, measured against the container's frame. It takes the
+ * whole of the container's inside, so a node can be dropped anywhere in it.
+ */
 const InnerGrid = ({
-  id,
+  node,
   nodes,
   columns,
-  minHeight,
+  style,
 }: {
-  id: NodeId;
+  node: LayoutNode;
   nodes: LayoutNode[];
   columns: number;
-  minHeight?: number;
-}) => (
-  <Measured
-    rectKey={`inner:${id}`}
-    watch={nodes}
-    testID={`inner-${id}`}
-    style={{ minHeight }}
-  >
-    {nodes.length > 0 ? (
-      <Grid nodes={nodes} columns={columns} />
-    ) : (
-      <Placeholder />
-    )}
-  </Measured>
-);
+  style?: React.ComponentProps<typeof View>["style"];
+}) => {
+  const tree = useContext(TreeContext) as Tree;
+  return (
+    <Measured
+      rectKey={`inner:${node.id}`}
+      watch={node}
+      testID={`inner-${node.id}`}
+      style={style}
+    >
+      {nodes.length > 0 ? (
+        <Grid nodes={nodes} {...innerGridOf(tree.grid, node, columns)} />
+      ) : (
+        <Placeholder />
+      )}
+    </Measured>
+  );
+};
 
 const Body = ({ node: given }: { node: LayoutNode }) => {
   const host = useBuilderHost();
   const { theme } = useTheme();
   const refs = useContext(LibraryRefs);
+  const [api, version] = useApiReader();
   // Every node is drawn: a component with no data, with its sample.
   const drawn = useMemo(
-    () => drawNode(given, host, theme, "edit", refs),
-    [given, host, theme, refs],
+    () => drawNode(given, host, theme, "edit", refs, api),
+    // A new answer of a read draws it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [given, host, theme, refs, api, version],
   );
   if (!drawn) return null;
   const body = (
@@ -213,11 +268,13 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
   const tree = useContext(TreeContext) as Tree;
   const { node, props, text } = drawn;
   const host = useBuilderHost();
+  const [api] = useApiReader();
+  if (drawn.loading) return <Skeleton width="100%" height={48} />;
   if (node.type === "Library") {
     return <Placeholder label={tree.placeholders.library} />;
   }
   const entry = entryFor(node.type);
-  const fill = [styles.fill, props.style];
+  const fill = [styles.fill, props.style, paddingStyle(node)];
 
   if (entry?.kind === "tabs") {
     const panels = node.tabs ?? [];
@@ -234,7 +291,7 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
           <Tabs
             tabs={panels.map((tab) => ({
               label: tab.label,
-              badge: badgeOf(tab.badge, host, "0"),
+              badge: badgeOf(tab.badge, host, "0", api),
             }))}
             activeTab={shown}
             onChange={noop}
@@ -243,12 +300,12 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
         </Measured>
         {/* In TabContent, as the export draws it (§15): its padding and surface too. */}
         {panel ? (
-          <TabContent activeTab={0}>
+          <TabContent activeTab={0} style={paddingStyle(node)}>
             <InnerGrid
-              id={node.id}
+              node={node}
               nodes={panel.children}
               columns={panel.columns}
-              minHeight={tallestPanel(node, tree.grid)}
+              style={{ minHeight: tallestPanel(node, tree.grid) }}
             />
           </TabContent>
         ) : null}
@@ -259,7 +316,7 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
   const Component = entry?.render ?? COMPONENTS[node.type];
   if (!Component) return null;
 
-  if (entry?.kind === "grid") {
+  if (entry && arrangementOf(node) === "grid") {
     return (
       <Component
         {...props}
@@ -267,9 +324,10 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
         style={fill}
       >
         <InnerGrid
-          id={node.id}
+          node={node}
           nodes={node.children ?? []}
           columns={node.columns ?? 1}
+          style={entry.kind === "grid" ? styles.fill : gridHolderStyle(node)}
         />
       </Component>
     );
@@ -277,7 +335,7 @@ const Drawing = ({ drawn }: { drawn: Drawn }) => {
   if (entry?.kind === "flow") {
     const children = node.children ?? [];
     return (
-      <Component {...props} style={fill}>
+      <Component {...props} style={[...fill, gapStyle(node)]}>
         {children.length > 0 ? (
           children.map((child) => (
             <NodeView key={child.id} node={child} inFlow container={node} />
@@ -320,7 +378,9 @@ const NodeView = React.memo(function NodeView({
   const onContentHeight = muted ? undefined : tree.onContentHeight;
   useEffect(() => {
     const last = measured.current;
-    if (last && last.node === node) onContentHeight?.(node.id, last.height);
+    if (last && last.node === node) {
+      onContentHeight?.(node.id, last.height, node);
+    }
   }, [onContentHeight, node]);
 
   const measureOffset = () => {
@@ -337,7 +397,7 @@ const NodeView = React.memo(function NodeView({
 
   const onLayout = (event: LayoutChangeEvent) => {
     measured.current = { node, height: event.nativeEvent.layout.height };
-    onContentHeight?.(node.id, measured.current.height);
+    onContentHeight?.(node.id, measured.current.height, node);
     if (!muted && node.layout?.auto) {
       tree.onAutoHeight?.(node.id, measured.current.height);
     }
@@ -360,7 +420,14 @@ const NodeView = React.memo(function NodeView({
     >
       <ParentFrame.Provider value={frame}>
         {/* One that throws is a placeholder, named by its type: it is still selected and edited. */}
-        <NodeBoundary watch={node} fallback={<Placeholder label={node.type} />}>
+        <NodeBoundary
+          watch={node}
+          fallback={
+            <Placeholder
+              label={tree.placeholders.names?.[node.type] ?? node.type}
+            />
+          }
+        >
           <Body node={node} />
         </NodeBoundary>
       </ParentFrame.Provider>
@@ -378,7 +445,12 @@ export interface RenderTreeProps {
   stacked?: boolean;
   /** What an empty container and an unresolved Library node say (English by default). */
   placeholders?: RenderTreePlaceholders;
-  onContentHeight?: (id: NodeId, height: number) => void;
+  onContentHeight?: ContentHeight;
+  /**
+   * The page's height in dp, as the view fills it: the rows divide it
+   * (`fitRows`) and a `fill` node reaches it. Left out, neither.
+   */
+  pageHeight?: number;
   /**
    * Each `auto` node's drawn height, draft or not, as GridLayout settles it:
    * the edit layer places its boxes from it.
@@ -397,6 +469,7 @@ export const RenderTree = ({
   onContentHeight,
   onAutoHeight,
   onFloatSize,
+  pageHeight,
 }: RenderTreeProps) => {
   const tree = useMemo(
     () => ({
@@ -420,17 +493,38 @@ export const RenderTree = ({
       onFloatSize,
     ],
   );
+  const [store] = useApiStore();
   // The page's nodes are measured against the page.
   const page = useRef<View>(null);
   return (
-    <View ref={page} testID="canvas-render" pointerEvents="none">
-      <BuilderModeProvider value="edit">
-        <TreeContext.Provider value={tree}>
-          <ParentFrame.Provider value={page}>
-            <Grid nodes={doc.items} columns={doc.grid.columns} />
-          </ParentFrame.Provider>
-        </TreeContext.Provider>
-      </BuilderModeProvider>
+    <View
+      ref={page}
+      testID="canvas-render"
+      pointerEvents="none"
+      style={doc.grid.padding ? { padding: doc.grid.padding } : undefined}
+    >
+      <ApiStoreContext.Provider value={store}>
+        <BuilderModeProvider value="edit">
+          <TreeContext.Provider value={tree}>
+            <ParentFrame.Provider value={page}>
+              <Grid
+                nodes={doc.items}
+                columns={doc.grid.columns}
+                rowHeight={doc.grid.rowHeight}
+                gap={doc.grid.gap}
+                fillHeight={
+                  pageHeight === undefined
+                    ? undefined
+                    : Math.max(0, pageHeight - 2 * (doc.grid.padding ?? 0))
+                }
+                fitRows={
+                  pageHeight === undefined ? undefined : doc.grid.fitRows
+                }
+              />
+            </ParentFrame.Provider>
+          </TreeContext.Provider>
+        </BuilderModeProvider>
+      </ApiStoreContext.Provider>
     </View>
   );
 };

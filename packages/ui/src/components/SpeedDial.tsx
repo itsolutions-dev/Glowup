@@ -46,6 +46,8 @@ export interface SpeedDialProps {
    * Defaults to `false`.
    */
   openOnHover?: boolean;
+  /** Told each time the actions open or close, by the trigger, a hover or an action. */
+  onOpenChange?: (open: boolean) => void;
   /** The trigger's fill, as `FAB`'s `tone`: `"primary"` is the solid primary one, for the page's one main action. Defaults to `"container"`. */
   tone?: "container" | "primary";
   /** Accessible name of the closed trigger. Defaults to `"Open actions"`. */
@@ -68,6 +70,7 @@ const SpeedDial = ({
   tone = "container",
   defaultOpen = false,
   openOnHover = false,
+  onOpenChange,
   openLabel = "Open actions",
   closeLabel = "Close actions",
   testID,
@@ -101,6 +104,7 @@ const SpeedDial = ({
       if (finished && toValue === 0) setSettledClosed(true);
     });
     setOpen(!open);
+    onOpenChange?.(!open);
   };
 
   // Only a mouse hovers: a touch on the web also sends pointer events, and

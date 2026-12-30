@@ -912,10 +912,7 @@
       "group": "look",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "filled",
-          "tonal"
-        ]
+        "variant": ["filled", "tonal"]
       },
       "type": "string"
     },
@@ -1095,9 +1092,7 @@
       ],
       "default": "right",
       "appliesWhen": {
-        "variant": [
-          "animated"
-        ]
+        "variant": ["animated"]
       },
       "type": "\"left\" | \"right\""
     },
@@ -1118,9 +1113,7 @@
       ],
       "default": "static",
       "appliesWhen": {
-        "variant": [
-          "animated"
-        ]
+        "variant": ["animated"]
       },
       "type": "\"static\" | \"dynamic\""
     },
@@ -1130,9 +1123,7 @@
       "control": "number",
       "group": "look",
       "appliesWhen": {
-        "variant": [
-          "animated"
-        ]
+        "variant": ["animated"]
       },
       "type": "number"
     },
@@ -1446,9 +1437,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "multiple": [
-          false
-        ]
+        "multiple": [false]
       },
       "type": "boolean"
     },
@@ -1832,9 +1821,7 @@
       ],
       "default": ".",
       "appliesWhen": {
-        "type": [
-          "number"
-        ]
+        "type": ["number"]
       },
       "type": "\".\" | \",\""
     },
@@ -1844,9 +1831,7 @@
       "control": "number",
       "group": "look",
       "appliesWhen": {
-        "type": [
-          "number"
-        ]
+        "type": ["number"]
       },
       "type": "number"
     },
@@ -2441,9 +2426,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "multiple": [
-          true
-        ]
+        "multiple": [true]
       },
       "type": "boolean"
     },
@@ -2454,9 +2437,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "multiple": [
-          false
-        ]
+        "multiple": [false]
       },
       "type": "boolean"
     },
@@ -3299,11 +3280,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "type": [
-          "text",
-          "textarea",
-          "number"
-        ]
+        "type": ["text", "textarea", "number"]
       },
       "type": "boolean"
     },
@@ -3313,9 +3290,7 @@
       "control": "number",
       "group": "look",
       "appliesWhen": {
-        "type": [
-          "number"
-        ]
+        "type": ["number"]
       },
       "type": "number"
     },
@@ -3467,9 +3442,7 @@
       ],
       "default": "auto",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "DateTimePickerPresentation"
     },
@@ -3490,9 +3463,7 @@
       ],
       "default": "outlined",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "\"outlined\" | \"filled\""
     },
@@ -3525,9 +3496,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -3539,9 +3508,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -3561,9 +3528,7 @@
       "group": "look",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "string"
     },
@@ -3574,9 +3539,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -3587,9 +3550,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -3644,10 +3605,7 @@
       ],
       "default": "endless",
       "appliesWhen": {
-        "mode": [
-          "date",
-          "datetime"
-        ]
+        "mode": ["date", "datetime"]
       },
       "type": "CalendarScrollMode"
     },
@@ -3704,10 +3662,7 @@
       ],
       "default": 1,
       "appliesWhen": {
-        "mode": [
-          "datetime",
-          "time"
-        ]
+        "mode": ["datetime", "time"]
       },
       "type": "MinuteInterval"
     },
@@ -3718,10 +3673,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "mode": [
-          "datetime",
-          "time"
-        ]
+        "mode": ["datetime", "time"]
       },
       "type": "boolean"
     },
@@ -3742,9 +3694,7 @@
       ],
       "default": "picker",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "PickerInputType"
     },
@@ -3755,9 +3705,7 @@
       "group": "look",
       "default": true,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -3810,9 +3758,7 @@
       ],
       "default": "auto",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "DateTimePickerPresentation"
     },
@@ -3833,9 +3779,7 @@
       ],
       "default": "outlined",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "\"outlined\" | \"filled\""
     },
@@ -3846,9 +3790,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -3860,9 +3802,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -3882,9 +3822,7 @@
       "group": "look",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "string"
     },
@@ -3895,9 +3833,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -3908,9 +3844,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -3983,9 +3917,7 @@
       ],
       "default": "picker",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "PickerInputType"
     },
@@ -3996,9 +3928,7 @@
       "group": "look",
       "default": true,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -4103,9 +4033,7 @@
       ],
       "default": "auto",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "DateTimePickerPresentation"
     },
@@ -4126,9 +4054,7 @@
       ],
       "default": "outlined",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "\"outlined\" | \"filled\""
     },
@@ -4139,9 +4065,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -4153,9 +4077,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "bindable": true,
       "type": "string"
@@ -4175,9 +4097,7 @@
       "group": "look",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "string"
     },
@@ -4188,9 +4108,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -4201,9 +4119,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -4320,9 +4236,7 @@
       ],
       "default": "picker",
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "PickerInputType"
     },
@@ -4333,9 +4247,7 @@
       "group": "look",
       "default": true,
       "appliesWhen": {
-        "variant": [
-          "default"
-        ]
+        "variant": ["default"]
       },
       "type": "boolean"
     },
@@ -4911,9 +4823,7 @@
       "group": "look",
       "default": "",
       "appliesWhen": {
-        "loading": [
-          false
-        ]
+        "loading": [false]
       },
       "type": "ReactNode"
     },
@@ -5148,9 +5058,7 @@
       "group": "data",
       "default": "",
       "appliesWhen": {
-        "variant": [
-          "rich"
-        ]
+        "variant": ["rich"]
       },
       "bindable": true,
       "type": "string"
@@ -5313,9 +5221,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "layout": [
-          "list"
-        ]
+        "layout": ["list"]
       },
       "type": "boolean"
     },
@@ -5326,9 +5232,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "layout": [
-          "grid"
-        ]
+        "layout": ["grid"]
       },
       "type": "boolean"
     },
@@ -5339,9 +5243,7 @@
       "group": "look",
       "default": 30,
       "appliesWhen": {
-        "layout": [
-          "grid"
-        ]
+        "layout": ["grid"]
       },
       "type": "number"
     },
@@ -5352,9 +5254,7 @@
       "group": "look",
       "default": 3,
       "appliesWhen": {
-        "layout": [
-          "month"
-        ]
+        "layout": ["month"]
       },
       "type": "number"
     },
@@ -5605,9 +5505,7 @@
         }
       ],
       "appliesWhen": {
-        "omitCaption": [
-          false
-        ]
+        "omitCaption": [false]
       },
       "type": "ThemeColor"
     },
@@ -5684,9 +5582,7 @@
       "group": "look",
       "default": 4,
       "appliesWhen": {
-        "omitCaption": [
-          false
-        ]
+        "omitCaption": [false]
       },
       "type": "number"
     },
@@ -6434,9 +6330,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "selectionMode": [
-          "multiple"
-        ]
+        "selectionMode": ["multiple"]
       },
       "type": "boolean"
     },
@@ -6785,9 +6679,7 @@
       ],
       "default": "md",
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "DialogWidth"
     },
@@ -6797,9 +6689,7 @@
       "control": "number",
       "group": "look",
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "number"
     },
@@ -6820,9 +6710,7 @@
       ],
       "default": "center",
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "DialogPosition"
     },
@@ -6847,9 +6735,7 @@
       ],
       "default": "normal",
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "DialogScrim"
     },
@@ -6859,9 +6745,7 @@
       "control": "number",
       "group": "look",
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "number | `${number}%`"
     },
@@ -6872,9 +6756,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "boolean"
     },
@@ -6931,9 +6813,7 @@
       "group": "look",
       "default": false,
       "appliesWhen": {
-        "fullScreen": [
-          false
-        ]
+        "fullScreen": [false]
       },
       "type": "boolean"
     },
@@ -7205,9 +7085,7 @@
       ],
       "default": "bottom",
       "appliesWhen": {
-        "anchorPosition": [
-          null
-        ]
+        "anchorPosition": [null]
       },
       "type": "PlacementSide"
     },
@@ -7520,9 +7398,7 @@
       "group": "look",
       "default": 1200,
       "appliesWhen": {
-        "animate": [
-          true
-        ]
+        "animate": [true]
       },
       "type": "number"
     },
@@ -7656,9 +7532,7 @@
       "group": "data",
       "default": 0,
       "appliesWhen": {
-        "indeterminate": [
-          false
-        ]
+        "indeterminate": [false]
       },
       "bindable": true,
       "type": "number"
@@ -8379,9 +8253,7 @@
       ],
       "default": "row",
       "appliesWhen": {
-        "variant": [
-          "steps"
-        ]
+        "variant": ["steps"]
       },
       "type": "\"row\" | \"column\""
     }
@@ -8613,10 +8485,7 @@
       "group": "look",
       "default": 360,
       "appliesWhen": {
-        "position": [
-          "left",
-          "right"
-        ]
+        "position": ["left", "right"]
       },
       "type": "number"
     },
@@ -8627,10 +8496,7 @@
       "group": "look",
       "default": 360,
       "appliesWhen": {
-        "position": [
-          "top",
-          "bottom"
-        ]
+        "position": ["top", "bottom"]
       },
       "type": "number"
     }
@@ -8671,9 +8537,7 @@
       ],
       "default": "standard",
       "appliesWhen": {
-        "variant": [
-          "floating"
-        ]
+        "variant": ["floating"]
       },
       "type": "\"standard\" | \"vibrant\""
     },
@@ -8694,9 +8558,7 @@
       ],
       "default": "horizontal",
       "appliesWhen": {
-        "variant": [
-          "floating"
-        ]
+        "variant": ["floating"]
       },
       "type": "\"horizontal\" | \"vertical\""
     },
@@ -10329,24 +10191,15 @@
           "label": "extraLarge"
         },
         {
-          "value": [
-            "compact",
-            "medium"
-          ],
+          "value": ["compact", "medium"],
           "label": "compact + medium"
         },
         {
-          "value": [
-            "expanded",
-            "large"
-          ],
+          "value": ["expanded", "large"],
           "label": "expanded + large"
         },
         {
-          "value": [
-            "large",
-            "extraLarge"
-          ],
+          "value": ["large", "extraLarge"],
           "label": "large + extraLarge"
         }
       ],
@@ -10425,10 +10278,7 @@
       "group": "look",
       "default": 600,
       "appliesWhen": {
-        "type": [
-          "scroll",
-          "hover"
-        ]
+        "type": ["scroll", "hover"]
       },
       "type": "number"
     },

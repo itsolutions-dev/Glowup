@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,9 @@ import {
 import { ChartFrame } from "./ChartFrame";
 import { ChartTooltip, type TooltipRow } from "./ChartTooltip";
 import { DENSE_BARS, DenseHit } from "./DenseHit";
+
+// A browser draws the sideways scrollbar inside the scrolling part: the labels stay clear of it.
+const SCROLLBAR = Platform.OS === "web" ? 16 : 0;
 import { aggregate } from "./core/aggregate";
 import {
   colorRoleTokens,
@@ -336,7 +340,11 @@ const BarChart = (props: BarChartProps) => {
           width: scrolls ? data.length * minBarWidth : room,
           height: Math.max(
             0,
-            height - 12 - below - (horizontal ? 0 : markerRoom + valueRoom),
+            height -
+              12 -
+              below -
+              (horizontal ? 0 : markerRoom + valueRoom) -
+              (scrolls ? SCROLLBAR : 0),
           ),
         };
         const v = valueScale({

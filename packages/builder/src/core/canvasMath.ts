@@ -13,6 +13,7 @@ import {
   type Slot,
 } from "./document";
 import { extent, snapCell } from "./engine";
+import { arrangementOf, slotGrid } from "./layout";
 import { entryFor } from "./registry";
 import {
   canPlace,
@@ -110,6 +111,8 @@ export const dropTarget = (
   doc: LayoutDocument,
   active: DragItem,
   over: DropTarget | null,
+  /** The page's row as drawn, when `fitRows` divides its height. */
+  pageRowHeight?: number,
 ): DropPlan | null => {
   if (!over || !isZone(over.data)) return null;
   const from = sourceOf(doc, active);
@@ -120,12 +123,13 @@ export const dropTarget = (
   }
   if (kind === "tab") return { source: from.source, dest: { slot, index: 0 } };
   const columns = slotColumns(doc, slot);
-  if (columns === null) return null;
+  const grid = slotGrid(doc, slot, pageRowHeight);
+  if (columns === null || !grid) return null;
   const fitted = { w: Math.min(from.size.w, columns), h: from.size.h };
   const cell = snapCell(
     over.rect,
     over.zone.width,
-    { ...doc.grid, columns },
+    { ...grid, columns },
     fitted,
   );
   return { source: from.source, dest: { slot, cell } };
@@ -173,7 +177,7 @@ export const addTarget = (
   prepared?: LayoutNode,
 ): Destination => {
   const node = selected ? findNode(doc, selected) : undefined;
-  const kind = node && entryFor(node.type)?.kind;
+  const kind = node && arrangementOf(node);
   const slot: Slot | null = !node
     ? null
     : kind === "grid" || kind === "flow"

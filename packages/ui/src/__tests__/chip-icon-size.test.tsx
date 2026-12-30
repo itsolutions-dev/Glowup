@@ -82,3 +82,27 @@ describe("Chip label on a colour role", () => {
     );
   });
 });
+
+describe("Chip fullWidth", () => {
+  it("takes the whole width of its place, and the label ends in an ellipsis", async () => {
+    const view = await render(
+      <ThemeProvider initialPalette={palettes.databeasy} initialMode="light">
+        <Chip label="Qualificazione" fullWidth testID="c" />
+      </ThemeProvider>,
+    );
+    const label = view.getByText("Qualificazione");
+    expect(label.props.numberOfLines).toBe(1);
+    const full: Record<string, unknown>[] = [];
+    const walk = (node: any) => {
+      if (!node || typeof node === "string") return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      const style = StyleSheet.flatten(node.props.style) ?? {};
+      if (style.width === "100%") full.push(style);
+      node.children?.forEach(walk);
+    };
+    walk(view.toJSON());
+    expect(full).toEqual([
+      expect.objectContaining({ marginLeft: 0, marginRight: 0 }),
+    ]);
+  });
+});

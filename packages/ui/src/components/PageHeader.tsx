@@ -7,6 +7,7 @@ import Typography from "./Typography";
 import { HStack, VStack } from "./Layout/Stack";
 import type { MaterialCommunityIconsGlyphs } from "./types";
 import type { ColorRole } from "./internal/colorRole";
+import { useDefaultProps } from "../providers/ComponentDefaults";
 
 /**
  * How a `PageHeader` is drawn: `"plain"` on the page, `"hero"` as a detail
@@ -78,26 +79,27 @@ export interface PageHeaderProps {
  * takes no outer padding but a gap of `m` below: put it in a `Page`, whose
  * padding is the inset of both the header and the content.
  */
-const PageHeader = ({
-  title,
-  overline,
-  status,
-  tags,
-  subtitle,
-  avatar,
-  onBack,
-  backLabel = "Back",
-  backIcon = "arrow-left",
-  backColor,
-  titleColor,
-  titleSize = "default",
-  statusPlacement = "title",
-  actions,
-  toolbar,
-  variant: variantProp,
-  hero = false,
-  testID,
-}: PageHeaderProps) => {
+const PageHeader = (rawProps: PageHeaderProps) => {
+  const {
+    title,
+    overline,
+    status,
+    tags,
+    subtitle,
+    avatar,
+    onBack,
+    backLabel = "Back",
+    backIcon = "arrow-left",
+    backColor,
+    titleColor,
+    titleSize = "default",
+    statusPlacement = "title",
+    actions,
+    toolbar,
+    variant: variantProp,
+    hero = false,
+    testID,
+  } = useDefaultProps("PageHeader", rawProps);
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const variant = variantProp ?? (hero ? "hero" : "plain");

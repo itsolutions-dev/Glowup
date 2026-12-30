@@ -26,6 +26,7 @@ import Icon, { IconSource } from "../Icon";
 import IconButton from "../IconButton";
 import Title from "../Typography";
 import type { MaterialCommunityIconsGlyphs } from "../types";
+import { useDefaultProps } from "../../providers/ComponentDefaults";
 
 const ignore = () => {};
 
@@ -153,6 +154,13 @@ export interface DialogProps {
    * `headlineMedium` title.
    */
   compactHeader?: boolean;
+  /**
+   * `"start"` draws the icon (24 px, `primary`) and the title (`titleLarge`) on
+   * one row at the start, with the overline and subtitle under them, a rule
+   * under the header and another above the actions. Defaults to `"center"`, the
+   * M3 header: the icon over a centred title.
+   */
+  headerAlign?: "center" | "start";
   /**
    * The size of the title with `compactHeader`: `"small"` is `titleSmall`,
    * `"medium"` `titleMedium` (16/24) and `"large"` `titleMedium`'s weight at
@@ -301,6 +309,7 @@ function CloseControl({
     return (
       <IconButton
         icon={icon}
+        variant="standard"
         accessibilityLabel={label}
         onClick={onClick}
         testID={testID}
@@ -331,48 +340,53 @@ const closeStyles = StyleSheet.create({
   },
 });
 
-function Dialog({
-  children,
-  title,
-  overline,
-  subtitle,
-  titleAccessory,
-  headerActions,
-  headerActionsAlign = "end",
-  icon,
-  visible,
-  animationType = "fade",
-  transparent = true,
-  onClose,
-  closeText = "Close",
-  closeIcon = "close",
-  disableEscapeKeyDown = false,
-  disableBackdropClick = false,
-  width = "md",
-  compactHeader = false,
-  titleSize = "small",
-  overlineSize = "small",
-  headerRule = true,
-  maxWidth,
-  position = "center",
-  scrim = "normal",
-  height,
-  maxHeight,
-  scrollable = false,
-  form = false,
-  onSubmit,
-  actions,
-  leadingActions,
-  dividers = false,
-  fullScreen = false,
-  headerTone = "surface",
-  bodyLayout = "scroll",
-  role,
-  describedBy,
-  initialFocus = "auto",
-  slotStyles,
-  testID = "dialog",
-}: DialogProps) {
+function Dialog(rawProps: DialogProps) {
+  const {
+    children,
+    title,
+    overline,
+    subtitle,
+    titleAccessory,
+    headerActions,
+    headerActionsAlign = "end",
+    icon,
+    visible,
+    animationType = "fade",
+    transparent = true,
+    onClose,
+    closeText = "Close",
+    closeIcon = "close",
+    disableEscapeKeyDown = false,
+    disableBackdropClick = false,
+    width = "md",
+    compactHeader = false,
+    titleSize = "small",
+    overlineSize = "small",
+    headerRule = true,
+    maxWidth,
+    position = "center",
+    scrim = "normal",
+    height,
+    maxHeight,
+    scrollable = false,
+    form = false,
+    onSubmit,
+    actions,
+    leadingActions,
+    dividers = false,
+    fullScreen = false,
+    headerTone = "surface",
+    bodyLayout = "scroll",
+    role,
+    describedBy,
+    initialFocus = "auto",
+    slotStyles,
+    headerAlign = "center",
+    testID = "dialog",
+  } = useDefaultProps("Dialog", rawProps);
+  const startHeader = headerAlign === "start";
+  // Either way the header sits at the start, its icon on the title's row.
+  const atStart = startHeader || compactHeader;
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const titleId = useId();
@@ -575,8 +589,13 @@ function Dialog({
       !compactHeader && <Button onClick={onClose}>{closeText}</Button>
     );
 
+  // A start header has its own rule under it, and always one above the actions.
+  const ruled = (edge: "top" | "bottom") => {
+    if (edge === "top") return dividers && !(startHeader && headerRule);
+    return dividers || (startHeader && !!footer);
+  };
   const divider = (edge: "top" | "bottom") =>
-    dividers ? (
+    ruled(edge) ? (
       <View testID={`${testID}-divider-${edge}`} style={styles.divider} />
     ) : null;
 
@@ -604,7 +623,7 @@ function Dialog({
   const titleInset =
     !headerActions &&
     closable &&
-    (compactHeader ? styles.titleInsetEnd : styles.titleInset);
+    (atStart ? styles.titleInsetEnd : styles.titleInset);
 
   const scrimStyle = [
     StyleSheet.absoluteFill,
@@ -637,15 +656,22 @@ function Dialog({
       />
     );
 
-  const startIcon = compactHeader && !!icon;
+  const startIcon = atStart && !!icon;
   const titleText = !!title && (
     <Title
-      variant={compactHeader ? "titleSmall" : "headlineMedium"}
+      variant={
+        compactHeader
+          ? "titleSmall"
+          : startHeader
+            ? "titleLarge"
+            : "headlineMedium"
+      }
       accessibilityRole="header"
       {...titleProps}
       numberOfLines={compactHeader ? 1 : undefined}
       style={[
         styles.modalTitleText,
+        startHeader && styles.titleStart,
         compactHeader && styles.titleCompact,
         compactHeader &&
           titleSize !== "small" &&
@@ -666,6 +692,7 @@ function Dialog({
         <Text
           style={[
             styles.overline,
+            startHeader && styles.startAligned,
             compactHeader && styles.overlineCompact,
             compactHeader &&
               overlineSize === "medium" &&
@@ -687,11 +714,7 @@ function Dialog({
         ))}
       {typeof subtitle === "string" || typeof subtitle === "number" ? (
         <Text
-          style={[
-            styles.subtitle,
-            compactHeader && styles.startAligned,
-            titleInset,
-          ]}
+          style={[styles.subtitle, atStart && styles.startAligned, titleInset]}
         >
           {subtitle}
         </Text>
@@ -704,7 +727,11 @@ function Dialog({
   // A compact header puts its icon before the title block, in the one row.
   const heading = startIcon ? (
     <View style={styles.startIconRow}>
-      <Icon source={icon} size={20} color={theme.colors.primary} />
+      <Icon
+        source={icon}
+        size={compactHeader ? 20 : 24}
+        color={theme.colors.primary}
+      />
       <View
         style={
           headerActions && headerActionsAlign === "start"
@@ -748,7 +775,7 @@ function Dialog({
         >
           {!headerActions && closeControl(styles.closeCorner)}
 
-          {!!icon && !compactHeader && (
+          {!!icon && !atStart && (
             <View style={styles.iconRow}>
               <Icon source={icon} size={24} color={theme.colors.secondary} />
             </View>
@@ -787,7 +814,7 @@ function Dialog({
                 style={[
                   styles.modalTitleContainer,
                   !headerRule && styles.noHeaderRule,
-                  compactHeader && closable && styles.headCentred,
+                  atStart && closable && styles.headCentred,
                 ]}
               >
                 {heading}
@@ -936,6 +963,7 @@ const makeStyles = (theme: Theme) =>
     },
     cardFull: { width: "100%", maxWidth: "100%", maxHeight: "100%" },
     startAligned: { textAlign: "left" },
+    titleStart: { ...theme.typography.titleLarge, textAlign: "left" },
     titleCompact: { ...theme.typography.titleSmall, textAlign: "left" },
     titleCompactMedium: { ...theme.typography.titleMedium },
     titleCompactLarge: {

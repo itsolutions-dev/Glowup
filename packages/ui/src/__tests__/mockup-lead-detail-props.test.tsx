@@ -502,9 +502,19 @@ describe("Slider look soft", () => {
     const plain = await draw(slider());
     const bubble = (tree: Awaited<ReturnType<typeof draw>>) =>
       StyleSheet.flatten(tree.getByText("20").parent!.props.style);
-    expect(bubble(soft).backgroundColor).toBe(
+    // The drop is a turned shape behind the number.
+    const shape = StyleSheet.flatten(
+      (soft.getByText("20").parent!.children[0] as any).props.style,
+    );
+    expect(shape.backgroundColor).toBe(
       mix(0.65, theme.colors.successContainer, theme.colors.success),
     );
+    expect(shape.transform).toEqual([{ rotate: "45deg" }]);
+    // Neither the number nor its box is turned: it was drawn crooked.
+    expect(bubble(soft).transform).toBeUndefined();
+    expect(
+      StyleSheet.flatten(soft.getByText("20").props.style).transform,
+    ).toBeUndefined();
     expect(bubble(soft).width).toBe(24);
     expect(
       StyleSheet.flatten(soft.getByText("20").parent!.parent!.props.style).top,

@@ -30,8 +30,11 @@ export const LayersPanel = ({ editor }: { editor: Editor }) => {
   const labels = useLabels();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { doc, selected } = editor;
-  const layers = useMemo(() => layerTree(doc), [doc]);
-  const targets = selected ? moveTargets(doc, selected) : [];
+  const layers = useMemo(
+    () => layerTree(doc, labels.components),
+    [doc, labels],
+  );
+  const targets = selected ? moveTargets(doc, selected, labels.components) : [];
 
   return (
     <ScrollArea style={styles.scroll}>

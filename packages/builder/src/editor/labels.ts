@@ -3,6 +3,10 @@
 
 import { createContext, useContext } from "react";
 
+import type { DataGroup } from "../core/data";
+
+import { ITALIAN_COMPONENTS, ITALIAN_OPTIONS, ITALIAN_PROPS } from "./italian";
+
 /** A direction an arrow key moves or resizes the selection in. */
 export type EditorWay = "left" | "right" | "up" | "down";
 
@@ -11,6 +15,25 @@ export type JsonKind =
   "array" | "object" | "string" | "number" | "boolean" | "null" | "undefined";
 
 export interface EditorLabels {
+  /** The language these are: what `mergeLabels` lays an app's words over. */
+  locale: "it" | "en";
+  /** A component's name, by its type; one not listed shows its type. */
+  components: Record<string, string>;
+  /** A prop's label, by the manifest's (a prop with no control, by its name). */
+  props: Record<string, string>;
+  /** A choice's label, by the manifest's. */
+  options: Record<string, string>;
+  // Spacing and how a container arranges what it holds.
+  spacing: string;
+  gap: string;
+  padding: string;
+  arrangement: string;
+  asGrid: string;
+  asFlow: string;
+  fillHeight: string;
+  autoHeight: string;
+  layoutKeys: Record<"x" | "y" | "w" | "h", string>;
+
   // The toolbar and the arrangements below 1400 dp.
   undo: string;
   redo: string;
@@ -84,6 +107,16 @@ export interface EditorLabels {
   /** The switch between a value typed in and one bound to the app's data, by the value's label. */
   bind: (field: string) => string;
 
+  // The data picker, by the value's (or the parameter's) label.
+  dataSource: (field: string) => string;
+  dataEntry: (field: string) => string;
+  paramFrom: (param: string) => string;
+  dataGroups: Record<DataGroup, string>;
+  literalValue: string;
+  noData: string;
+  customBinding: string;
+  editJson: string;
+
   // The keyboard shortcuts, as a shortcuts list describes them.
   shortcutDelete: string;
   shortcutBackspace: string;
@@ -114,6 +147,19 @@ const WAYS_IT: Record<EditorWay, string> = {
 
 /** The editor's words in Italian: its default. */
 export const ITALIAN_LABELS: EditorLabels = {
+  locale: "it",
+  components: ITALIAN_COMPONENTS,
+  props: ITALIAN_PROPS,
+  options: ITALIAN_OPTIONS,
+  spacing: "Spaziatura",
+  gap: "Spazio tra gli elementi",
+  padding: "Margine interno",
+  arrangement: "Disposizione",
+  asGrid: "A griglia",
+  asFlow: "In fila",
+  fillHeight: "Riempi l'altezza",
+  autoHeight: "Altezza dal contenuto",
+  layoutKeys: { x: "Colonna", y: "Riga", w: "Larghezza", h: "Altezza" },
   undo: "Annulla",
   redo: "Ripeti",
   add: "Aggiungi",
@@ -176,6 +222,20 @@ export const ITALIAN_LABELS: EditorLabels = {
   setInCode: "Impostate nel codice",
   unset: "Predefinito",
   bind: (field) => `Collega ${field} a un dato`,
+  dataSource: (field) => `Origine di ${field}`,
+  dataEntry: (field) => `Dato di ${field}`,
+  paramFrom: (param) => `${param} da`,
+  dataGroups: {
+    record: "Campi del record",
+    context: "Pagina",
+    aggregate: "Aggregati",
+    count: "Conteggi",
+    api: "Letture",
+  },
+  literalValue: "Valore scritto",
+  noData: "Nessun dato",
+  customBinding: "Collegamento personalizzato",
+  editJson: "Modifica come JSON",
 
   shortcutDelete: "Elimina la selezione",
   shortcutBackspace: "Elimina la selezione (Backspace)",
@@ -192,6 +252,20 @@ const article = (kind: JsonKind) =>
 
 /** The editor's words in English. */
 export const ENGLISH_LABELS: EditorLabels = {
+  locale: "en",
+  // The manifest's own words are English.
+  components: {},
+  props: {},
+  options: {},
+  spacing: "Spacing and arrangement",
+  gap: "Gap",
+  padding: "Inner padding",
+  arrangement: "Arrangement",
+  asGrid: "Grid",
+  asFlow: "In a row",
+  fillHeight: "Fill the height",
+  autoHeight: "Height from content",
+  layoutKeys: { x: "x", y: "y", w: "w", h: "h" },
   undo: "Undo",
   redo: "Redo",
   add: "Add",
@@ -245,6 +319,20 @@ export const ENGLISH_LABELS: EditorLabels = {
   setInCode: "Set in code",
   unset: "Default",
   bind: (field) => `Bind ${field} to data`,
+  dataSource: (field) => `${field} source`,
+  dataEntry: (field) => `${field} data`,
+  paramFrom: (param) => `${param} from`,
+  dataGroups: {
+    record: "Record fields",
+    context: "Page",
+    aggregate: "Aggregates",
+    count: "Counts",
+    api: "Reads",
+  },
+  literalValue: "Written value",
+  noData: "No data",
+  customBinding: "Custom binding",
+  editJson: "Edit as JSON",
 
   shortcutDelete: "Delete the selection",
   shortcutBackspace: "Delete the selection (Backspace)",
@@ -254,6 +342,24 @@ export const ENGLISH_LABELS: EditorLabels = {
   shortcutMove: (way) => `Move the selection one cell ${way}`,
   shortcutResize: (way) => `Resize the selection (${way})`,
   shortcutDeselect: "Clear the selection",
+};
+
+/**
+ * An app's words over its language's: Italian unless they say `locale: "en"`.
+ * The names (`components`, `props`, `options`, `groups`) are added to the
+ * language's, so an app gives only its own.
+ */
+export const mergeLabels = (given?: Partial<EditorLabels>): EditorLabels => {
+  const base = given?.locale === "en" ? ENGLISH_LABELS : ITALIAN_LABELS;
+  return {
+    ...base,
+    ...given,
+    groups: { ...base.groups, ...given?.groups },
+    components: { ...base.components, ...given?.components },
+    props: { ...base.props, ...given?.props },
+    options: { ...base.options, ...given?.options },
+    dataGroups: { ...base.dataGroups, ...given?.dataGroups },
+  };
 };
 
 /** The words the editor's parts read; `LayoutEditor` provides them. */

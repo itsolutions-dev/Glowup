@@ -9,7 +9,7 @@ import type { BuilderHost } from "../BuilderHost";
 import { checkDocument } from "../core/check";
 import { emptyDocument, type LayoutDocument } from "../core/document";
 import { parseLayout } from "../core/importJson";
-import { canPlace, insertNode } from "../core/operations";
+import { canPlace, insertNode, setArrangement } from "../core/operations";
 import { entryFor } from "../core/registry";
 import "../glowup/pivot";
 import { LayoutView } from "../render/LayoutView";
@@ -59,12 +59,15 @@ describe("FAB and SpeedDial", () => {
         `${id}: a ${type} floats, it has no cell`,
       ]);
 
-      const withFlow = insertNode(doc, "HStack", {
+      const added = insertNode(doc, "HStack", {
         slot: { kind: "page" },
         index: 0,
       });
       expect(
-        canPlace(withFlow.doc, type, { kind: "children", parent: withFlow.id }),
+        canPlace(setArrangement(added.doc, added.id, "flow"), type, {
+          kind: "children",
+          parent: added.id,
+        }),
       ).toBe(false);
     }
   });

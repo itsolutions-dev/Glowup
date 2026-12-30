@@ -20,6 +20,7 @@ const PROPS: PropDescriptor[] = [
     control: "binding",
     group: "data",
     bindable: true,
+    accepts: ["record"],
   },
   {
     name: "toolbar",

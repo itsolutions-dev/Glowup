@@ -168,6 +168,8 @@ const PasswordField = ({
         showToggle ? (
           <IconButton
             icon={visible ? "eye-off" : "eye"}
+            // A glyph of the field, not an action of the page: never a disc.
+            variant="standard"
             size={dense ? "small" : "medium"}
             accessibilityLabel={
               visible

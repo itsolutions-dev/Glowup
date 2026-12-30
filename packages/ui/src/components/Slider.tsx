@@ -399,12 +399,17 @@ const Slider = ({
         >
           {bubbleShown && (
             <View style={[styles.valueBubbleBox, soft && styles.valueDropBox]}>
-              <View
-                style={[
-                  styles.valueBubble,
-                  soft && [styles.valueDrop, { backgroundColor: softFill }],
-                ]}
-              >
+              <View style={[styles.valueBubble, soft && styles.valueDrop]}>
+                {/* Only the shape is turned: turned and turned back, the
+                    number was drawn crooked. */}
+                {soft && (
+                  <View
+                    style={[
+                      styles.valueDropShape,
+                      { backgroundColor: softFill },
+                    ]}
+                  />
+                )}
                 <Text
                   style={[
                     theme.typography.labelSmall,
@@ -413,7 +418,6 @@ const Slider = ({
                         ? theme.colors.onSurface
                         : theme.colors.surface,
                     },
-                    soft && styles.valueDropText,
                   ]}
                 >
                   {clamp(value)}
@@ -514,16 +518,19 @@ const makeStyles = (theme: Theme) =>
       height: 24,
       paddingHorizontal: 0,
       paddingVertical: 0,
-      borderRadius: 12,
-      borderBottomRightRadius: 0,
+      backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 4,
+    },
+    valueDropShape: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: 12,
+      borderBottomRightRadius: 0,
       transform: [{ rotate: "45deg" }],
     },
     // The drop is 24 + 4 tall and its point rests on the thumb: it sits 4 px lower than the bar.
     valueDropBox: { top: -28 },
-    valueDropText: { transform: [{ rotate: "-45deg" }] },
     valueBubble: {
       paddingHorizontal: 8,
       paddingVertical: 4,

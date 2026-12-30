@@ -18,7 +18,7 @@ describe("the layout document", () => {
       format: "glowup-layout",
       version: 2,
       name: "New",
-      grid: { columns: 12, rowHeight: 48, gap: 16 },
+      grid: { columns: 12, rowHeight: 48, gap: 8 },
       items: [],
     });
   });

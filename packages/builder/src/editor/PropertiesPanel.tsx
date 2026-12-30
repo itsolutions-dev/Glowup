@@ -13,6 +13,7 @@ import {
   IconButton,
   Input,
   ScrollArea,
+  Select,
   Switch,
   Tabs,
   Typography,
@@ -20,7 +21,13 @@ import {
   type Theme,
 } from "@its/glowup-ui";
 
-import { findNode, type LayoutNode, type NodeId } from "../core/document";
+import {
+  findNode,
+  slotNodes,
+  slotOf,
+  type LayoutNode,
+  type NodeId,
+} from "../core/document";
 import { fieldNameProblem, setFieldName, setFieldRules } from "../core/forms";
 import {
   addTab,
@@ -28,12 +35,18 @@ import {
   placeNode,
   removeTab,
   renameTab,
+  setArrangement,
+  setLayoutFlag,
   setProps,
+  setSpacing,
   setText,
 } from "../core/operations";
 import { codeProps, dataProps } from "../core/panels";
 import type { PropDescriptor, PropGroup } from "../core/props";
+import { isLastDown } from "../core/engine";
+import { arrangementOf, SPACING_SCALE } from "../core/layout";
 import { entryFor } from "../core/registry";
+import { useBuilderHost } from "../BuilderHost";
 import { isBinding } from "../core/values";
 import { NodeActions, type SelectionAction } from "./EditLayer";
 import {
@@ -76,6 +89,35 @@ const Section = ({
 
 const LAYOUT_KEYS = ["x", "y", "w", "h"] as const;
 
+/** A gap or a padding chosen on the spacing scale; `unset`: the choice that leaves it out. */
+const SpacingSelect = ({
+  label,
+  value,
+  unset,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  unset?: string;
+  onChange: (value: number | undefined) => void;
+}) => (
+  <Select
+    label={label}
+    options={[
+      ...(unset ? [{ id: "unset", label: unset, value: "unset" }] : []),
+      ...SPACING_SCALE.map((n) => ({
+        id: String(n),
+        label: String(n),
+        value: String(n),
+      })),
+    ]}
+    value={value === undefined ? (unset ? "unset" : null) : String(value)}
+    onChange={(next: string | null) =>
+      onChange(next === null || next === "unset" ? undefined : Number(next))
+    }
+  />
+);
+
 const Body = ({
   editor,
   node,
@@ -92,6 +134,7 @@ const Body = ({
   styles: ReturnType<typeof makeStyles>;
 }) => {
   const labels = useLabels();
+  const { dataCatalog } = useBuilderHost();
   const { doc, apply } = editor;
   const id: NodeId = node.id;
   const entry = entryFor(node.type);
@@ -104,6 +147,9 @@ const Body = ({
   const group = GROUPS[tab];
   const setProp = (name: string, value: unknown) =>
     apply(setProps(doc, id, { [name]: value }), `props:${id}:${name}`);
+
+  const setData = (name: string, value: unknown) =>
+    apply(setProps(doc, id, { [name]: value }), `data:${id}:${name}`);
 
   const sections: React.ReactNode[] = [];
   if (group === "data") {
@@ -157,15 +203,44 @@ const Body = ({
       );
     }
     for (const name of data) {
-      sections.push(
+      const label = labels.props[name] ?? name;
+      const stored = node.props[name];
+      const json = (
         <JsonField
           key={`data:${name}`}
-          label={name}
-          value={node.props[name] ?? entry?.defaultProps[name]}
-          onChange={(value) =>
-            apply(setProps(doc, id, { [name]: value }), `data:${id}:${name}`)
+          label={label}
+          // A binding is the picker's to show, not the written value's.
+          value={
+            dataCatalog && isBinding(stored)
+              ? undefined
+              : (stored ?? entry?.defaultProps[name])
           }
-        />,
+          onChange={(value) => setData(name, value)}
+        />
+      );
+      sections.push(
+        dataCatalog ? (
+          <Bindable
+            key={`data:${name}`}
+            label={label}
+            // No descriptor: its kind is that of the value it starts with.
+            prop={{
+              name,
+              label,
+              control: "json",
+              group: "data",
+              default:
+                entry?.defaultProps[name] ??
+                (isBinding(stored) ? undefined : stored),
+            }}
+            stored={stored}
+            onChange={(value) => setData(name, value)}
+          >
+            {json}
+          </Bindable>
+        ) : (
+          json
+        ),
       );
     }
     if (node.field) {
@@ -286,6 +361,48 @@ const Body = ({
         <Inspector key="props" node={node} group="look" onChange={setProp} />,
       );
     }
+    const arrangement = arrangementOf(node);
+    if (
+      arrangement === "grid" ||
+      arrangement === "flow" ||
+      arrangement === "tabs"
+    ) {
+      sections.push(
+        <Section key="spacing" title={labels.spacing} styles={styles}>
+          {entry?.kind === "flow" ? (
+            <Select
+              label={labels.arrangement}
+              options={[
+                { id: "grid", label: labels.asGrid, value: "grid" },
+                { id: "flow", label: labels.asFlow, value: "flow" },
+              ]}
+              value={arrangement}
+              onChange={(next: string | null) => {
+                if (next === "grid" || next === "flow") {
+                  apply(setArrangement(doc, id, next));
+                }
+              }}
+            />
+          ) : null}
+          {arrangement === "flow" && entry?.ownGap ? null : (
+            <SpacingSelect
+              label={labels.gap}
+              unset={labels.unset}
+              value={node.gap}
+              onChange={(v) => apply(setSpacing(doc, id, "gap", v))}
+            />
+          )}
+          {entry?.ownPadding ? null : (
+            <SpacingSelect
+              label={labels.padding}
+              unset={labels.unset}
+              value={node.padding}
+              onChange={(v) => apply(setSpacing(doc, id, "padding", v))}
+            />
+          )}
+        </Section>,
+      );
+    }
     const { layout } = node;
     if (layout) {
       sections.push(
@@ -294,7 +411,7 @@ const Body = ({
             {LAYOUT_KEYS.map((key) => (
               <View key={key} style={styles.grow}>
                 <DraftField
-                  label={key}
+                  label={labels.layoutKeys[key]}
                   value={String(layout[key])}
                   onLeave
                   commit={(text) => {
@@ -313,6 +430,42 @@ const Body = ({
               </View>
             ))}
           </View>
+          {node.float ? null : (
+            <>
+              {(["fill", "auto"] as const).map((flag) => {
+                const label =
+                  flag === "fill" ? labels.fillHeight : labels.autoHeight;
+                const slot = slotOf(doc, id);
+                const blocked =
+                  flag === "fill" &&
+                  !layout.fill &&
+                  !!slot &&
+                  !isLastDown(
+                    slotNodes(doc, slot).flatMap((one) =>
+                      one.layout && !one.float
+                        ? [{ id: one.id, ...one.layout }]
+                        : [],
+                    ),
+                    id,
+                  );
+                return (
+                  <View key={flag} style={styles.row}>
+                    <Typography variant="bodyMedium" style={styles.grow}>
+                      {label}
+                    </Typography>
+                    <Switch
+                      accessibilityLabel={label}
+                      value={!!layout[flag]}
+                      disabled={blocked}
+                      onChange={(on: boolean) =>
+                        apply(setLayoutFlag(doc, id, flag, on))
+                      }
+                    />
+                  </View>
+                );
+              })}
+            </>
+          )}
         </Section>,
       );
     }
@@ -344,7 +497,9 @@ const Body = ({
     <>
       <View style={styles.header}>
         <Typography variant="titleSmall" style={styles.grow}>
-          {[node.type, id, node.field?.name].filter(Boolean).join(" · ")}
+          {[labels.components[node.type] ?? node.type, id, node.field?.name]
+            .filter(Boolean)
+            .join(" · ")}
         </Typography>
         <NodeActions
           node={node}
@@ -406,6 +561,23 @@ export const PropertiesPanel = ({
           <Typography variant="bodyMedium" color="onSurfaceVariant">
             {labels.selectSomething}
           </Typography>
+          {/* With nothing selected, the page's own spacing. */}
+          <Section title={labels.page} styles={styles}>
+            <SpacingSelect
+              label={labels.gap}
+              value={editor.doc.grid.gap}
+              onChange={(v) =>
+                editor.apply(setSpacing(editor.doc, null, "gap", v))
+              }
+            />
+            <SpacingSelect
+              label={labels.padding}
+              value={editor.doc.grid.padding ?? 0}
+              onChange={(v) =>
+                editor.apply(setSpacing(editor.doc, null, "padding", v))
+              }
+            />
+          </Section>
         </View>
       )}
     </View>

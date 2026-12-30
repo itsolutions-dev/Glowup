@@ -20,6 +20,24 @@ const actions = [
 ];
 
 describe("SpeedDial accessibility", () => {
+  it("tells onOpenChange when the trigger opens and closes the actions", async () => {
+    const onOpenChange = jest.fn();
+    const { getByRole } = await draw(
+      <SpeedDial
+        mainIcon="plus"
+        actions={actions}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Open actions" }));
+    });
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Close actions" }));
+    });
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   it("names the trigger and each action by its label, read once", async () => {
     const { getByRole, queryAllByText } = await draw(
       <SpeedDial mainIcon="plus" defaultOpen actions={actions} />,

@@ -30,6 +30,17 @@ export interface ManifestEntry {
   form?: true;
   /** A container's accepted child types; left out, every palette type. */
   accepts?: string[];
+  /**
+   * A flow container that a new node makes a grid (its children in cells),
+   * as a page header's actions are.
+   */
+  startsAsGrid?: true;
+  /** A new node's `gap` and `padding`, in dp. */
+  spacing?: { gap?: number; padding?: number };
+  /** The component draws its own padding and takes none. */
+  ownPadding?: true;
+  /** A flow container spaced by its own `spacing` prop: no second gap control. */
+  ownGap?: true;
   /** A flow container's axis. */
   direction?: "column" | "row";
   defaultProps: Record<string, unknown>;
@@ -68,6 +79,11 @@ export interface ManifestEntry {
    * grid: it is given the height and scrolls on its own (a list, a table).
    */
   bounded?: true;
+  /**
+   * The component's own loading state: given these props while only the ones
+   * named in `while` are still being read. Otherwise a Skeleton stands for it.
+   */
+  ownLoading?: { while: string[]; props: Record<string, unknown> };
   /** Sample props for the canvas, where the real ones need data. */
   mock?: () => Record<string, unknown>;
   /**

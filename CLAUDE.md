@@ -61,6 +61,7 @@ npm test -w @its/scanner-zebra                # only the Zebra barcode scanner p
 npm run validate-package -w @its/glowup-ui    # publint + are-the-types-wrong on the built package
 npm run release                           # changeset publish (CI does this)
 npm run push:test -- <subscription.json>  # send a test Web Push (VAPID pair in .env.vapid.local)
+npm run check:skill                       # the glowup skill cites only what @its/glowup-ui exports
 npm run packed -w @its/rfid-diagnostics -- <dir>  # the RFID diagnostics app on the packed tarballs, outside the repo
 
 # The documentation site (apps/playground)
@@ -133,6 +134,26 @@ Rules that apply only inside one workspace live in `packages/ui/CLAUDE.md`,
 `packages/pivot/CLAUDE.md`, `packages/rfid-honeywell/CLAUDE.md`, `packages/rfid-zebra/CLAUDE.md`,
 `packages/scanner-honeywell/CLAUDE.md`, `packages/scanner-zebra/CLAUDE.md` and `apps/playground/CLAUDE.md`, which load when
 you work under those folders.
+
+## The `glowup` skill
+
+`plugins/glowup` is the source of the Claude plugin that teaches an agent to build screens on
+`@its/glowup-ui`: `skills/glowup/SKILL.md` and its `references/`. It is neither a workspace nor part
+of an npm package. The folder is the plugin as it is published to the organization's plugin library
+(from the Claude app or from Claude Code on a computer), so nothing else goes in it.
+
+- It describes one version of the library, named at the top of `SKILL.md`,
+  `references/components.md`, `references/glowup-spec.md` and `references/tokens.md`.
+  `packages/ui/src/index.ts` is the list of record for what exists, `theme.json` for the tokens.
+- `npm run check:skill` (`scripts/check-skill.mjs`) fails when the skill cites a component the
+  library does not export, or when the index in `references/components.md` and the exports differ;
+  it warns when the version the skill names is not the library's. Run it after adding, removing or
+  renaming an export, and fix the skill. A name that is cited on purpose and is not ours (a React
+  Native element, something shown as what not to do) goes in `scripts/skill-exceptions.json` with
+  its reason. CI does not run it yet.
+- Props, default values and token values are not checked: when one changes, update
+  `references/glowup-spec.md` and `references/tokens.md` by hand.
+- Prettier leaves the folder alone (`.prettierignore`): the examples are fragments.
 
 ## Tests
 

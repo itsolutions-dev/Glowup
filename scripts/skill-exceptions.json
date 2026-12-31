@@ -1,0 +1,43 @@
+[
+  {
+    "name": "View",
+    "reason": "React Native element, not a Glowup component: cited as the raw material of hand-rolled UI (Gate 1, the \"Do NOT build\" column) and as the plain wrapper of a section in the examples."
+  },
+  {
+    "name": "Pressable",
+    "reason": "React Native element: cited on purpose as what not to build a control from when a Glowup component exists (Gate 1)."
+  },
+  {
+    "name": "TouchableOpacity",
+    "reason": "React Native element: cited on purpose in the FAIL example of Gate 1 and in the \"Do NOT build\" column."
+  },
+  {
+    "name": "Text",
+    "reason": "React Native element: cited in the FAIL examples and as what `Typography` replaces; `Typography` forwards the other props of the React Native text element."
+  },
+  {
+    "name": "TextInput",
+    "reason": "React Native element: cited in the \"Do NOT build\" column as what `Input` replaces."
+  },
+  {
+    "name": "ScrollView",
+    "reason": "React Native element: the scroll container of the screen in the Gate 3 examples, and what `ScrollArea` and `Carousel` replace in the \"Do NOT build\" column."
+  },
+  {
+    "name": "StyleSheet",
+    "reason": "React Native API: cited to say that layout built on `Box`/`Stack` needs no hand-written style numbers."
+  },
+  {
+    "name": "Modal",
+    "files": ["skills/glowup/references/anti-patterns.md"],
+    "reason": "React Native's own modal, used on purpose in the FAIL example of Gate 1 (a hand-rolled confirm dialog). Allowed in this file only: anywhere else the name would be the removed Glowup component, which is now `Dialog`."
+  },
+  {
+    "name": "Intl",
+    "reason": "JavaScript built-in: the date pickers take their month and weekday names from it."
+  },
+  {
+    "name": "System",
+    "reason": "Not a component: the value of `fontFamily` in the baseline theme (`fontFamily: System` in theme.json)."
+  }
+]

@@ -329,7 +329,7 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   filled one; `Avatar`, `Badge`, `Input` affixes, `StatusBadge` and the `Table` header use the palette's font.
 - **Done (31/12), the `glowup` skill lives here:** `plugins/glowup` is the source of the Claude plugin, realigned to
   `@its/glowup-ui` 0.16.0 (127 components, the removed names gone, tokens re-read from `theme.json`, themes).
-  `npm run check:skill` fails on a cited name the library does not export. Not in CI and not regenerated at a release
+  `npm run check:skill` fails on a cited name the library does not export, and gates CI. Not regenerated at a release
   yet; four places where the library's `components.md` disagrees with the source are in the handoff of 31/12.
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is

@@ -75,7 +75,7 @@ npm run export:web -w @its/glowup-playground  # static export to apps/playground
 
 These generators write committed files and CI fails on a diff (the templates' and examples'
 through their tests), so run them after touching a component's props, a preview, a template or an
-example.
+example. `check:skill` generates nothing: CI fails when the skill and the exports disagree.
 
 ## Dependencies
 
@@ -150,7 +150,7 @@ of an npm package. The folder is the plugin as it is published to the organizati
   it warns when the version the skill names is not the library's. Run it after adding, removing or
   renaming an export, and fix the skill. A name that is cited on purpose and is not ours (a React
   Native element, something shown as what not to do) goes in `scripts/skill-exceptions.json` with
-  its reason. CI does not run it yet.
+  its reason. It gates CI, so a new component needs its entry in the skill in the same change.
 - Props, default values and token values are not checked: when one changes, update
   `references/glowup-spec.md` and `references/tokens.md` by hand.
 - Prettier leaves the folder alone (`.prettierignore`): the examples are fragments.

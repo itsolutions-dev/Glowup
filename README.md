@@ -113,6 +113,23 @@ See [`packages/device/README.md`](packages/device/README.md) for the API of ever
 [`packages/device/CHANGELOG.md`](packages/device/CHANGELOG.md), and
 [`docs/device-package-plan.md`](docs/device-package-plan.md) for the design and its trade-offs.
 
+## The Claude plugin
+
+`plugins/glowup` is a [Claude Code](https://claude.com/claude-code) plugin with one skill,
+`glowup`: it has an agent build screens on `@its/glowup-ui` with the library's own components
+and design tokens, instead of inventing style. Install it from inside Claude Code:
+
+```text
+/plugin install glowup --marketplace itsolutions-dev/glowup
+```
+
+That single step needs Claude Code 2.1.275 or later; from a terminal it is
+`claude plugin install glowup --marketplace itsolutions-dev/glowup`. In two steps: add the
+marketplace (`/plugin marketplace add itsolutions-dev/glowup`), then install
+`glowup@its-glowup`.
+
+The skill describes one version of the library, named at the top of its `SKILL.md`.
+
 ## What's in `apps/playground`
 
 The presentation app: a private Expo app whose only job is to exercise the packages on iOS,
@@ -153,6 +170,7 @@ screen needs something reusable, it belongs in one of the packages.
 npm start                        # run the playground app
 npm run android | ios | web      # run the playground on a platform
 npm run lint                     # ESLint across the repo
+npm run check:skill              # every component the glowup skill cites is exported by the library
 npm run type-check               # tsc --noEmit across all workspaces
 npm test                         # tests across all workspaces
 npm run build                    # build the three published packages (react-native-builder-bob)

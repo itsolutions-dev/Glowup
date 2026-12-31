@@ -1,0 +1,13 @@
+{
+  "name": "its-glowup",
+  "description": "The glowup skill: building screens on @its/glowup-ui with its components and design tokens.",
+  "owner": {
+    "name": "IT Solutions"
+  },
+  "plugins": [
+    {
+      "name": "glowup",
+      "source": "./plugins/glowup"
+    }
+  ]
+}

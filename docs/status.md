@@ -341,8 +341,8 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   old item deleted, 1.0.0 uploaded). `.claude-plugin/marketplace.json` lists the plugin for Claude Code; the
   organization's library cannot sync from this repository while it is public. The plugin is at 1.0.1 since it names
   its author; the organization's library still holds 1.0.0. The private `itsolutions-dev/claude-plugins` now holds the
-  marketplace the library can sync from, pointing back to `plugins/glowup` here. Left: connecting the library to it on
-  claude.ai (and removing the uploaded `glowup` first), then a Re-sync there after each change to the skill.
+  marketplace the library can sync from, pointing back to `plugins/glowup` here. The library is connected to it
+  since 31/12, on claude.ai. Left: a Re-sync there after each change to the skill, to confirm at the first one.
 - **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
   `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
   `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).

@@ -53,6 +53,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # plugins/glowup is the Claude skill that tells an agent which components
+      # exist. A component added, removed or renamed without touching it would
+      # leave the skill naming something the library does not export, or
+      # missing something it does, and nothing else in CI reads it.
+      - name: Check the glowup skill against the exports
+        run: npm run check:skill
+
       # The prop tables on the docs site are generated from the library's
       # TypeScript and committed. A prop added, renamed or re-defaulted without
       # regenerating them would ship a reference that disagrees with the code,

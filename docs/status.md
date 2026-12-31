@@ -1,6 +1,8 @@
 # Project status: done, left, and what not to redo
 
-Last updated **2026-12-02** (the CRM web fixes of 1/12 under Library hardening; the handoff of 1/12 has the rest).
+Last updated **2026-12-31** (the `glowup` skill moved into the repository, `plugins/glowup`, with `npm run check:skill`: see
+"Library hardening" and the handoff of 31/12). Before that, 2026-12-02: the CRM web fixes of 1/12 under Library hardening;
+the handoff of 1/12 has the rest.
 
 As of **2026-11-26**, at the commit that carries this file (the `claude/appshell` branch adds to `dev` of 5/11 the
 navigation links and the CRM's gaps G2–G6, see the handoff of 25/11; `fix-g` adds the fixes from the CRM's first
@@ -325,6 +327,10 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   (`internal/focusVisible`), and `DrawerItem`'s is drawn inside the pill; a `Drawer` sheet's title, body and buttons
   start at 24px; a collapsed `Drawer` hides its scrollbar so the icons are centred; an outlined `Button` is as tall as a
   filled one; `Avatar`, `Badge`, `Input` affixes, `StatusBadge` and the `Table` header use the palette's font.
+- **Done (31/12), the `glowup` skill lives here:** `plugins/glowup` is the source of the Claude plugin, realigned to
+  `@its/glowup-ui` 0.16.0 (127 components, the removed names gone, tokens re-read from `theme.json`, themes).
+  `npm run check:skill` fails on a cited name the library does not export, and gates CI. Not regenerated at a release
+  yet; four places where the library's `components.md` disagrees with the source are in the handoff of 31/12.
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard

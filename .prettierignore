@@ -1,2 +1,5 @@
 # Copied d3 source, kept as it came (docs/charts-package-plan.md §2).
 packages/charts/src/vendor
+# The glowup skill: its code examples are fragments, and Prettier rewrites a
+# fragment into something else (`{items.map(...)}` becomes a block statement).
+plugins/glowup

@@ -139,8 +139,10 @@ you work under those folders.
 
 `plugins/glowup` is the source of the Claude plugin that teaches an agent to build screens on
 `@its/glowup-ui`: `skills/glowup/SKILL.md` and its `references/`. It is neither a workspace nor part
-of an npm package. The folder is the plugin as it is published to the organization's plugin library
-(from the Claude app or from Claude Code on a computer), so nothing else goes in it.
+of an npm package. The folder is the plugin as it is published to the organization's plugin library,
+so nothing else goes in it. It is published from claude.ai, on the plugin's own page: Claude Code
+refuses to publish it (`installs-for-members`), because a plugin of this name can be installed for
+the organization's members automatically.
 
 - It describes one version of the library, named at the top of `SKILL.md`,
   `references/components.md`, `references/glowup-spec.md` and `references/tokens.md`.

@@ -153,6 +153,11 @@ of an npm package. The folder is the plugin as it is published to the organizati
   its reason. It gates CI, so a new component needs its entry in the skill in the same change.
 - Props, default values and token values are not checked: when one changes, update
   `references/glowup-spec.md` and `references/tokens.md` by hand.
+- The plugin has a version of its own, `version` in `.claude-plugin/plugin.json`, independent of the
+  library's: the skill changes without a release, and a release can leave it as it is. Raise it
+  before each publication that changes the folder, or the new copy may not reach those who have the
+  plugin installed: patch for a correction of the text, minor when the skill is realigned to a new
+  version of the library, major when the gates or the modes change.
 - Prettier leaves the folder alone (`.prettierignore`): the examples are fragments.
 
 ## Tests

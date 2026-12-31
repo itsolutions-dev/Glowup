@@ -335,6 +335,9 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   `readme-glow-styles-status-badge`, patch).
 - **Done (31/12), the skill names 0.16.1:** the version the `glowup` skill declares follows the two patches of today
   (README, `Paper elevation={5}`); to merge after the "Version Packages" PR, or `check:skill` warns in the meantime.
+- **Done (31/12), the plugin has a version:** `plugins/glowup/.claude-plugin/plugin.json` carries `version` 1.0.0, its
+  own and not the library's (the rule on when to raise it is in `CLAUDE.md`), and a whole `description`;
+  `npm run check:skill` works on Windows too. Left: the publication to the organization's library, from claude.ai.
 - **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
   `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
   `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).

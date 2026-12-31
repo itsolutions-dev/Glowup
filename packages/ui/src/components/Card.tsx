@@ -160,7 +160,7 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceContainerHigh, // "#ECE6F0", // Surface Container High
     },
     outlined: {
-      backgroundColor: theme.colors.surfaceContainer, //"#FEF7FF", // Surface
+      backgroundColor: theme.colors.surfaceContainer, // "#F3EDF7", // Surface Container
       borderWidth: 1,
       borderColor: theme.colors.outlineVariant, //"#CAC4D0", // Outline variant
     },

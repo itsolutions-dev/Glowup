@@ -1,6 +1,6 @@
 # Glowup Component Map (Gate 1 — no reinvention)
 
-Describes `@its/glowup-ui` **0.16.0** (checked 2026-12-31). The package exports 127 components
+Describes `@its/glowup-ui` **0.16.1** (checked 2026-12-31). The package exports 127 components
 (compound parts and providers included). The list of record is `packages/ui/src/index.ts` in the
 Glowup repository: a name that is not exported there does not exist. **Before writing a custom
 `View`+`Pressable` block, find the requirement here.** If it's listed, use the component. A custom
@@ -124,7 +124,7 @@ Renamed props that old code still carries: `onPress`→`onClick` (`Button`, `Car
 `onSelect`→`onChange`, `multiSelect`→`multiple`; `Snackbar` `type`→`severity`; `Pagination`
 `page`/`onPageChange`→`activePage`/`onChange`; `ListItem` `leading`/`trailing`→`icon`/`action`.
 
-## Verified gaps (0.16.0)
+## Verified gaps (0.16.1)
 
 Things the library does **not** have. In `map` mode say so instead of inventing a component;
 in `build` mode this is where the Gate-1 escape hatch legitimately applies.

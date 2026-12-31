@@ -1,6 +1,6 @@
 # Glowup Component Library — Condensed Specification
 
-`@its/glowup-ui` **0.16.0** (checked 2026-12-31): a Material Design 3 (Material You) library for
+`@its/glowup-ui` **0.16.1** (checked 2026-12-31): a Material Design 3 (Material You) library for
 Expo React Native + react-native-web. This file condenses the library's own `components.md` and
 its generated component inventory: for each component, what it is for, the props that matter and
 their defaults. It is not the full prop list. When this file and the source disagree, **the source

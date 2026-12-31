@@ -333,6 +333,8 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   yet. The four places where the library's `components.md` disagreed with the source (`surfaceContainerHighest`,
   `getGlowStyles`, `NumberField` limits, `StatusBadge` types) are corrected, in the README too (changeset
   `readme-glow-styles-status-badge`, patch).
+- **Done (31/12), the skill names 0.16.1:** the version the `glowup` skill declares follows the two patches of today
+  (README, `Paper elevation={5}`); to merge after the "Version Packages" PR, or `check:skill` warns in the meantime.
 - **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
   `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
   `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).

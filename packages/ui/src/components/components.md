@@ -1405,11 +1405,12 @@ Small count/dot overlay (position it over its target).
 
 Small labeled status pill (own semantic colors, light/dark aware).
 
-| Prop  | Type                                                       | Default   | Req | Description                                                                                                 |
-| ----- | ---------------------------------------------------------- | --------- | --- | ----------------------------------------------------------------------------------------------------------- |
-| label | string                                                     | —         | ✓   |                                                                                                             |
-| type  | `"success" \| "error" \| "warning" \| "info" \| "neutral"` | `success` |     | Picks the colours and the default icon: `info` for something to look at, `neutral` for neither good nor bad |
-| icon  | icon                                                       |           |     | Override default per-type icon                                                                              |
+| Prop     | Type                                                       | Default   | Req | Description                                                                                                         |
+| -------- | ---------------------------------------------------------- | --------- | --- | ------------------------------------------------------------------------------------------------------------------- |
+| label    | string                                                     | —         | ✓   |                                                                                                                     |
+| type     | `"success" \| "error" \| "warning" \| "info" \| "neutral"` | `success` |     | Picks the colours and the default icon: `info` for something to look at, `neutral` for neither good nor bad         |
+| icon     | icon                                                       |           |     | Override default per-type icon                                                                                      |
+| toneFrom | string                                                     |           |     | Tints the badge from a `#RRGGBB` colour or from any text instead of from `type`, which still picks the default icon |
 
 ### Blink
 

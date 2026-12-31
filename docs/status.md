@@ -331,7 +331,8 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   `@its/glowup-ui` 0.16.0 (127 components, the removed names gone, tokens re-read from `theme.json`, themes).
   `npm run check:skill` fails on a cited name the library does not export, and gates CI. Not regenerated at a release
   yet. The four places where the library's `components.md` disagreed with the source (`surfaceContainerHighest`,
-  `getGlowStyles`, `NumberField` limits, `StatusBadge` types) are corrected; the README still repeats two of them.
+  `getGlowStyles`, `NumberField` limits, `StatusBadge` types) are corrected, in the README too (changeset
+  `readme-glow-styles-status-badge`, patch).
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard

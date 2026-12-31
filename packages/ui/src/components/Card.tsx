@@ -157,7 +157,7 @@ const makeStyles = (theme: Theme) =>
       }),
     },
     filled: {
-      backgroundColor: theme.colors.surfaceContainerHigh, // "#EDE7F0", // Surface Container Highest
+      backgroundColor: theme.colors.surfaceContainerHigh, // "#ECE6F0", // Surface Container High
     },
     outlined: {
       backgroundColor: theme.colors.surfaceContainer, //"#FEF7FF", // Surface

@@ -170,6 +170,7 @@ screen needs something reusable, it belongs in one of the packages.
 npm start                        # run the playground app
 npm run android | ios | web      # run the playground on a platform
 npm run lint                     # ESLint across the repo
+npm run check:skill              # every component the glowup skill cites is exported by the library
 npm run type-check               # tsc --noEmit across all workspaces
 npm test                         # tests across all workspaces
 npm run build                    # build the three published packages (react-native-builder-bob)

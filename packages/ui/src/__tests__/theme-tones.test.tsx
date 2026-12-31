@@ -1,8 +1,8 @@
 import React from "react";
-import { Appearance } from "react-native";
+import { Appearance, StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
 import { getLuminance } from "polished";
-import { ThemeProvider, palettes, useTheme, type Theme } from "..";
+import { Paper, ThemeProvider, palettes, useTheme, type Theme } from "..";
 import { elevationStyle } from "../components/internal/elevation";
 
 const CONTAINERS = [
@@ -55,6 +55,74 @@ describe("elevationStyle", () => {
       }
     },
   );
+});
+
+describe("Paper", () => {
+  // Paper kept its own table of levels, so the fix to elevationStyle never
+  // reached it: level 5 was still surfaceDim.
+  it.each(["light", "dark"] as const)(
+    "draws each level in the tone elevationStyle gives it, in %s",
+    async (mode) => {
+      jest.spyOn(Appearance, "getColorScheme").mockReturnValue(mode);
+      let theme: Theme | undefined;
+      const Probe = () => {
+        theme = useTheme().theme;
+        return null;
+      };
+      const { getByTestId } = await render(
+        <ThemeProvider>
+          <Probe />
+          {[0, 1, 2, 3, 4, 5].map((level) => (
+            <Paper key={level} elevation={level} testID={`paper-${level}`}>
+              {null}
+            </Paper>
+          ))}
+        </ThemeProvider>,
+      );
+      const tones = [0, 1, 2, 3, 4, 5].map((level) => {
+        const { backgroundColor } = StyleSheet.flatten(
+          getByTestId(`paper-${level}`).props.style,
+        );
+        expect(backgroundColor).toBe(
+          elevationStyle(theme!, level).backgroundColor,
+        );
+        return getLuminance(backgroundColor as string);
+      });
+      for (let i = 1; i < tones.length; i++) {
+        if (mode === "light")
+          expect(tones[i]).toBeLessThanOrEqual(tones[i - 1]);
+        else expect(tones[i]).toBeGreaterThanOrEqual(tones[i - 1]);
+      }
+    },
+  );
+
+  it("keeps the shadow of its level on iOS and Android, and none with glow", async () => {
+    let theme: Theme | undefined;
+    const Probe = () => {
+      theme = useTheme().theme;
+      return null;
+    };
+    const { getByTestId } = await render(
+      <ThemeProvider>
+        <Probe />
+        <Paper elevation={3} testID="raised">
+          {null}
+        </Paper>
+        <Paper elevation={3} glow testID="glowing">
+          {null}
+        </Paper>
+      </ThemeProvider>,
+    );
+    const { backgroundColor, ...shadow } = elevationStyle(theme!, 3);
+    expect(Object.keys(shadow).length).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(getByTestId("raised").props.style)).toMatchObject(
+      { backgroundColor, ...shadow },
+    );
+    const glowing = StyleSheet.flatten(getByTestId("glowing").props.style);
+    expect(glowing.backgroundColor).toBe(backgroundColor);
+    // The glow is the halo: the level's own shadow would fight it.
+    expect(glowing).not.toMatchObject(shadow);
+  });
 });
 
 describe("useTheme outside a ThemeProvider", () => {

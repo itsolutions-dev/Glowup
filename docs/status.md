@@ -333,6 +333,9 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   yet. The four places where the library's `components.md` disagreed with the source (`surfaceContainerHighest`,
   `getGlowStyles`, `NumberField` limits, `StatusBadge` types) are corrected, in the README too (changeset
   `readme-glow-styles-status-badge`, patch).
+- **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
+  `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
+  `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard

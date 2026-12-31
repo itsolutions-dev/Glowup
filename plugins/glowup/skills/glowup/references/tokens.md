@@ -1,6 +1,6 @@
 # Glowup Design Tokens
 
-> **Sync note.** These values are copied from `@its/glowup-ui` **0.16.0**
+> **Sync note.** These values are copied from `@its/glowup-ui` **0.16.1**
 > (`packages/ui/src/providers/theme.json`, `palettes.ts`, `brandPalettes.ts`, `ThemeProvider.tsx`;
 > checked 2026-12-31) for standalone enforcement. If a token in the library source diverges from
 > what's here, **the code wins** — update this file. Do not silently follow a stale value.

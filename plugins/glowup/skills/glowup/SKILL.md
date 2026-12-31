@@ -5,7 +5,7 @@ description: Use when building, editing, reviewing, or scaffolding any frontend 
 
 # Glowup
 
-> Describes `@its/glowup-ui` **0.16.0** — last aligned with the library source on 2026-12-31. If the installed version is newer, the library's `packages/ui/src/index.ts` is the list of record.
+> Describes `@its/glowup-ui` **0.16.1** — last aligned with the library source on 2026-12-31. If the installed version is newer, the library's `packages/ui/src/index.ts` is the list of record.
 
 You are working inside an **existing** design system. Your job is NOT to invent an aesthetic — palette, typography, spacing, and shape are already fixed (see `references/tokens.md`), and 127 components already exist (see `references/components.md`; props and defaults in `references/glowup-spec.md`). Slop here does not look like "generic startup landing page"; it looks like **a developer reimplementing what the kit already provides, with hardcoded values, laid out as an undifferentiated stack of cards.** Those three failures are the whole target of this skill.
 

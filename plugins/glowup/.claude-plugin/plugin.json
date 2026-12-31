@@ -1,1 +1,5 @@
-{"name": "glowup", "description": "Use when building, editing, reviewing, or scaffolding any frontend UI on the Glowup component library \u2014 Expo React Native + react-native-web, Material Design 3 (Material You). Triggers on Glowup, ANT frontend, totem/mobile/web screens built on this kit, or any request to write .tsx that renders app UI in these projects. Enforces the existing design system instead of inventing style: reuse existing components, derive every value from design tokens, and compose real hierarchy instead of stacking c"}
+{
+  "name": "glowup",
+  "version": "1.0.0",
+  "description": "Use when building, editing, reviewing, or scaffolding any frontend UI on the Glowup component library (@its/glowup-ui): Expo React Native + react-native-web, Material Design 3 (Material You). Triggers on Glowup, ANT frontend, totem/mobile/web screens built on this kit, or any .tsx that renders app UI in these projects. Reuses existing components, derives every value from design tokens, and composes real hierarchy instead of stacking cards."
+}

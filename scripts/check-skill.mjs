@@ -107,7 +107,8 @@ const citations = []; // { name, file, line }
 const files = walk(skillDir, (file) => file.endsWith(".md")).sort();
 
 for (const file of files) {
-  const relative = path.relative(skillDir, file);
+  // Always with "/", as in skill-exceptions.json: on Windows path.relative gives "\\".
+  const relative = path.relative(skillDir, file).split(path.sep).join("/");
   let fenced = false;
   fs.readFileSync(file, "utf8")
     .split("\n")

@@ -1,8 +1,8 @@
 # Glowup Component Map (Gate 1 — no reinvention)
 
 Describes `@its/glowup-ui` **0.16.1** (checked 2026-12-31). The package exports 127 components
-(compound parts and providers included). The list of record is `packages/ui/src/index.ts` in the
-Glowup repository: a name that is not exported there does not exist. **Before writing a custom
+(compound parts and providers included) and the `Alert` function, so the index below has 128 names.
+The list of record is `packages/ui/src/index.ts` in the Glowup repository: a name that is not exported there does not exist. **Before writing a custom
 `View`+`Pressable` block, find the requirement here.** If it's listed, use the component. A custom
 build is a Gate-1 FAIL unless you first name the missing primitive and why existing ones can't
 compose to cover it. Props and defaults: `glowup-spec.md`.

@@ -1,5 +1,12 @@
 # @its/glowup-ui
 
+## 0.16.1
+
+### Patch Changes
+
+- 4d9fdee: `Paper elevation={5}` is `surfaceContainerHighest`, as every other elevated surface has been since 0.13.0. `Paper` kept its own table of levels, where level 5 was still `surfaceDim`: darker than the page in dark mode, so the highest level looked like the lowest. It now reads the tone and the shadow from the same table as `Drawer` and `HoverCard`; the shadows are unchanged. A fractional `elevation` is rounded to the nearest level (it used to fall back to level 0 with no shadow).
+- 94cd82f: README: `getGlowStyles(theme, isActive, error?)` takes the field's error message as its third argument, not a `variant`; `StatusBadge` lists all five values of `type` (`info` and `neutral` were missing) and its `toneFrom` prop. Documentation only, no code change.
+
 ## 0.16.0
 
 ### Minor Changes

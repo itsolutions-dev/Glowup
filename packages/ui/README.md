@@ -243,7 +243,7 @@ Exported from the library alongside the components:
 - **`onInteractionFeedback`** (a `ThemeProvider` prop) + **`useInteractionFeedback()`** — see
   [Interaction feedback](#interaction-feedback-haptics).
 - **`getStateColor(bg, on, state)`** — composites a hover/press state-layer color over a base.
-- **`getGlowStyles(theme, active, variant?)`** — the M3 "glow" focus/hover ring (`variant="error"` for error state).
+- **`getGlowStyles(theme, isActive, error?)`** — the M3 "glow" border and halo for a control that always has a 1px border (a field). `error` is the field's error message: when it is set they take the `error` colour, focused or not. A control with no border uses `getFocusRing(theme, error?)`.
 - **`AlertProvider`** + **`Alert(title, message, buttons)`** — cross-platform alert: native
   `Alert.alert` on iOS/Android, custom `Dialog` on web. Mounting `AlertProvider` is enough.
 - **`ToastProvider`** (`position`, `maxVisible`) + **`useToast()`** — imperative, queued toasts (see
@@ -1580,11 +1580,12 @@ Small count/dot overlay (position it over its target).
 
 Small labeled status pill with its own semantic colors (light/dark aware).
 
-| Prop  | Type                                  | Default   |
-| ----- | ------------------------------------- | --------- |
-| label | string (required)                     | —         |
-| type  | `"success" \| "error" \| "warning"`   | `success` |
-| icon  | icon (override default per-type icon) |           |
+| Prop     | Type                                                                                                                        | Default   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
+| label    | string (required)                                                                                                           | —         |
+| type     | `"success" \| "error" \| "warning" \| "info" \| "neutral"`                                                                  | `success` |
+| icon     | icon (override default per-type icon)                                                                                       |           |
+| toneFrom | string: tints the badge from a `#RRGGBB` colour or from any text instead of from `type`, which still picks the default icon |           |
 
 #### `Blink`
 

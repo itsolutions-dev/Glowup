@@ -37,7 +37,7 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
 | surface / onSurface                              | `#FEF7FF` / `#1D1B20`                         | `#141218` / `#E6E1E5`                         |
 | surfaceVariant / onSurfaceVariant                | `#E7E0EC` / `#49454F`                         | `#49454F` / `#CAC4D0`                         |
 | outline / outlineVariant                         | `#79747E` / `#CAC4D0`                         | `#938F99` / `#444746`                         |
-| surfaceContainerLow / Container / High / Highest | `#F7F2FA` / `#F3EDF7` / `#ECE6F0` / `#EDE7F0` | `#1D1B20` / `#211F26` / `#2B2930` / `#36343B` |
+| surfaceContainerLow / Container / High / Highest | `#F7F2FA` / `#F3EDF7` / `#ECE6F0` / `#E6E0E9` | `#1D1B20` / `#211F26` / `#2B2930` / `#36343B` |
 | surfaceDim                                       | `#DED8E1`                                     | `#0F0D13`                                     |
 | shadow                                           | `#000000`                                     | `#000000`                                     |
 
@@ -72,7 +72,7 @@ Full M3 role set. Each `xxx` pairs with `onXxx` for content color.
 
 - `useTheme()` → `{ theme, toggleTheme, mode, setMode, palette, setPalette }`; the scheme showing is `theme.isDark`, `mode` the one chosen (`"light"`, `"dark"`, `"system"`). `ThemeProvider` takes `initialMode` (start on a stored choice) or a controlled `mode` + `onModeChange`.
 - `getStateColor(bg, on, state)` → composites a hover/press state-layer color over a base.
-- `getGlowStyles(theme, active, variant?)` → the M3 "glow" focus ring for a control that always has a 1px border (a field): same border width idle and active, variant `"error"` for error state.
+- `getGlowStyles(theme, isActive, error?)` → the M3 "glow" focus ring for a control that always has a 1px border (a field): same border width idle and active. `error` is the field's error message: when it is set the border and the halo take the `error` colour, focused or not.
 - `getFocusRing(theme, error?)` → a hover/press/focus ring that never changes layout (shadow on web and iOS, elevation on Android), for controls with no border of their own (buttons, chips, tabs).
 
 ### 1.6 Palettes
@@ -882,15 +882,15 @@ it is `adjustable` with increment / decrement actions.
 
 Numeric field with +/- steppers. (Distinct from progress spinners in §6.)
 
-| Prop     | Type          | Default | Req | Description |
-| -------- | ------------- | ------- | --- | ----------- |
-| value    | number        | —       | ✓   |             |
-| onChange | (val) => void | —       | ✓   |             |
-| label    | string        |         |     |             |
-| step     | number        | `1`     |     |             |
-| min      | number        | `0`     |     |             |
-| max      | number        | `100`   |     |             |
-| disabled | boolean       |         |     |             |
+| Prop     | Type          | Default | Req | Description               |
+| -------- | ------------- | ------- | --- | ------------------------- |
+| value    | number        | —       | ✓   |                           |
+| onChange | (val) => void | —       | ✓   |                           |
+| label    | string        |         |     |                           |
+| step     | number        | `1`     |     |                           |
+| min      | number        |         |     | No lower limit when unset |
+| max      | number        |         |     | No upper limit when unset |
+| disabled | boolean       |         |     |                           |
 
 ### SearchBar
 
@@ -1405,11 +1405,12 @@ Small count/dot overlay (position it over its target).
 
 Small labeled status pill (own semantic colors, light/dark aware).
 
-| Prop  | Type                                | Default   | Req | Description                    |
-| ----- | ----------------------------------- | --------- | --- | ------------------------------ |
-| label | string                              | —         | ✓   |                                |
-| type  | `"success" \| "error" \| "warning"` | `success` |     |                                |
-| icon  | icon                                |           |     | Override default per-type icon |
+| Prop     | Type                                                       | Default   | Req | Description                                                                                                         |
+| -------- | ---------------------------------------------------------- | --------- | --- | ------------------------------------------------------------------------------------------------------------------- |
+| label    | string                                                     | —         | ✓   |                                                                                                                     |
+| type     | `"success" \| "error" \| "warning" \| "info" \| "neutral"` | `success` |     | Picks the colours and the default icon: `info` for something to look at, `neutral` for neither good nor bad         |
+| icon     | icon                                                       |           |     | Override default per-type icon                                                                                      |
+| toneFrom | string                                                     |           |     | Tints the badge from a `#RRGGBB` colour or from any text instead of from `type`, which still picks the default icon |
 
 ### Blink
 

@@ -261,10 +261,11 @@ Learned while authoring; a future sync should not have to rediscover them.
   is a deprecated pass-through). A preview that needs a live dialog must queue the call
   through `setTimeout(..., 0)`: the provider's effect (which assigns the module-level
   `alertRef`) runs _after_ its children's.
-- **`Skeleton` on an elevated `Paper` is near-invisible** - placeholder
-  `surfaceContainerHighest` (#EDE7F0) vs `Paper elevation={1}` `surfaceContainerLow`
-  (#F7F2FA) is a ~4% delta and the pulse takes it below that. Put skeletons on `surface`
-  (`<Paper elevation={0} outline>`).
+- **`Skeleton` on an elevated `Paper` is faint** - placeholder
+  `surfaceContainerHighest` (#E6E0E9) vs `Paper elevation={1}` `surfaceContainerLow`
+  (#F7F2FA) is a ~7% delta at the top of the pulse and under 3% at the bottom (opacity 1
+  to 0.4). It was ~4% at the top before 0.13.0, when the token was #EDE7F0. Put skeletons
+  on `surface` (`<Paper elevation={0} outline>`).
 - **`CircularProgress` is a spinner until it gets a `progress`** (0-1), which makes it a
   determinate ring over a track. `NumberField` is a _number stepper_, not a loading spinner.
 - `Select` draws its `label` on both variants now (it used to be outlined only).

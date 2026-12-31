@@ -19,3 +19,16 @@ export const useFieldLabel = () => {
       }
     : { label: {}, input: {} };
 };
+
+/**
+ * What a screen reader on the web says of a field in error or required, whose
+ * message and asterisk are only text beside it. iOS and Android have no such
+ * state: there the error announces itself (`HelperText`).
+ */
+export const fieldAria = (error: unknown, required: boolean | undefined) =>
+  Platform.OS === "web"
+    ? {
+        "aria-invalid": error ? true : undefined,
+        "aria-required": required || undefined,
+      }
+    : null;

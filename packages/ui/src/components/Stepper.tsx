@@ -1,5 +1,13 @@
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from "react-native";
 import Icons from "./Glyph";
 import Button from "./Button";
 import LinearProgress from "./Progress/LinearProgress";
@@ -51,7 +59,14 @@ export interface StepperProps {
   direction?: "row" | "column";
   /** Called with the pressed step's position. Makes the steps pressable. */
   onClick?: (stepIndex: number) => void;
-  style?: object;
+  /**
+   * What a screen reader calls a step, for another language: `step` counts from
+   * 1, and `label` is the step's own, when the variant has one. Defaults to
+   * "Step 2: Shipping", and to "Step 2 of 4" for `"dots"` and `"progress"`.
+   */
+  stepLabel?: (step: number, count: number, label?: string) => string;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 const Stepper = ({
@@ -67,6 +82,8 @@ const Stepper = ({
   nextLabel = "Next",
   submitStep = false,
   onCancel,
+  stepLabel,
+  testID,
 }: StepperProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -87,12 +104,20 @@ const Stepper = ({
     const hasBack = !!(onBack || onCancel);
     const hasNext = !!(onNext || submitStep);
     const hasButtons = hasBack || hasNext;
+    // Past the last step (a form that is done) the last one is announced.
+    const current = Math.min(Math.max(activeStep + 1, 1), count);
     const indicator = (
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={`Step ${activeStep + 1} of ${count}`}
-        accessibilityValue={{ min: 1, max: count, now: activeStep + 1 }}
+        accessibilityLabel={
+          stepLabel?.(current, count) ?? `Step ${current} of ${count}`
+        }
+        {...a11yState("progressbar", undefined, {
+          min: 1,
+          max: count,
+          now: current,
+        })}
         style={variant === "dots" ? styles.dots : styles.bar}
       >
         {variant === "dots" ? (
@@ -120,9 +145,13 @@ const Stepper = ({
       </View>
     );
     if (!hasButtons)
-      return <View style={[styles.mobile, style]}>{indicator}</View>;
+      return (
+        <View style={[styles.mobile, style]} testID={testID}>
+          {indicator}
+        </View>
+      );
     return (
-      <View style={[styles.mobile, style]}>
+      <View style={[styles.mobile, style]} testID={testID}>
         {/* Both sides take an equal share, a button or not, so the indicator sits in the middle. */}
         <View style={[styles.side, styles.start]}>
           {hasBack && (
@@ -181,7 +210,8 @@ const Stepper = ({
         disabled={!onClick}
         accessibilityRole="button"
         accessibilityLabel={
-          label ? `Step ${index + 1}: ${label}` : `Step ${index + 1}`
+          stepLabel?.(index + 1, count, label || undefined) ??
+          (label ? `Step ${index + 1}: ${label}` : `Step ${index + 1}`)
         }
         {...a11yState("button", { selected: isActive, disabled: !onClick })}
         style={({ hovered, pressed }: PressableState) => [
@@ -276,7 +306,10 @@ const Stepper = ({
   };
 
   return (
-    <View style={[column ? styles.column : styles.container, style]}>
+    <View
+      style={[column ? styles.column : styles.container, style]}
+      testID={testID}
+    >
       {steps.map(renderStep)}
     </View>
   );

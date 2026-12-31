@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme, Theme } from "../providers/ThemeProvider";
+import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { getButtonColors } from "./Button";
 import Icon from "./Icon";
 import Menu, { type MenuItem } from "./Menu";
@@ -31,6 +32,11 @@ export interface SplitButtonProps {
   disabled?: boolean;
   /** Accessible name of the trailing half. Defaults to `"More options"`. */
   menuAccessibilityLabel?: string;
+  /**
+   * Report a press of the primary action to `ThemeProvider`'s
+   * `onInteractionFeedback` (haptics). Defaults to true.
+   */
+  feedback?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -47,11 +53,13 @@ const SplitButton = ({
   mode = "filled",
   disabled = false,
   menuAccessibilityLabel = "More options",
+  feedback = true,
   style,
   testID,
 }: SplitButtonProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const emitFeedback = useInteractionFeedback(feedback);
   const [open, setOpen] = useState(false);
   const colors = getButtonColors(theme, mode, "primary");
   const surface = {
@@ -104,7 +112,10 @@ const SplitButton = ({
     >
       <TouchableRipple
         {...surface}
-        onPress={onPress}
+        onPress={() => {
+          emitFeedback("press");
+          onPress();
+        }}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={children}

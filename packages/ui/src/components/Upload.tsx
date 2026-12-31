@@ -185,9 +185,12 @@ const Upload = ({
     };
   });
   const controllers = useRef(new Map<string, AbortController>());
+  const mounted = useRef(false);
   useEffect(() => {
     const running = controllers.current;
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       running.forEach((controller) => controller.abort());
       running.clear();
     };
@@ -222,6 +225,8 @@ const Upload = ({
         {
           signal: controller.signal,
           onProgress: (reported) => {
+            // 0 of 0 bytes: nothing to show, and nothing to stop the bar at.
+            if (Number.isNaN(reported)) return;
             const progress = Math.min(1, Math.max(0, reported));
             const current = live.current.files.find((f) => f.id === file.id);
             // Only while it uploads, and only when the percentage moved: a
@@ -287,11 +292,15 @@ const Upload = ({
   const open = async () => {
     if (disabled) return;
     if (onPick) {
+      let picked: PickedFile[];
       try {
-        add((await onPick()) ?? []);
+        picked = (await onPick()) ?? [];
       } catch {
         // A cancelled or failed pick adds nothing; the picker reports its own errors.
+        return;
       }
+      // The user left while picking: an upload started now could not be stopped.
+      if (mounted.current) add(picked);
       return;
     }
     inputRef.current?.click();

@@ -24,12 +24,19 @@ export interface ChipGroupProps {
   required?: boolean;
   /** `true` wraps onto more lines; `false` scrolls sideways. Defaults to `true`. */
   wrap?: boolean;
+  /** Disables every chip. */
+  disabled?: boolean;
   /** Chip look. Defaults to `"outlined"`, the M3 filter chip. */
   variant?: "filled" | "tonal" | "outlined";
   /** Names the group for assistive tech. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * Report each press (a toggle with `multiple`, else a selection) to
+   * `ThemeProvider`'s `onInteractionFeedback` (haptics). Defaults to true.
+   */
+  feedback?: boolean;
 }
 
 /**
@@ -43,10 +50,12 @@ const ChipGroup = ({
   multiple = false,
   required = false,
   wrap = true,
+  disabled = false,
   variant = "outlined",
   accessibilityLabel,
   style,
   testID,
+  feedback = true,
 }: ChipGroupProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -65,9 +74,10 @@ const ChipGroup = ({
       icon={option.icon}
       variant={variant}
       selected={isSelected(value, option.value, multiple)}
-      disabled={option.disabled}
+      disabled={disabled || option.disabled}
       onClick={() => press(option.value)}
       accessibilityRole={roles.item}
+      feedback={feedback}
     />
   ));
 

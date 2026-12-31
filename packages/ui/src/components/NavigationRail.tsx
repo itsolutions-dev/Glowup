@@ -8,7 +8,7 @@ import Typography from "./Typography";
 import type { NavBarItem } from "./NavBar";
 import type { PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
@@ -38,6 +38,8 @@ export interface NavigationRailProps {
   footer?: React.ReactNode;
   /** Where the destinations sit vertically. Defaults to `"top"`. */
   alignment?: "top" | "center";
+  /** Names the rail for assistive tech ("Main"), to tell it from another. */
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -55,6 +57,7 @@ const NavigationRail = ({
   header,
   footer,
   alignment = "top",
+  accessibilityLabel,
   style,
   testID,
 }: NavigationRailProps) => {
@@ -71,6 +74,7 @@ const NavigationRail = ({
       role={links ? "navigation" : undefined}
       accessibilityRole={links ? undefined : "tablist"}
       aria-orientation={links ? undefined : "vertical"}
+      accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
       {header != null && <View style={styles.header}>{header}</View>}
@@ -83,6 +87,10 @@ const NavigationRail = ({
         {items.map((item) => {
           const active = item.id === activeId;
           const icon = activeGlyph(item.icon, active);
+          const count =
+            item.badgeCount && item.badgeCount > 0
+              ? String(item.badgeCount)
+              : undefined;
           const showLabel =
             showLabels === "always" || (showLabels === "selected" && active);
           const role = item.href ? "link" : links ? "button" : "tab";
@@ -94,14 +102,16 @@ const NavigationRail = ({
                 item.href,
                 onItemPress && (() => onItemPress(item.id)),
                 navigate,
+                item.disabled,
               )}
               disabled={item.disabled}
               accessibilityRole={role}
-              accessibilityLabel={item.label}
-              {...a11yState(role, {
-                selected: active,
-                disabled: item.disabled,
-              })}
+              accessibilityLabel={nameWithValue(item.label, count)}
+              {...a11yState(
+                role,
+                { selected: active, disabled: item.disabled },
+                count ? { text: count } : undefined,
+              )}
               style={[styles.item, item.disabled && styles.disabled]}
             >
               {({ hovered, pressed, focused }: PressableState) => (
@@ -130,7 +140,7 @@ const NavigationRail = ({
                           : theme.colors.onSurfaceVariant
                       }
                     />
-                    {item.badgeCount != null && item.badgeCount > 0 && (
+                    {!!count && (
                       <View style={styles.badge}>
                         <Badge count={item.badgeCount} />
                       </View>

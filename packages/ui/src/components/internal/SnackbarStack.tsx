@@ -1,13 +1,12 @@
 import React, { createContext, useContext } from "react";
 import { View } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { SnackbarPosition } from "../Snackbar";
+import { useInsets } from "./useInsets";
 
 /** The gap kept between a snackbar and the edge of the window. */
 export const EDGE_GAP = 24;
 export const SIDE_GAP = 16;
-export const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
 
 export const ALIGN = {
   left: "flex-start",
@@ -32,7 +31,7 @@ export const SnackbarStack = ({
   children: React.ReactNode;
 }) => {
   const { theme } = useTheme();
-  const insets = React.useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const insets = useInsets();
   const [vertical, horizontal] = position.split("-") as [
     "top" | "bottom",
     "left" | "center" | "right",

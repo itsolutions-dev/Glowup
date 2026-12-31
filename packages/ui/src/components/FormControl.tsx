@@ -1,15 +1,8 @@
-import React, { createContext, useContext, useMemo } from "react";
-import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { Theme, useTheme } from "../providers/ThemeProvider";
-import HelperText from "./HelperText";
-
-interface FormControlState {
-  invalid: boolean;
-  disabled: boolean;
-  required: boolean;
-}
-
-const FormControlContext = createContext<FormControlState | null>(null);
+import React, { useContext } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import FormControlFrame, {
+  FormControlContext,
+} from "./internal/FormControlFrame";
 
 /**
  * Reads the surrounding `FormControl` state. Returns `null` outside one, so a
@@ -34,8 +27,9 @@ export interface FormControlProps {
  * Groups a label, a control and its supporting text, and shares the
  * invalid/disabled/required state with descendants via `useFormControl`.
  * Use it for controls that have no `label`/`error` props of their own —
- * Checkbox, RadioGroup, Slider, a custom composite — so every field on a form
- * lines up the same way.
+ * Checkbox, Slider, a custom composite — so every field on a form lines up the
+ * same way. On the web the label names the group around the control; on iOS and
+ * Android give the control its own `accessibilityLabel`.
  */
 const FormControl = ({
   children,
@@ -46,59 +40,18 @@ const FormControl = ({
   disabled = false,
   style,
   testID,
-}: FormControlProps) => {
-  const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
-
-  const state = useMemo<FormControlState>(
-    () => ({ invalid: !!error, disabled, required }),
-    [error, disabled, required],
-  );
-
-  return (
-    <FormControlContext.Provider value={state}>
-      <View style={[styles.wrapper, style]} testID={testID}>
-        {!!label && (
-          <Text
-            style={[
-              theme.typography.bodySmall,
-              styles.label,
-              {
-                color: error
-                  ? theme.colors.error
-                  : theme.colors.onSurfaceVariant,
-              },
-            ]}
-          >
-            {required ? `${label} *` : label}
-          </Text>
-        )}
-
-        {/* Dimmed and out of reach of touches: it only dimmed. Out of the
-            keyboard's Tab order too when the child gets `disabled` itself, as
-            `FormField` hands it. */}
-        <View
-          style={disabled && styles.disabled}
-          pointerEvents={disabled ? "none" : "auto"}
-        >
-          {children}
-        </View>
-
-        {!!(error || helperText) && (
-          <HelperText type={error ? "error" : "info"} disabled={disabled}>
-            {error || helperText}
-          </HelperText>
-        )}
-      </View>
-    </FormControlContext.Provider>
-  );
-};
+}: FormControlProps) => (
+  <FormControlFrame
+    label={label}
+    helperText={helperText}
+    error={error}
+    required={required}
+    disabled={disabled}
+    style={style}
+    testID={testID}
+  >
+    {children}
+  </FormControlFrame>
+);
 
 export default FormControl;
-
-const makeStyles = (theme: Theme) =>
-  StyleSheet.create({
-    wrapper: { marginBottom: theme.spacing.m, width: "100%" },
-    label: { marginBottom: theme.spacing.xs, marginLeft: theme.spacing.xs },
-    disabled: { opacity: 0.38 },
-  });

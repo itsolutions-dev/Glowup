@@ -7,6 +7,7 @@ their defaults. It is not the full prop list. When this file and the source disa
 wins** (`packages/ui/src/index.ts` for what exists, each component's `.tsx` for its props).
 
 **Reading the entries.** `*` marks a required prop; a value in parentheses is the default.
+`†` marks what comes with the release after 0.16.1: use it only if the project's installed version is newer.
 An *icon* is a MaterialCommunityIcons glyph name (kebab-case, `"bell-outline"`). `ColorRole` is
 `primary`, `secondary`, `tertiary`, `error`, `success`, `warning`, `info` or `neutral`.
 Event props are web-style in most components (`onClick`, `onChange`); the exceptions are named
@@ -84,7 +85,7 @@ Tonal surface. `children*`, `elevation` 0–5 (1; maps to surface tone + shadow)
 ### Card
 Content surface for one entity. `children*`, `variant` `"filled"` (default) | `"elevated"` |
 `"outlined"` | `"glow"`, `onClick` (makes it a button), `selected` (primary border),
-`accessibilityLabel`. Compound parts, also exported as `CardTitle`, `CardContent`, `CardCover`,
+`accessibilityLabel`, `disabled`†. Compound parts, also exported as `CardTitle`, `CardContent`, `CardCover`,
 `CardActions`:
 - `Card.Title`: `title*`, `subtitle`, `startIcon`, `endIcon`, `titleNumberOfLines` (1),
   `subtitleNumberOfLines` (2)
@@ -187,7 +188,7 @@ A `Button` that carries the progress of its task. `status` `"idle"` (default) | 
 `"success"` | `"error"` (controlled), `progress` 0–1 (undefined = indeterminate), `children`
 (idle label), `loadingLabel`, `successLabel` (`"Done"`), `errorLabel` (`"Try again"`),
 `indicator` `"fill"` (default) | `"bar"`, `successDuration` (2000) then `onSuccessEnd`,
-`variant`, `onClick`, `iconName`, `disabled`, `fullWidth`.
+`variant`, `onClick`, `iconName`, `disabled`, `fullWidth`, `feedback` (`true`)†.
 
 ### IconButton
 Square icon-only action. `icon*`, `accessibilityLabel*`, `onClick`, `variant` `"standard"`
@@ -197,12 +198,13 @@ state), `badge` (a count on the corner), `title` (tooltip), `loading`, `disabled
 
 ### SplitButton
 A primary action joined to a menu. `children*` (label), `onPress*`, `items*` (`MenuItem[]`),
-`mode` `"filled"` (default) | `"tonal"` | `"outlined"`, `iconName`, `disabled`.
+`mode` `"filled"` (default) | `"tonal"` | `"outlined"`, `iconName`, `disabled`, `feedback` (`true`)†.
 
 ### Link
 Inline navigational text. `children*` (string), `href` or `onPress`, `variant` (`bodyMedium`),
 `underline` `"hover"` (default) | `"always"` | `"none"`, `showExternalIcon`, `color`,
-`allowedSchemes` (http, https, mailto, tel), `disabled`.
+`allowedSchemes` (http, https, mailto, tel), `disabled`. Under a `LinkProvider` a relative
+`href` goes to the app's router†.
 
 ### Clipboard
 A copy trigger. `value*`, `copy` (writer; web has a default, native needs one), `onCopy`,
@@ -233,17 +235,18 @@ Single `ToggleButton`: `active*`, `onPress*`, `label`, `icon`, `tooltip`, `disab
 ### ButtonGroup
 M3 Expressive button group. `options*` `{ value, label?, icon?, disabled? }[]`, `value*`,
 `onValueChange*`, `type` `"standard"` (default) | `"connected"`, `multiSelect` (`false`), `mode`
-`"tonal"` (default) | `"outlined"`, `size` `"xs"` | `"s"` (default) | `"m"` (32 / 40 / 56).
+`"tonal"` (default) | `"outlined"`, `size` `"xs"` | `"s"` (default) | `"m"` (32 / 40 / 56), `disabled`†, `feedback` (`true`)†.
 
 ### Chip
 `label*`, `onClick`, `onClose` (trailing X), `icon`, `selected` (`false`), `variant` `"filled"`
 (default) | `"tonal"` | `"outlined"`, `color` (`ColorRole`), `size` `"small"` | `"medium"`
 (default) | `"large"` (24 / 32 / 40 px), `border` `"rounded"` (default) | `"squared"` |
-`"circular"`, `toneFrom` (tint from a colour or any text), `disabled`.
+`"circular"`, `toneFrom` (tint from a colour or any text), `disabled`, `accessibilityLabel`†.
 
 ### ChipGroup
 Filter chips with the selection handled. `options*`, `value*`, `onChange*`, `multiple` (`false`),
-`required` (`false`; single select cannot be cleared), `variant` (`"outlined"`), `wrap` (`true`).
+`required` (`false`; single select cannot be cleared), `variant` (`"outlined"`), `wrap` (`true`),
+`disabled`†, `feedback` (`true`)†.
 
 ---
 
@@ -269,28 +272,33 @@ An `Input` for a password. `showToggle` (`true`), `defaultVisible` (`false`), `v
 ### PinInput
 One-time code. `value*`, `onChange*`, `length` (6), `onComplete`, `type` `"numeric"` (default) |
 `"alphanumeric"`, `variant` (`"outlined"`), `mask` (`false`), `cellSize` (48), `autoFocus`,
-`label`, `error`, `helperText`, `required`, `disabled`.
+`label`, `error`, `helperText`, `required`, `disabled`, `onBlur`†
+(focus left the whole row).
 
 ### NumberField
 Numeric field with +/- steppers. `value*` (number), `onChange*`, `label`, `step` (1), `min`,
-`max` (no limit when unset), `disabled`.
+`max` (no limit when unset), `disabled`; `error` (string)†, `helperText`†, `required`†, `onFocus`†,
+`onBlur`†.
 
 ### Select
 Dropdown. `options*`: `{ label, value, id?, icon? }[]` or plain strings; `value` (`null` for
 none; an array with `multiple`), `onChange`, `multiple` (`false`), `showAsChips` (`false`),
 `nullable` (`false`; clear button), `disabledOptions`, `emptyMessage` (`"No options"`),
-`placeholder` (`"Select an option"`), shared field props.
+`placeholder` (`"Select an option"`), shared field props (`helperText`†), `onBlur`† (the list
+closed), `accessibilityLabel`† (when drawn without a label).
 
 ### Autocomplete
 Text field with suggestions; free text allowed. `value*` (the text), `onChange*`, `options*`
 `{ id, label, value, description?, icon? }[]`, `selected` + `onSelectedChange` (the chosen
 option; arrays with `multiple`), `multiple` (`false`), `allowCustomValue` (`true`), `onSearch`
 + `debounce` (300) for server search, `filter`, `defaultOptions`, `minChars` (1),
-`maxSuggestions` (8), `loading`, `emptyMessage`, `clearable` (`true`), `leadingIcon`.
+`maxSuggestions` (8), `loading`, `emptyMessage`, `clearable` (`true`), `leadingIcon`,
+`onBlur`†, `density`†, `reserveHelperText`†. Enter keeps the typed text until an arrow key has picked a
+suggestion; with `allowCustomValue={false}` it takes the first one.
 
 ### Checkbox
 `checked*`, `onValueChange*`, `label`, `labelPosition` `"right"` (default) | `"left"`,
-`indeterminate`, `disabled`, `error` (boolean).
+`indeterminate`, `disabled`, `error` (boolean), `accessibilityLabel`† (when drawn without a label).
 
 ### CheckboxGroup
 `options*` `{ label, value, disabled? }[]`, `value*` (array), `onChange*`, `label`, `direction`
@@ -298,8 +306,8 @@ option; arrays with `multiple`), `multiple` (`false`), `allowCustomValue` (`true
 
 ### RadioButton / RadioGroup
 Group: `options*` `{ id, label, value, disabled? }[]`, `value*`, `onValueChange*`, `label`,
-`direction` (`"column"`), `error` (string), `disabled`. Single: `selected*`, `onPress*`, `label`,
-`labelPosition`, `disabled`, `error`.
+`direction` (`"column"`), `error` (string), `disabled`, `helperText`†, `required`†. Single: `selected*`, `onPress*`, `label`,
+`labelPosition`, `disabled`, `error`, `accessibilityLabel`†.
 
 ### Switch
 `value*`, `onChange*`, `label`, `labelPlacement` `"end"` (default) | `"start"` | `"top"` |
@@ -308,7 +316,8 @@ without a label, e.g. in a `ListItem` `action`), `disabled`.
 
 ### Slider
 `value*`, `onValueChange*`, `onSlidingComplete`, `min` (0), `max` (100), `step`, `label`,
-`showValueLabel`, `marks`, `interaction` `"both"` (default) | `"drag"` | `"click"`, `disabled`.
+`showValueLabel`, `marks`, `interaction` `"both"` (default) | `"drag"` | `"click"`, `disabled`,
+`accessibilityLabel`†.
 
 ### SearchBar
 `value*`, `onChange*`, `onSubmit`, `onClear`, `placeholder` (`"Search"`), `icon` (`"magnify"`),
@@ -316,7 +325,8 @@ without a label, e.g. in a `ListItem` `action`), `disabled`.
 
 ### Rating
 `value*` (halves allowed), `onChange` (interactive when set), `max` (5), `size` (24), `interval`
-`1` (default) | `0.5`, `icon` (`"star"`), `required` (`false`), `disabled`.
+`1` (default) | `0.5`, `icon` (`"star"`), `required` (`false`), `disabled`,
+`accessibilityLabel` (`"Rating"`)†.
 
 ### Editable
 Text that edits in place. `value` + `onChange` or `defaultValue`, `onSubmit`, `onCancel`, `type`
@@ -393,7 +403,7 @@ from `Intl`. `DatePicker` and `TimePicker` are `DateTimePicker` with `mode` lock
 `showToday` (`true`), `showOkButton` (`true`), `use24HourClock`, `minuteInterval` (1),
 `clearable` + `onClear`, `locale`, `firstDayOfWeek`, `labels` (chrome strings, English by
 default — pass translations), `relativeLabels`, `label`, `placeholder`, `error`, `helperText`,
-`required`, `disabled`.
+`required`, `disabled`, `onBlur`†.
 
 ### WeekStrip
 A week as a row of days, one chosen. `value*`, `onChange*`, `weekDays` (the work week),
@@ -417,7 +427,7 @@ A label between a previous and a next arrow. `label*`, `onPrevious*`, `onNext*`,
 ### Avatar
 `source` (image), else `name` (initials), else `icon` (`"account"`); `size`: px or `"small"` |
 `"medium"` (default) | `"large"` (32 / 40 / 56), `variant` `"circular"` (default) | `"rounded"`
-| `"square"`, `status` `"online"` | `"offline"` | `"busy"` | `"away"`, `onClick`.
+| `"square"`, `status` `"online"` | `"offline"` | `"busy"` | `"away"`, `onClick`, `accessibilityLabel`†.
 
 ### Badge
 Count or dot. `count` (omit for a dot), `max` (99), `showZero` (`false`), `size` `"large"`
@@ -446,7 +456,7 @@ A read-only caption + value pair. `caption`, `value`, `direction` `"column"` (de
 A list row. `primaryText*`, `secondaryText`, `icon` (leading: a glyph name or a node such as an
 `Avatar`), `action` (trailing: a value, a `Switch`, an `IconButton`), `onClick` (the whole row
 becomes a button), `variant` `"contained"` (default) | `"outlined"` | `"standard"`,
-`indicatorColor`, `dimmed` (`false`), `disabled` (`false`), `trailingWidth`.
+`indicatorColor`, `dimmed` (`false`), `disabled` (`false`), `trailingWidth`, `accessibilityLabel`† (with `onClick`).
 
 ### ListSection / ListSubheader
 `ListSection`: `children*`, `title`, `gap`, `showDividers` (`false`), `divider` (`false`).
@@ -458,7 +468,7 @@ A simple data table, drawn all at once. `columns` `{ id, label, alignment?, fall
 a `Pagination`), `hover`, `selected` (row indexes in `data`), `onClick` `(row, index)`,
 `emptyMessage` (`"No data"`), `width`, `height`. Without `columns` it is the container of the
 primitives `TableHead`, `TableRow`, `TableHeaderCell`, `TableCell` (`align`, `width`, `flex`);
-`CellText` draws a cell's text in the table's type.
+`CellText` draws a cell's text in the table's type. `labels`† translates the words the table says itself.
 
 ### DataGrid
 Virtualised sortable grid for large datasets. `columns*`
@@ -468,7 +478,7 @@ Virtualised sortable grid for large datasets. `columns*`
 paging; not with `onEndReached`), `loading` (`false`), `density`, `hover` (`false`), `selected`,
 `onClick` `(row, index)`, `rowActions` `(row, index) => { icon, label, onPress }[]`,
 `revealRowActions` `"always"` (default) | `"hover"`, `renderRow`, `sections`
-`{ key, title, data }[]`, `emptyMessage`, `emptyState`, `tableTitle`, `width`, `height`.
+`{ key, title, data }[]`, `emptyMessage`, `emptyState`, `tableTitle`, `width`, `height`, `labels`† (sort, reorder and pager words).
 No filter props and no server-side pagination: see `components.md`, "Verified gaps".
 
 ### Tree
@@ -490,7 +500,7 @@ Supplementary: never the only way to reach something.
 
 ### Accordion
 `title*`, `children*`, `expanded` (`false`), `onClick` `(expanded)`, `icon`, `variant`
-`"outlined"` (default) | `"contained"`.
+`"outlined"` (default) | `"contained"`, `disabled`†.
 
 ### Collapse
 Animates children between a collapsed and their measured height. `open*`, `children*`,
@@ -498,7 +508,7 @@ Animates children between a collapsed and their measured height. `open*`, `child
 
 ### Carousel
 `children*` (each child a page), `showDots` (`true`), `showArrows` (`false`),
-`autoPlayInterval` (0 = off), `height`, `onIndexChange`.
+`autoPlayInterval` (0 = off), `height`, `onIndexChange`, `labels`† `{ previous?, next?, goTo? }`.
 
 ### Image
 `source*`, `alt*`, `fallbackSource`, `fallbackIcon`, `width`, `height`, `ratio`, `radius` (0),
@@ -511,7 +521,8 @@ An embedded page: a real frame on web, `fallback` on iOS and Android. `src*`, `t
 ### CodeBlock
 Snippet with syntax colours and a copy button. `code*`, `language` (`"tsx"`; also `jsx`, `ts`,
 `js`, `json`, `bash`, `text`), `title`, `showLineNumbers` (`false`), `copyable` (`true`), `wrap`
-(`false`), `maxHeight`, `highlightLines`. `HighlightedCode` is the coloured text alone.
+(`false`), `maxHeight`, `highlightLines`, `copyLabel` (`"Copy code"`)†,
+`copiedLabel` (`"Copied"`)†. `HighlightedCode` is the coloured text alone.
 
 ### QrCode
 `value*`, `size` (160), `level` `"L"` | `"M"` (default) | `"Q"` | `"H"`, `quietZone` (4), `logo`,
@@ -528,9 +539,9 @@ closed), `severity` `"success"` | `"info"` | `"warning"` | `"error"` (omit for n
 `"contained"` (default) | `"outlined"`, `position` (`"bottom-center"`), `icon`.
 
 ### Banner
-Inline prominent message. `visible*`, `message*`, `type` `"default"` (default) | `"info"` |
+Inline prominent message. `visible*`, `message*`, `type` `"default"` (default) | `"info"` | `"success"`† |
 `"warning"` | `"error"`, `icon`, `actions` `{ label, onPress }[]` (at most 2), `dismissable`
-(`false`) + `onDismiss`.
+(`false`) + `onDismiss`, `closeLabel` (`"Dismiss banner"`)†.
 
 ### Dialog
 Centred dialog. `visible*`, `children*`, `title`, `overline`, `icon`, `onClose` (close icon,
@@ -572,7 +583,8 @@ Spinner, or a determinate ring with `progress` 0–1. `size` (48), `strokeWidth`
 ### LinearProgress
 `progress` 0–1 (0), `indeterminate` (`false`), `height` (4), `width` (`"100%"`), `color`
 (`primary`), `trackColor` (`surfaceContainerHighest`), `label`, `labelPosition` (`"right"`;
-also `"inside"`, `"top-left"`…), `decorative` (`false`).
+also `"inside"`, `"top-left"`…), `decorative` (`false`),
+`accessibilityLabel`†.
 
 ### EmptyState
 `title*`, `icon` (`"inbox-outline"`), `description`, `action` `{ label, onPress, iconName? }`.
@@ -592,12 +604,12 @@ also accepts that contract (`navigation`, `route`, `options`, `back`, `isPinned`
 ### NavBar
 Bottom navigation for compact windows, three to five destinations. `items*`
 `{ id, label, icon, badgeCount?, disabled?, href? }[]`, `activeId*`, `onClick` `(id)`,
-`showLabels` `"always"` (default) | `"selected"`, `safeArea` (`true`).
+`showLabels` `"always"` (default) | `"selected"`, `safeArea` (`true`), `accessibilityLabel`†.
 
 ### NavigationRail
 Side navigation for medium and expanded windows; same items as `NavBar`. `items*`, `activeId*`,
 `onItemPress` `(id)`, `showLabels` `"always"` (default) | `"selected"` | `"none"`, `alignment`
-`"top"` (default) | `"center"`, `header`, `footer`.
+`"top"` (default) | `"center"`, `header`, `footer`, `accessibilityLabel`†.
 
 ### Drawer / DrawerItem / DrawerSection
 M3 navigation drawer, also the side sheet. `children*`, `variant` `"static"` (default; a
@@ -622,7 +634,7 @@ M3 Expressive toolbar; lays out actions, does not position itself. `children*`, 
 
 ### Breadcrumbs
 `items*` `{ id, label, icon?, onPress? }[]`, `separator` (`"chevron-right"`), `separatorText`,
-`maxItems`.
+`maxItems`, `accessibilityLabel` (`"Breadcrumbs"`)†.
 
 ### Pagination
 `activePage*` (1-based), `totalPages*`, `onChange*`, `siblingCount` (1), `showFirstLast`
@@ -633,7 +645,8 @@ M3 Expressive toolbar; lays out actions, does not position itself. `children*`, 
 `steps*`: strings, `{ label, icon? }[]` or a number; `activeStep*`; `variant` `"steps"`
 (default) | `"dots"` | `"progress"`; `direction` `"row"` (default) | `"column"`; `onClick`
 `(stepIndex)`; with dots/progress: `onBack`, `onNext`, `onCancel`, `backLabel` (`"Back"`),
-`nextLabel` (`"Next"`), `submitStep` (`false`).
+`nextLabel` (`"Next"`), `submitStep` (`false`),
+`stepLabel` `(step, count, label?)`† (what a screen reader calls a step).
 
 ---
 

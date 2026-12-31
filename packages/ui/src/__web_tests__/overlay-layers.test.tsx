@@ -51,7 +51,7 @@ describe("overlays inside a Dialog", () => {
       </ThemeProvider>,
     );
     fireEvent.focus(screen.getByDisplayValue("an"));
-    const list = screen.getByRole("list");
+    const list = screen.getByRole("listbox");
     const dialog = screen.getByTestId("dialog");
     // Portalled (not inside the field, where later siblings paint over it)...
     expect(screen.getByTestId("customer").contains(list)).toBe(false);

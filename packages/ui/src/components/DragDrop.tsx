@@ -29,6 +29,7 @@ import {
 } from "../providers/InteractionFeedback";
 import Portal from "./Portal";
 import { elevationStyle } from "./internal/elevation";
+import { a11yState } from "./internal/a11yState";
 import { useEscapeKey } from "./internal/useEscapeKey";
 import {
   DropOrientation,
@@ -897,6 +898,20 @@ const LiveDraggable = ({
     g.owner = false;
   };
 
+  // A View with the button role takes the focus on the web, but no key presses
+  // it. A key in a control inside belongs to that control.
+  const keyHandler =
+    Platform.OS === "web" && onPress && !disabled
+      ? ({
+          onKeyDown: (event: React.KeyboardEvent) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            if (!event.repeat) latest.current.onPress?.();
+          },
+        } as object)
+      : null;
+
   const inner = useMemo(
     () => ({ ...scope, within: [...scope.within, id] }),
     [scope, id],
@@ -911,7 +926,8 @@ const LiveDraggable = ({
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={onPress ? "button" : undefined}
-        accessibilityState={{ disabled: !!disabled }}
+        {...a11yState(onPress ? "button" : undefined, { disabled: !!disabled })}
+        {...keyHandler}
         style={[
           !disabled && Platform.OS === "web" && webGrab,
           style,

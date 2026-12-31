@@ -45,6 +45,30 @@ export const indexNodes = (nodes: TreeNode[], loaded: Loaded) => {
   return index;
 };
 
+/**
+ * `kids` without the nodes, at any depth, whose id is already in the tree or
+ * came earlier among them, and the ids left out. Everything loaded is kept by
+ * id, so a node found again inside itself (a link to a folder above) would be
+ * walked round for ever.
+ */
+export const withoutRepeats = (
+  kids: TreeNode[],
+  known: ReadonlyMap<string, unknown>,
+) => {
+  const seen = new Set(known.keys());
+  const repeated: string[] = [];
+  const keep = (list: TreeNode[]): TreeNode[] =>
+    list.flatMap((node) => {
+      if (seen.has(node.id)) {
+        repeated.push(node.id);
+        return [];
+      }
+      seen.add(node.id);
+      return node.children ? { ...node, children: keep(node.children) } : node;
+    });
+  return { nodes: keep(kids), repeated };
+};
+
 /** The rows on screen: every root, and the children of each open node. */
 export const visibleRows = (
   nodes: TreeNode[],
@@ -111,7 +135,8 @@ export const checkStates = (
  * nothing to change (every node under it is disabled). The click checks the
  * enabled leaves under the node, or unchecks them when they all are already;
  * a disabled node keeps the state it has. The result lists every checked node,
- * parents included, in tree order.
+ * parents included, in tree order, after the selected ids that are not in the
+ * tree: those of nodes still to be loaded.
  */
 export const toggleChecked = (
   nodes: TreeNode[],
@@ -141,5 +166,8 @@ export const toggleChecked = (
   targets.forEach((t) => (check ? leaves.add(t) : leaves.delete(t)));
 
   const next = checkStates(nodes, loaded, leaves);
-  return [...index.keys()].filter((nodeId) => next.get(nodeId) === "checked");
+  return [
+    ...[...selected].filter((nodeId) => !index.has(nodeId)),
+    ...[...index.keys()].filter((nodeId) => next.get(nodeId) === "checked"),
+  ];
 };

@@ -1,5 +1,6 @@
 import React from "react";
 import type { ComponentProps } from "react";
+import { StyleSheet, type TextStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
@@ -38,17 +39,29 @@ const Glyph = (props: ComponentProps<typeof MaterialCommunityIcons>) => {
 
   if (!eva) return <MaterialCommunityIcons {...hidden} {...props} />;
 
-  const { size = 12, color = "black", style, testID } = props;
+  // The glyph is text, so a colour or a size in `style` wins over the props:
+  // the drawing takes them from there too.
+  const { size = 12, color = "black", testID, accessibilityLabel } = props;
+  const {
+    color: styleColor = color,
+    fontSize = size,
+    ...box
+  } = StyleSheet.flatten(props.style as TextStyle) ?? {};
   return (
     <Svg
       {...hidden}
+      {...(accessibilityLabel && {
+        accessible: true,
+        accessibilityRole: "image",
+        accessibilityLabel,
+      })}
       testID={testID}
-      width={size}
-      height={size}
+      width={fontSize}
+      height={fontSize}
       viewBox="0 0 24 24"
-      style={style as never}
+      style={box as never}
     >
-      <Path d={eva} fill={color as string} />
+      <Path d={eva} fill={styleColor as string} />
     </Svg>
   );
 };

@@ -42,6 +42,10 @@ export interface AccordionProps {
   variant?: "outlined" | "contained";
   style?: StyleProp<ViewStyle>;
   titleStyle?: StyleProp<TextStyle>;
+  /** Fades the header and stops it toggling. The panel still follows `expanded`. */
+  disabled?: boolean;
+  /** Finds the accordion in tests (its root view). */
+  testID?: string;
 }
 
 const Accordion = ({
@@ -53,6 +57,8 @@ const Accordion = ({
   onClick,
   icon,
   variant = "outlined",
+  disabled = false,
+  testID,
 }: AccordionProps) => {
   const [expanded, setExpanded] = useState(expandedProp);
   const [prevExpanded, setPrevExpanded] = useState(expandedProp);
@@ -93,6 +99,7 @@ const Accordion = ({
 
   return (
     <View
+      testID={testID}
       style={[
         styles.container,
         variant === "outlined"
@@ -107,12 +114,14 @@ const Accordion = ({
     >
       <Pressable
         onPress={toggleExpand}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={title}
-        {...a11yState("button", { expanded })}
+        {...a11yState("button", { expanded, disabled })}
         style={({ hovered }: PressableState) => [
           styles.header,
-          hovered && getFocusRing(theme),
+          hovered && !disabled && getFocusRing(theme),
+          disabled && styles.disabled,
         ]}
       >
         <Text
@@ -143,7 +152,7 @@ const Accordion = ({
           animated the next layout pass of the whole app. */}
       <Collapse open={expanded} duration={300}>
         <View style={styles.content}>
-          {typeof children === "string" ? (
+          {typeof children === "string" || typeof children === "number" ? (
             <Text
               style={[
                 theme.typography.bodyMedium, // Apply a default body text style from theme
@@ -177,6 +186,9 @@ const makeStyles = (theme: Theme) =>
       alignItems: "center",
       padding: 16,
       minHeight: 56,
+    },
+    disabled: {
+      opacity: 0.38,
     },
     title: {
       ...theme.typography.titleMedium,

@@ -192,9 +192,9 @@ const Scrollbar = ({
 
   // Read by the handlers, which outlive the render that made them: a drag goes
   // on while the content grows under it.
-  const live = useRef({ metrics, track, onScrollTo, onDrag });
+  const live = useRef({ metrics, track, onScrollTo, onDrag, onHover });
   useEffect(() => {
-    live.current = { metrics, track, onScrollTo, onDrag };
+    live.current = { metrics, track, onScrollTo, onDrag, onHover };
   });
   const session = useRef<{ start: number; startScroll: number } | null>(null);
 
@@ -242,6 +242,15 @@ const Scrollbar = ({
   }, []);
   // Unmounted mid-drag (the content shrank): give back the hold on the visibility.
   useEffect(() => end, [end]);
+  // Unmounted under the pointer: no pointerleave comes, so the same for the hover.
+  const hovered = useRef(false);
+  const hover = useCallback((on: boolean) => {
+    if (hovered.current === on) return;
+    hovered.current = on;
+    setHot(on);
+    live.current.onHover(on);
+  }, []);
+  useEffect(() => () => hover(false), [hover]);
 
   const page = (point: number) => {
     const { metrics: now, track: length, onScrollTo: scrollTo } = live.current;
@@ -275,14 +284,8 @@ const Scrollbar = ({
             (vertical ? deltaY : deltaX || deltaY) * (deltaMode === 1 ? 16 : 1);
           scrollTo(axis, clamp(now.scroll + delta, 0, maxScroll(now)), false);
         },
-        onPointerEnter: () => {
-          setHot(true);
-          onHover(true);
-        },
-        onPointerLeave: () => {
-          setHot(false);
-          onHover(false);
-        },
+        onPointerEnter: () => hover(true),
+        onPointerLeave: () => hover(false),
       }
     : {
         onStartShouldSetResponder: () => true,
@@ -605,6 +608,10 @@ const ScrollArea = ({
       >
         <ScrollView
           horizontal
+          // What decides a touch goes to both: the inner one would still pan, or
+          // take the tap to close the keyboard.
+          scrollEnabled={scrollViewProps.scrollEnabled}
+          keyboardShouldPersistTaps={scrollViewProps.keyboardShouldPersistTaps}
           {...common}
           {...areaMark}
           {...handlers.horizontal}

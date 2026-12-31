@@ -73,17 +73,18 @@ export const dropMinutes = (
  * Side-by-side lanes for overlapping events, as a desktop calendar draws them:
  * events that overlap, directly or through others, share the width of the
  * group equally, each taking the first lane free at its start. Returns one
- * lane per event, in the order given.
+ * lane per event, in the order given. An event counts for `minMinutes` at least,
+ * the time its shortest card covers, or the next one would be drawn over it.
  */
-export const overlapLanes = (events: Span[]): Lane[] => {
+export const overlapLanes = (events: Span[], minMinutes = 0): Lane[] => {
+  // A zero-length event still takes a sliver, or it would overlap nothing.
+  const shortest = Math.max(1, minMinutes * MINUTE);
   const order = events
     .map((e, index) => ({
       index,
       from: e.start.getTime(),
-      to: e.end.getTime(),
+      to: Math.max(e.end.getTime(), e.start.getTime() + shortest),
     }))
-    // A zero-length event still takes a sliver, or it would overlap nothing.
-    .map((e) => ({ ...e, to: Math.max(e.to, e.from + 1) }))
     .sort((a, b) => a.from - b.from || b.to - a.to);
   const result: Lane[] = new Array(events.length);
   let group: { index: number; lane: number }[] = [];
@@ -126,7 +127,9 @@ export const verticalPlacement = (
     minutesOf(start) + durationOf({ start, end }),
     endHour * 60,
   );
-  if (from >= endHour * 60 || to < startHour * 60) return null;
+  // One that ends as the grid begins is before it, unless it has no length.
+  if (from >= endHour * 60 || to < from) return null;
+  if (to === from && durationOf({ start, end }) > 0) return null;
   const top = ((from - startHour * 60) / 60) * hourHeight;
   const height = Math.max(((to - from) / 60) * hourHeight, minHeight);
   return { top, height };

@@ -105,7 +105,13 @@ const Stat = ({
       {!!delta && (
         <View style={[styles.deltaRow, row && styles.deltaRowInline]}>
           {!!trend && (
-            <Icons name={TREND_ICONS[trend]} size={16} color={trendColor} />
+            <Icons
+              name={TREND_ICONS[trend]}
+              size={16}
+              color={trendColor}
+              accessibilityRole="image"
+              accessibilityLabel={trend}
+            />
           )}
           <Text style={[theme.typography.labelLarge, { color: trendColor }]}>
             {delta}
@@ -119,7 +125,17 @@ const Stat = ({
     <View
       style={[styles.container, style]}
       testID={testID}
-      accessibilityLabel={[label, value, delta].filter(Boolean).join(", ")}
+      // One phrase, with the direction only the arrow and its colour show. On
+      // the web the parts are read one by one, the arrow by its own name.
+      accessible
+      accessibilityLabel={[
+        label,
+        value,
+        delta && trend ? `${trend} ${delta}` : delta,
+        helpText,
+      ]
+        .filter(Boolean)
+        .join(", ")}
     >
       {row ? (
         <View style={styles.line}>

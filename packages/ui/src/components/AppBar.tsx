@@ -69,8 +69,10 @@ export interface AppBarProps {
   route?: any;
   /**
    * The screen's navigator options: `headerTitle` or `title` give the title,
-   * `headerRight` the actions, and `headerLeft: null` or `hideMenuIcon` hides
-   * the drawer's menu button.
+   * `headerRight` the actions, `headerLeft` the leading slot, and `headerLeft:
+   * null` or `hideMenuIcon` hides the drawer's menu button. `headerTitle`,
+   * `headerLeft` and `headerRight` may be functions that draw, as in
+   * react-navigation.
    */
   options?: any;
   /** Truthy when a back destination exists (native-stack passes `{ title, href }`). */
@@ -116,18 +118,21 @@ const AppBar = ({
   const hideDrawerToggle =
     options?.headerLeft === null || options?.hideMenuIcon === true || isPinned;
 
+  const plainTitle = options?.title !== undefined ? options.title : route?.name;
   const resolvedTitle =
     title !== undefined
       ? title
-      : options?.headerTitle !== undefined
-        ? options.headerTitle
-        : options?.title !== undefined
-          ? options.title
-          : route?.name;
+      : typeof options?.headerTitle === "function"
+        ? options.headerTitle({ children: plainTitle ?? "" })
+        : options?.headerTitle !== undefined
+          ? options.headerTitle
+          : plainTitle;
 
   const resolvedLeading =
     leading !== undefined ? (
       leading
+    ) : typeof options?.headerLeft === "function" ? (
+      options.headerLeft({ canGoBack: !!back })
     ) : back ? (
       <IconButton
         icon="arrow-left"
@@ -141,6 +146,9 @@ const AppBar = ({
         onClick={navigation.openDrawer}
       />
     ) : undefined;
+
+  // `leading={condition && <IconButton … />}` leaves no slot when it is false.
+  const hasLeading = resolvedLeading != null && resolvedLeading !== false;
 
   const resolvedActions =
     actions !== undefined
@@ -193,15 +201,13 @@ const AppBar = ({
         ]}
       >
         <View style={[styles.row, { minHeight: ROW_HEIGHT }]}>
-          {resolvedLeading != null && (
-            <View style={styles.side}>{resolvedLeading}</View>
-          )}
+          {hasLeading && <View style={styles.side}>{resolvedLeading}</View>}
           {inline && (
             <View
               style={[
                 styles.inlineTitle,
                 variant === "center" && styles.centerTitle,
-                resolvedLeading == null && { paddingStart: theme.spacing.m },
+                !hasLeading && { paddingStart: theme.spacing.m },
               ]}
               pointerEvents={variant === "center" ? "none" : "auto"}
             >

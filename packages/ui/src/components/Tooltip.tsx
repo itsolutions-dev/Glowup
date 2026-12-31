@@ -67,6 +67,8 @@ export interface TooltipProps {
    * lets an anchor that grows (a segment of a full-width group) keep growing.
    */
   style?: StyleProp<ViewStyle>;
+  /** Root testID, on the anchor's wrapper. The tip gets `${testID}-tip`. */
+  testID?: string;
 }
 
 const GAP = 8;
@@ -90,6 +92,7 @@ const Tooltip = ({
   enterDelay = 500,
   leaveDelay = 100,
   style,
+  testID,
 }: TooltipProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -250,8 +253,10 @@ const Tooltip = ({
     onBlur: hide,
   };
 
+  const tipTestID = testID ? `${testID}-tip` : undefined;
   const tip = rich ? (
     <View
+      testID={tipTestID}
       ref={tipRef}
       onLayout={onTipLayout}
       role="tooltip"
@@ -296,6 +301,7 @@ const Tooltip = ({
     </View>
   ) : (
     <View
+      testID={tipTestID}
       onLayout={onTipLayout}
       role="tooltip"
       pointerEvents="none"
@@ -311,7 +317,7 @@ const Tooltip = ({
   );
 
   return (
-    <View style={[styles.wrapper, style]}>
+    <View style={[styles.wrapper, style]} testID={testID}>
       {Platform.OS === "web" ? (
         <View
           ref={anchorRef}

@@ -18,7 +18,7 @@ import SideOverlay from "./internal/SideOverlay";
 import { elevationStyle } from "./internal/elevation";
 import type { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
@@ -111,19 +111,26 @@ export const DrawerItem = ({
   };
   const press = isGroup
     ? { onPress: toggle }
-    : linkPressProps(href, onClick, navigate);
+    : linkPressProps(href, onClick, navigate, disabled);
+  // Drawn, and so read, only when the drawer is open.
+  const count =
+    !collapsed && badge != null && badge !== "" ? String(badge) : undefined;
 
   const row = (
     <Pressable
       {...press}
       disabled={disabled}
       accessibilityRole={isGroup ? "button" : "link"}
-      accessibilityLabel={label}
-      {...a11yState(isGroup ? "button" : "link", {
-        selected,
-        disabled,
-        expanded: isGroup ? expanded : undefined,
-      })}
+      accessibilityLabel={nameWithValue(label, count)}
+      {...a11yState(
+        isGroup ? "button" : "link",
+        {
+          selected,
+          disabled,
+          expanded: isGroup ? expanded : undefined,
+        },
+        count ? { text: count } : undefined,
+      )}
       testID={testID}
       style={({ hovered, pressed, focused }: PressableState) => [
         styles.item,
@@ -158,12 +165,12 @@ export const DrawerItem = ({
           {label}
         </Typography>
       )}
-      {!collapsed && badge != null && badge !== "" && (
+      {count && (
         <Typography variant="labelLarge" style={{ color: content }}>
-          {String(badge)}
+          {count}
         </Typography>
       )}
-      {!collapsed && isGroup && (
+      {isGroup && (
         <Icon
           source={expanded ? "chevron-up" : "chevron-down"}
           size={20}
@@ -177,11 +184,9 @@ export const DrawerItem = ({
   return (
     <>
       {row}
-      {!collapsed && (
-        <LevelContext.Provider value={level + 1}>
-          <Collapse open={expanded}>{children}</Collapse>
-        </LevelContext.Provider>
-      )}
+      <LevelContext.Provider value={level + 1}>
+        <Collapse open={expanded}>{children}</Collapse>
+      </LevelContext.Provider>
     </>
   );
 };
@@ -461,6 +466,7 @@ const Drawer = ({
         width={width}
         height={height}
         scrimLabel={closeText ?? "Close drawer"}
+        label={title}
         panelStyle={[surface, style]}
         testID={testID}
       >

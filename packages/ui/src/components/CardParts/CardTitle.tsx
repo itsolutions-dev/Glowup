@@ -12,6 +12,8 @@ export interface CardTitleProps {
   titleNumberOfLines?: number;
   subtitleNumberOfLines?: number;
   style?: StyleProp<ViewStyle>;
+  /** Finds this part of the card in tests (its root view). */
+  testID?: string;
 }
 
 /**
@@ -27,12 +29,13 @@ const CardTitle = ({
   titleNumberOfLines = 1,
   subtitleNumberOfLines = 2,
   style,
+  testID,
 }: CardTitleProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={[styles.row, style]}>
+    <View testID={testID} style={[styles.row, style]}>
       {!!startIcon && <View style={styles.slot}>{startIcon}</View>}
 
       <View style={styles.text}>

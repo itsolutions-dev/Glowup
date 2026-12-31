@@ -123,9 +123,9 @@ export interface DayTimelineProps {
   onSlotPress?: (start: Date) => void;
   /** A press on a day's heading in the grid or its number in the month. */
   onDayPress?: (day: Date) => void;
-  /** Shows a list skeleton in place of the events. */
+  /** The list layout's: shows a skeleton in place of the events. */
   loading?: boolean;
-  /** Shown when there are no events. Defaults to "Nothing scheduled". */
+  /** The list layout's: shown when there are no events. Defaults to "Nothing scheduled". */
   emptyState?: EmptyStateProps;
   /** Words read by screen readers, for another language. */
   labels?: DayTimelineLabels;

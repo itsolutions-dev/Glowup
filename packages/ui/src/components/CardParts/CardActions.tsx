@@ -7,10 +7,17 @@ export interface CardActionsProps {
   /** Where the buttons sit on the row. M3 puts card actions on the right. */
   align?: "start" | "end" | "space-between";
   style?: StyleProp<ViewStyle>;
+  /** Finds this part of the card in tests (its root view). */
+  testID?: string;
 }
 
 /** The action row of a `Card`. Keep it to two buttons, per M3. */
-const CardActions = ({ children, align = "end", style }: CardActionsProps) => {
+const CardActions = ({
+  children,
+  align = "end",
+  style,
+  testID,
+}: CardActionsProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -22,7 +29,9 @@ const CardActions = ({ children, align = "end", style }: CardActionsProps) => {
         : "flex-end";
 
   return (
-    <View style={[styles.row, { justifyContent }, style]}>{children}</View>
+    <View testID={testID} style={[styles.row, { justifyContent }, style]}>
+      {children}
+    </View>
   );
 };
 

@@ -7,6 +7,7 @@ import {
   ViewStyle,
 } from "react-native";
 import type { Theme } from "../providers/ThemeProvider";
+import { pad2 } from "./DateTimePicker.shared";
 import { Draggable } from "./DragDrop";
 import { toneFromColor } from "../providers/toneFrom";
 import type {
@@ -22,7 +23,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 // Hours and minutes by hand, as the CRM does: no Intl formatter per row,
 // which costs milliseconds each on Hermes for Android.
 export const hhmm = (d: Date) =>
-  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 export const timesOf = (event: DayTimelineEvent) =>
   `${hhmm(event.start)} – ${hhmm(event.end)}`;

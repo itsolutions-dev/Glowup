@@ -1,13 +1,9 @@
 import React, { useState, useMemo } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  Animated,
-  Platform,
-} from "react-native";
+import { View, Text, StyleSheet, Animated, Platform } from "react-native";
+import { Backdrop } from "./internal/KeyboardFrame";
+import { useEscapeKey } from "./internal/useEscapeKey";
 import { useInsets } from "./internal/useInsets";
+import { useReduceMotion } from "./internal/useReduceMotion";
 import FAB from "./FAB";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs } from "./types";
@@ -65,6 +61,7 @@ const SpeedDial = ({
   // would turn grey while still shrinking away.
   const [settledClosed, setSettledClosed] = useState(!defaultOpen);
   const insets = useInsets();
+  const reduceMotion = useReduceMotion();
 
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -73,20 +70,27 @@ const SpeedDial = ({
   // The collapsed rows keep their layout width, so the stack has to hug the
   // chosen corner or the trigger drifts inward by half the widest label.
   const isLeft = position.endsWith("left");
+  // At the top the trigger stays at the edge and the actions open below it.
+  const isTop = position.startsWith("top");
 
   const toggle = () => {
     const toValue = open ? 0 : 1;
     if (!open) setSettledClosed(false);
-    Animated.spring(anim, {
-      toValue,
-      useNativeDriver: true,
-      tension: 50,
-      friction: 7,
-    }).start(({ finished }) => {
+    (reduceMotion
+      ? Animated.timing(anim, { toValue, duration: 0, useNativeDriver: true })
+      : Animated.spring(anim, {
+          toValue,
+          useNativeDriver: true,
+          tension: 50,
+          friction: 7,
+        })
+    ).start(({ finished }) => {
       if (finished && toValue === 0) setSettledClosed(true);
     });
     setOpen(!open);
   };
+
+  useEscapeKey(open, toggle);
 
   // Only a mouse hovers: a touch on the web also sends pointer events, and
   // must keep toggling on press.
@@ -100,32 +104,35 @@ const SpeedDial = ({
 
   return (
     <View style={styles.container}>
-      {open && <Pressable style={StyleSheet.absoluteFill} onPress={toggle} />}
+      {open && <Backdrop onPress={toggle} />}
 
       <View
         // Leaving the trigger for the actions above it keeps them open.
         {...(onHover && { onPointerLeave: onHover(false) })}
         style={[
           { alignItems: isLeft ? "flex-start" : "flex-end" },
+          isTop && styles.fromTop,
           cornerStyle(position, insets),
         ]}
       >
         <View
           style={[
-            styles.actionsStack,
+            isTop ? styles.actionsBelow : styles.actionsAbove,
             { alignItems: isLeft ? "flex-start" : "flex-end" },
           ]}
         >
           {actions.map((action, index) => {
             const translateY = anim.interpolate({
               inputRange: [0, 1],
-              outputRange: [50, 0],
+              outputRange: [isTop ? -50 : 50, 0],
             });
 
             return (
               <Animated.View
                 key={action.id}
                 aria-hidden={!open}
+                // Still in sight while they shrink away, no longer to be pressed.
+                pointerEvents={open ? "auto" : "none"}
                 style={[
                   styles.actionRow,
                   { flexDirection: isLeft ? "row-reverse" : "row" },
@@ -160,6 +167,8 @@ const SpeedDial = ({
                   label={action.label}
                   disabled={settledClosed}
                   onClick={() => {
+                    // The keyboard is not stopped by `pointerEvents`.
+                    if (!open) return;
                     action.onPress();
                     toggle();
                   }}
@@ -204,9 +213,9 @@ const makeStyles = (theme: Theme) =>
       pointerEvents: "box-none",
       zIndex: 1000,
     },
-    actionsStack: {
-      marginBottom: 16,
-    },
+    fromTop: { flexDirection: "column-reverse" },
+    actionsAbove: { marginBottom: 16 },
+    actionsBelow: { marginTop: 16 },
     actionRow: {
       alignItems: "center",
       marginBottom: 12,

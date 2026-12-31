@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import Icons from "./Glyph";
 import { useTheme } from "../providers/ThemeProvider";
 import { toneFrom as resolveTone } from "../providers/toneFrom";
@@ -14,6 +14,10 @@ export interface StatusBadgeProps {
    * `type`, which still picks the default icon.
    */
   toneFrom?: string;
+  /** Style of the box around the pill: its margin, its place in the parent. */
+  style?: StyleProp<ViewStyle>;
+  /** Finds the badge in tests (its root view). */
+  testID?: string;
 }
 
 const ICONS = {
@@ -29,6 +33,8 @@ const StatusBadge = ({
   icon,
   type = "success",
   toneFrom,
+  style,
+  testID,
 }: StatusBadgeProps) => {
   const { theme } = useTheme();
   // Container roles from the theme, so a badge follows the scheme and the
@@ -53,7 +59,7 @@ const StatusBadge = ({
     // The slot takes the parent's alignment (no `alignSelf`): a badge next to
     // a taller button in a centred row sat at the top (9–10/11). Its own row
     // keeps the pill from stretching: left in a column, centred in a tall row.
-    <View style={styles.slot}>
+    <View testID={testID} style={[styles.slot, style]}>
       <View
         style={[styles.statusContainer, { backgroundColor: bg }]}
         accessibilityRole="text"

@@ -11,6 +11,7 @@ import { type Density } from "../providers/Density";
 import FieldShell from "./internal/FieldShell";
 import { useFormReturnKey } from "./Form";
 import { a11yState } from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
 
 /** The `TextInput` props an `Input` hands through; its controlled ones (`value`, `onChangeText`, `editable`, `secureTextEntry`) stay with its own props. */
 export type InputTextInputProps = Pick<
@@ -156,6 +157,8 @@ const Input = ({
   style,
 }: InputProps) => {
   const { theme } = useTheme();
+  // A form's field can start without a value, and be reset to none.
+  const shown = value ?? "";
   // The return key submits the form around it, as Enter does on the web,
   // unless the app handles it (moving to the next field, say).
   const formReturnKey = useFormReturnKey();
@@ -213,6 +216,7 @@ const Input = ({
         <TextInput
           accessibilityLabel={label}
           {...a11yState("textbox", { disabled })}
+          {...fieldAria(error, required)}
           // No accessibilityValue: the edit box exposes its own text, and on
           // Android the value made an empty field "Username, ".
           // The app's own accessibilityLabel replaces the label's name, and on
@@ -231,8 +235,8 @@ const Input = ({
           autoCapitalize={allUpperCase ? "characters" : undefined}
           value={
             type === "number" && decimalSeparator === ","
-              ? value.replace(".", ",")
-              : value
+              ? shown.replace(".", ",")
+              : shown
           }
           onChangeText={handleTextChange}
           onFocus={field.onFocus}

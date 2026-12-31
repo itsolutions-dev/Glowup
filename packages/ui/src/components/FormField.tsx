@@ -1,5 +1,5 @@
 import React from "react";
-import FormControl from "./FormControl";
+import FormControlFrame from "./internal/FormControlFrame";
 import { useFormDisabled, useFormField } from "./Form";
 import type { FormRule, FormValidateOn, FormValues } from "./Form";
 
@@ -54,10 +54,10 @@ export interface FormFieldProps<
   disabled?: boolean;
   /**
    * For a child that draws no label, helper or error text of its own
-   * (`Checkbox`, `Switch`, `Slider`, `RadioGroup`): wraps it in a
-   * `FormControl` that does, and passes it `error` as a boolean (and no
-   * `required`, `label` or `helperText`: `FormControl` draws those). Defaults
-   * to `false`.
+   * (`Checkbox`, `Switch`, `Slider`): wraps it in a `FormControl` that does,
+   * and passes it `error` as a boolean (and no `required`, `label` or
+   * `helperText`: `FormControl` draws those). Not for `RadioGroup` and
+   * `CheckboxGroup`, which draw all of it themselves. Defaults to `false`.
    */
   control?: C;
   /**
@@ -187,7 +187,9 @@ const FormField = <
     : (children as (field: any) => React.ReactNode)(injected);
 
   return control ? (
-    <FormControl
+    // The control gets `disabled` too and dims itself.
+    <FormControlFrame
+      dims={false}
       label={label}
       helperText={helperText}
       error={field.error}
@@ -195,7 +197,7 @@ const FormField = <
       disabled={off}
     >
       {element}
-    </FormControl>
+    </FormControlFrame>
   ) : (
     element
   );

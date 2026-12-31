@@ -12,6 +12,9 @@ import {
 } from "react-native";
 import { getLuminance } from "polished";
 import { useTheme } from "../../providers/ThemeProvider";
+import { a11yState } from "../internal/a11yState";
+import { clampFraction, isEmptyLabel, isTextLabel } from "../internal/progress";
+import { useReduceMotion } from "../internal/useReduceMotion";
 
 /** Where a `LinearProgress` draws its `label`, relative to the bar. */
 export type LinearProgressLabelPosition =
@@ -26,7 +29,9 @@ export type LinearProgressLabelPosition =
   | "inside";
 
 export interface LinearProgressProps {
+  /** Completion from 0 to 1. Defaults to 0. */
   progress?: number;
+  /** Sweeps the bar for a task that cannot say how far along it is. */
   indeterminate?: boolean;
   /**
    * Bar thickness. A percentage fills the parent — a progress surface. Defaults
@@ -59,15 +64,13 @@ export interface LinearProgressProps {
    * control to land on.
    */
   decorative?: boolean;
+  /** What a screen reader calls the bar. Defaults to "Progress: 40%", or "Loading" when `indeterminate`. */
+  accessibilityLabel?: string;
+  /** Set on the bar itself, the element with the `progressbar` role. */
+  testID?: string;
 }
 
 const INSIDE_HEIGHT = 20;
-
-const isText = (node: React.ReactNode): node is string | number =>
-  typeof node === "string" || typeof node === "number";
-
-const isEmpty = (node: React.ReactNode) =>
-  node === undefined || node === null || node === false || node === "";
 
 /** Black or white, whichever reads on `background`; `fallback` when it is not a colour polished can parse. */
 const readableOn = (background: string, fallback: string) => {
@@ -90,20 +93,23 @@ const LinearProgress = ({
   duration = 500,
   indeterminateDuration = 1500,
   decorative = false,
+  accessibilityLabel,
+  testID,
 }: LinearProgressProps) => {
   const { theme } = useTheme();
+  const reduceMotion = useReduceMotion();
   const [animatedValue] = useState(() => new Animated.Value(0));
   // The same progress on a clock the layout can follow: a width cannot run on
   // the native driver, so the label's fill-coloured copy has a value of its own.
   const [clip] = useState(() => new Animated.Value(0));
   const [trackWidth, setTrackWidth] = useState(Dimensions.get("window").width);
 
-  const clampedProgress = Math.min(1, Math.max(0, progress));
-  const hasLabel = !isEmpty(label);
+  const clampedProgress = clampFraction(progress);
+  const hasLabel = !isEmptyLabel(label);
   const inside = hasLabel && labelPosition === "inside";
   const outside = hasLabel && !inside;
   // Two copies of the text, one per background, need a text to copy.
-  const layered = inside && isText(label) && !indeterminate;
+  const layered = inside && isTextLabel(label) && !indeterminate;
   const height = heightProp ?? (inside ? INSIDE_HEIGHT : 4);
 
   useEffect(() => {
@@ -124,28 +130,28 @@ const LinearProgress = ({
         }),
       );
       animation.start();
-      return () => animation.stop();
+      return () => {
+        animation.stop();
+        // The sweep's position is not a progress: a bar that learns its own
+        // grows from empty.
+        animatedValue.setValue(0);
+      };
     }
 
     // A determinate bar grows with `scaleX` from its leading edge rather than
     // by animating `width`: a transform runs on the native driver and never
     // relayouts the tree, where a width tween re-runs layout every frame.
+    const timing = {
+      toValue: clampedProgress,
+      duration: reduceMotion ? 0 : duration,
+      easing: Easing.out(Easing.cubic),
+    };
     const animations = [
-      Animated.timing(animatedValue, {
-        toValue: clampedProgress,
-        duration,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
+      Animated.timing(animatedValue, { ...timing, useNativeDriver: true }),
     ];
     if (layered) {
       animations.push(
-        Animated.timing(clip, {
-          toValue: clampedProgress,
-          duration,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
+        Animated.timing(clip, { ...timing, useNativeDriver: false }),
       );
     }
     animations.forEach((animation) => animation.start());
@@ -154,6 +160,7 @@ const LinearProgress = ({
     clampedProgress,
     indeterminate,
     layered,
+    reduceMotion,
     duration,
     indeterminateDuration,
     animatedValue,
@@ -169,6 +176,7 @@ const LinearProgress = ({
     outputRange: [-trackWidth * indeterminateBarWidthRatio, trackWidth],
   });
 
+  const percent = Math.round(clampedProgress * 100);
   const a11y = decorative
     ? {
         accessible: false,
@@ -179,13 +187,15 @@ const LinearProgress = ({
     : {
         accessibilityRole: "progressbar" as const,
         accessible: true,
-        accessibilityLabel: indeterminate
-          ? "Loading"
-          : `Progress: ${Math.round(clampedProgress * 100)}%`,
-        "aria-valuemin": 0,
-        "aria-valuemax": 1,
-        // Undefined for indeterminate: there is no value to report.
-        "aria-valuenow": indeterminate ? undefined : clampedProgress,
+        accessibilityLabel:
+          accessibilityLabel ??
+          (indeterminate ? "Loading" : `Progress: ${percent}%`),
+        // Indeterminate has no value to report.
+        ...a11yState(
+          "progressbar",
+          undefined,
+          indeterminate ? undefined : { min: 0, max: 100, now: percent },
+        ),
       };
 
   const side = labelPosition === "left" || labelPosition === "right";
@@ -214,7 +224,7 @@ const LinearProgress = ({
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, styles.centre]}
         >
-          {isText(label) ? text(onTrack) : label}
+          {isTextLabel(label) ? text(onTrack) : label}
         </View>
       );
     }
@@ -262,6 +272,7 @@ const LinearProgress = ({
         { height, backgroundColor: actualTrackColor },
       ]}
       onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
+      testID={testID}
       {...a11y}
     >
       <Animated.View
@@ -287,7 +298,7 @@ const LinearProgress = ({
 
   if (!outside) return track;
 
-  const labelNode = isText(label) ? (
+  const labelNode = isTextLabel(label) ? (
     <Text
       style={[
         theme.typography.labelMedium,

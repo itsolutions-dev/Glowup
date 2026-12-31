@@ -15,6 +15,12 @@ type OutlinedGlyph = {
 export interface RatingProps {
   /** Current rating; fractions are drawn as a partly filled icon (e.g. 3.5). */
   value: number;
+  /**
+   * The name of the rating for a screen reader, which reads the value after it
+   * ("Service: 3 of 5"). Defaults to `"Rating"`.
+   */
+  accessibilityLabel?: string;
+  testID?: string;
   /** Interactive when provided. */
   onChange?: (value: number) => void;
   max?: number;
@@ -38,7 +44,9 @@ export interface RatingProps {
 }
 
 const Rating = ({
-  value,
+  value: rating,
+  accessibilityLabel = "Rating",
+  testID,
   onChange,
   max = 5,
   size = 24,
@@ -48,6 +56,7 @@ const Rating = ({
   required = false,
 }: RatingProps) => {
   const { theme } = useTheme();
+  const value = rating ?? 0;
   const interactive = !!onChange && !disabled;
   // The rating the pointer is over, shown instead of `value` while it is there.
   const [hovered, setHovered] = useState<number | null>(null);
@@ -62,9 +71,15 @@ const Rating = ({
   return (
     <View
       style={[styles.container, disabled && { opacity: 0.38 }]}
-      accessibilityRole="adjustable"
-      accessibilityLabel={`Rating: ${value} of ${max}`}
-      {...a11yState("adjustable", undefined, { min: 0, max, now: value })}
+      testID={testID}
+      accessibilityLabel={`${accessibilityLabel}: ${value} of ${max}`}
+      // Read-only it is one value; interactive, a group of the buttons that set it.
+      {...(interactive
+        ? { role: "group" }
+        : {
+            accessibilityRole: "adjustable",
+            ...a11yState("adjustable", undefined, { min: 0, max, now: value }),
+          })}
     >
       {Array.from({ length: max }, (_, index) => {
         const starNumber = index + 1;

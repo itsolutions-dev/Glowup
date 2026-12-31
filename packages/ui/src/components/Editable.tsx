@@ -21,7 +21,7 @@ import Input from "./Input";
 import InputArea from "./InputArea";
 import Select, { type Option } from "./Select";
 import Typography, { type TypographyProps } from "./Typography";
-import { useEscapeKey } from "./internal/useEscapeKey";
+import { swallowEscapeKeyUp, useEscapeKey } from "./internal/useEscapeKey";
 import type { PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
 
@@ -183,6 +183,9 @@ const Editable = ({
   // Set while an edit is being confirmed or dropped, so a second signal for the
   // same end (Enter, then the blur it causes) does not count twice.
   const closing = useRef(false);
+  // The value the edit ended with. A field the app keeps open (`editing`) still
+  // blurs after Enter or Escape, and that must not submit it again.
+  const settled = useRef<string | null>(null);
   const restoreFocus = useRef(false);
   const close = (byKeyboard: boolean) => {
     closing.current = true;
@@ -192,6 +195,7 @@ const Editable = ({
     restoreFocus.current = byKeyboard;
   };
   useEffect(() => {
+    if (!isEditing) settled.current = null;
     if (!isEditing && restoreFocus.current) {
       restoreFocus.current = false;
       if (Platform.OS === "web") {
@@ -209,6 +213,7 @@ const Editable = ({
   );
 
   const change = (next: string) => {
+    settled.current = null;
     if (valueProp === undefined) setValueState(next);
     onChange?.(next);
     setSession((s) => s && { ...s, touched: true });
@@ -223,6 +228,7 @@ const Editable = ({
       return;
     }
     close(byKeyboard);
+    settled.current = next;
     onSubmit?.(next);
     setEditing(false);
   };
@@ -231,6 +237,7 @@ const Editable = ({
     if (closing.current) return;
     close(byKeyboard);
     const from = session?.from ?? value;
+    settled.current = from;
     if (value !== from) {
       if (valueProp === undefined) setValueState(from);
       onChange?.(from);
@@ -256,8 +263,10 @@ const Editable = ({
       metaKey?: boolean;
     };
     if (key === "Escape") {
-      // Not also the Escape of the dialog this may sit in.
+      // Not also the Escape of the dialog this may sit in, which closes on the
+      // key coming back up.
       event.stopPropagation?.();
+      if (Platform.OS === "web") swallowEscapeKeyUp();
       cancel(true);
     } else if (
       key === "Enter" &&
@@ -351,7 +360,11 @@ const Editable = ({
     error,
     style: styles.fieldNoGap,
     onFocus: () => setSession((s) => s && { ...s, focused: true }),
-    onBlur: blurSubmits ? () => commit() : undefined,
+    onBlur: blurSubmits
+      ? () => {
+          if (settled.current !== value) commit();
+        }
+      : undefined,
     inputProps: {
       // Asked for until the field has focus, once: a later render (the
       // width it learns from the display) must not take focus back from a
@@ -374,7 +387,7 @@ const Editable = ({
           change(picked);
           if (!controls) commit(picked, true);
         }}
-        label={label}
+        accessibilityLabel={label}
         error={error}
         variant={variant}
         density={sizing.dense ? "dense" : "normal"}

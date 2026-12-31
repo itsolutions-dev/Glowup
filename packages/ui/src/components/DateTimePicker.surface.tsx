@@ -151,6 +151,10 @@ const PickerSurface = ({
     mode === "time" ? "time" : "date",
   );
 
+  /** `day` at the time already chosen, inside the bounds. */
+  const withTime = (day: Date, time: Date) =>
+    clampDate(mergeDateAndTime(day, time), minimumDate, maximumDate);
+
   // An inline picker is the caller's value, not a draft of it.
   const date =
     live && selection.selectionMode === "single" && selection.value
@@ -272,7 +276,7 @@ const PickerSurface = ({
         ? startOfDay(day)
         : mode === "time"
           ? draftDate
-          : mergeDateAndTime(day, draftDate);
+          : withTime(day, draftDate);
     onConfirm({ selectionMode: "single", value });
   };
 
@@ -292,7 +296,7 @@ const PickerSurface = ({
       return;
     }
     // The tap hands over to the clock, keeping the time already chosen.
-    const next = mergeDateAndTime(day, date);
+    const next = withTime(day, date);
     setDraftDate(next);
     if (live) reportSingle(next);
     setStep("time");
@@ -328,7 +332,7 @@ const PickerSurface = ({
 
   const headline = useMemo(() => {
     if (step === "time" || mode === "time") {
-      return formatHeadline(date, "time", locale);
+      return formatHeadline(date, "time", locale, use24HourClock);
     }
     if (selectionMode === "range") {
       const start = dateRange.startDate
@@ -343,7 +347,17 @@ const PickerSurface = ({
       return labels.selectedCount.replace("{{count}}", String(dates.length));
     }
     return formatHeadline(date, "date", locale);
-  }, [step, mode, selectionMode, date, dateRange, dates, locale, labels]);
+  }, [
+    step,
+    mode,
+    selectionMode,
+    date,
+    dateRange,
+    dates,
+    locale,
+    labels,
+    use24HourClock,
+  ]);
 
   // The calendar step is where a datetime picker is entered, so the way back to
   // it is the date itself, shown as a button on the clock step.
@@ -373,6 +387,12 @@ const PickerSurface = ({
   // The first step of a datetime picker only reaches OK through typed text, where
   // there is no day tap to hand over to the clock.
   const isFirstOfTwoSteps = twoSteps && step === "date";
+
+  const goToTime = () => {
+    // The clock and the way back to the date belong to the day that was typed.
+    if (parsedSingle) setDraftDate(withTime(parsedSingle, draftDate));
+    setStep("time");
+  };
 
   const renderKeyboardEntry = () => {
     if (selectionMode === "range") {
@@ -427,6 +447,7 @@ const PickerSurface = ({
           inputType={inputType}
           onComplete={selfFinishing ? confirm : undefined}
           labels={labelOverrides}
+          disabled={disabled}
           testID={testID ? `${testID}-clock` : undefined}
         />
       );
@@ -451,6 +472,7 @@ const PickerSurface = ({
         endYear={endYear}
         showToday={showToday && selectionMode === "single"}
         onRequestClose={onRequestClose}
+        disabled={disabled}
         // Grabbing the keyboard is right for a popup that just opened, wrong for
         // a calendar that is part of a page.
         autoFocus={!live}
@@ -473,11 +495,7 @@ const PickerSurface = ({
   }
 
   return (
-    <View
-      pointerEvents={disabled ? "none" : "auto"}
-      style={[styles.surface, disabled && styles.faded, style]}
-      testID={testID}
-    >
+    <View style={[styles.surface, style]} testID={testID}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Typography variant="labelMedium" style={styles.supporting}>
@@ -499,7 +517,7 @@ const PickerSurface = ({
           <Button
             variant="text"
             disabled={!canConfirm}
-            onClick={isFirstOfTwoSteps ? () => setStep("time") : confirm}
+            onClick={isFirstOfTwoSteps ? goToTime : confirm}
           >
             {labels.confirm}
           </Button>

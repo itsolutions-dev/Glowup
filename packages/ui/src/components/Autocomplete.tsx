@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -29,6 +30,8 @@ import { useKeyboardHeight } from "./internal/useKeyboardHeight";
 import { filledField } from "./internal/fieldVariant";
 import { swallowEscapeKeyUp } from "./internal/useEscapeKey";
 import { a11yState } from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
+import { useDensity, type Density } from "../providers/Density";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 
 export interface AutocompleteOption {
@@ -95,7 +98,9 @@ interface AutocompleteBaseProps {
    * Whether text that is not an option may stay in the field. Defaults to
    * `true`. With `false`, leaving the field puts back the chosen option's
    * label, or empties it when nothing is chosen (always empties it with
-   * `multiple`, where the text is only a query).
+   * `multiple`, where the text is only a query). On the web Enter then takes the
+   * first suggestion; with `true` it keeps the text, until an arrow key has
+   * picked a suggestion out.
    */
   allowCustomValue?: boolean;
   /** Characters required before suggestions appear. Defaults to 1. */
@@ -109,12 +114,24 @@ interface AutocompleteBaseProps {
   error?: string;
   /** Supporting text below the field; hidden while an error is shown. */
   helperText?: string;
+  /**
+   * Keeps the line under the field even with no helper or error text, so a
+   * message appearing does not push the next field down. Default false.
+   */
+  reserveHelperText?: boolean;
   required?: boolean;
   disabled?: boolean;
+  /** Called when the field loses focus, after `allowCustomValue={false}` has put its text right. */
+  onBlur?: () => void;
   leadingIcon?: MaterialCommunityIconsGlyphs;
   /** Adds a clear button once there is text. Defaults to `true`. */
   clearable?: boolean;
+  /** The accessible name of the clear button. Defaults to `"Clear"`. */
   clearAccessibilityLabel?: string;
+  /**
+   * Control height. `"dense"` is for desktop forms and tables: a 40 px field instead of 52, 14 px text, less space below.
+   */
+  density?: Density;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -179,7 +196,7 @@ const keepFocus =
  * not clip overflow when the list is open.
  */
 const Autocomplete = ({
-  value,
+  value: text,
   onChange,
   options,
   defaultOptions,
@@ -201,17 +218,27 @@ const Autocomplete = ({
   emptyMessage,
   error,
   helperText,
+  reserveHelperText = false,
   required,
   disabled,
+  onBlur,
   leadingIcon,
   clearable = true,
-  clearAccessibilityLabel,
+  clearAccessibilityLabel = "Clear",
+  density,
   style,
   testID,
 }: AutocompleteProps) => {
+  // A form's field can start without a value.
+  const value = text ?? "";
   const labelInside = labelPlacement === "inside";
+  const dense = useDensity(density) === "dense";
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, dense), [theme, dense]);
+  const isWeb = Platform.OS === "web";
+  // Web only (see packages/ui/CLAUDE.md): what aria-controls points at.
+  const listId = useId();
+  const optionId = (index: number) => `${listId}-${index}`;
   const inputRef = useRef<TextInput>(null);
   const anchorRef = useRef<View>(null);
   const window = useWindowDimensions();
@@ -225,7 +252,13 @@ const Autocomplete = ({
     height: 0,
   });
   const [focused, setFocused] = useState(false);
-  const [highlighted, setHighlighted] = useState(0);
+  // Where free text is fine nothing is highlighted before an arrow key, so
+  // Enter keeps what was typed (and submits the form) instead of replacing it.
+  const firstHighlight = allowCustomValue ? -1 : 0;
+  const [highlighted, setHighlighted] = useState(firstHighlight);
+  // The last option picked: it may no longer be in `options` (a server search,
+  // `defaultOptions`) when the field is left.
+  const picked = useRef<AutocompleteOption | null>(null);
   // Selecting an option fills the field, which would otherwise immediately
   // re-open the list with a single exact match in it.
   const [suppressed, setSuppressed] = useState(false);
@@ -353,6 +386,7 @@ const Autocomplete = ({
         return;
       }
       setSuppressed(true);
+      picked.current = option;
       onChange(option.label);
       reportSelected?.(option);
     },
@@ -370,7 +404,7 @@ const Autocomplete = ({
   const handleChange = (text: string) => {
     setSuppressed(false);
     // A new query invalidates the old highlight position.
-    setHighlighted(0);
+    setHighlighted(firstHighlight);
     onChange(text);
     if (chosenOne && text !== chosenOne.label) reportSelected?.(null);
     if (onSearch && text.length >= minChars) search(text);
@@ -379,18 +413,18 @@ const Autocomplete = ({
 
   const handleBlur = () => {
     setFocused(false);
-    if (allowCustomValue) return;
-    if (multiple) {
-      if (value) onChange("");
-      return;
+    setHighlighted(firstHighlight);
+    if (!allowCustomValue) {
+      const chosen =
+        multiple || chosenOne !== undefined
+          ? chosenOne
+          : [picked.current, ...options, ...(defaultOptions ?? [])].find(
+              (option) => option?.label === value,
+            );
+      const wanted = chosen?.label ?? "";
+      if (value !== wanted) onChange(wanted);
     }
-    const chosen =
-      chosenOne !== undefined
-        ? chosenOne
-        : (options.find((option) => option.label === value) ?? null);
-    const wanted = chosen ? chosen.label : "";
-    if (value !== wanted) onChange(wanted);
-    if (!chosen && chosenOne) reportSelected?.(null);
+    onBlur?.();
   };
 
   // Arrow/Enter navigation over the suggestion list. Web only: React Native
@@ -400,6 +434,8 @@ const Autocomplete = ({
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
+      // The Enter that ends an IME composition is not a pick.
+      if (event.isComposing) return;
       switch (event.key) {
         case "ArrowDown":
           event.preventDefault();
@@ -407,7 +443,7 @@ const Autocomplete = ({
         case "ArrowUp":
           event.preventDefault();
           return setHighlighted(
-            (index) => (index - 1 + suggestions.length) % suggestions.length,
+            (index) => (index > 0 ? index : suggestions.length) - 1,
           );
         case "Enter": {
           const option = suggestions[highlighted];
@@ -423,8 +459,10 @@ const Autocomplete = ({
           return;
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    // Capture: react-native-web's TextInput stops the event on its way up, so
+    // a listener on the way back never saw a key typed in the field.
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
   }, [listVisible, suggestions, highlighted, commit]);
 
   const labelColor = focused
@@ -509,13 +547,29 @@ const Autocomplete = ({
                   disabled: !!disabled,
                   expanded: listVisible,
                 })}
+                {...fieldAria(error, required)}
+                {...(isWeb && {
+                  role: "combobox",
+                  "aria-autocomplete": "list",
+                  "aria-controls": listVisible ? listId : undefined,
+                  "aria-activedescendant":
+                    listVisible && suggestions[highlighted]
+                      ? optionId(highlighted)
+                      : undefined,
+                })}
                 style={[
                   styles.input,
                   multiple && styles.inputMultiple,
-                  theme.typography.bodyLarge,
+                  dense
+                    ? theme.typography.bodyMedium
+                    : theme.typography.bodyLarge,
                   {
                     color: theme.colors.onSurface,
-                    paddingVertical: labelInside ? 2 : multiple ? 8 : 12,
+                    paddingVertical: labelInside
+                      ? 2
+                      : multiple || dense
+                        ? 8
+                        : 12,
                   },
                 ]}
               />
@@ -556,7 +610,14 @@ const Autocomplete = ({
         {listVisible && (
           <ListContainer>
             <View
-              role="list"
+              {...(isWeb
+                ? {
+                    role: "listbox" as any, // Not in React Native's types.
+                    id: listId,
+                    "aria-label": label,
+                    "aria-multiselectable": multiple || undefined,
+                  }
+                : { role: "list" })}
               {...keepFocus}
               style={[
                 styles.list,
@@ -586,11 +647,26 @@ const Autocomplete = ({
                     return (
                       <Pressable
                         key={option.id}
-                        accessibilityRole="menuitem"
-                        {...a11yState("menuitem", {
-                          selected: index === highlighted,
-                          ...(multiple && { checked: isChosen }),
-                        })}
+                        {...(isWeb
+                          ? {
+                              role: "option",
+                              id: optionId(index),
+                              // The keyboard stays in the field, which points
+                              // at the option: Tab goes on to the next field.
+                              tabIndex: -1,
+                              ...a11yState("option", {
+                                selected: multiple
+                                  ? isChosen
+                                  : index === highlighted,
+                              }),
+                            }
+                          : {
+                              accessibilityRole: "menuitem",
+                              ...a11yState("menuitem", {
+                                selected: index === highlighted,
+                                ...(multiple && { checked: isChosen }),
+                              }),
+                            })}
                         onPress={() => commit(option)}
                         onHoverIn={() => setHighlighted(index)}
                         style={({ hovered, pressed }: PressableState) => [
@@ -647,9 +723,12 @@ const Autocomplete = ({
         )}
       </View>
 
-      {!!(error || helperText) && (
-        <HelperText type={error ? "error" : "info"}>
-          {error || helperText}
+      {(!!(error || helperText) || reserveHelperText) && (
+        <HelperText
+          type={error ? "error" : "info"}
+          visible={!!(error || helperText)}
+        >
+          {error || helperText || " "}
         </HelperText>
       )}
     </View>
@@ -658,13 +737,13 @@ const Autocomplete = ({
 
 export default Autocomplete;
 
-const makeStyles = (theme: Theme) =>
+const makeStyles = (theme: Theme, dense: boolean) =>
   StyleSheet.create({
-    wrapper: { marginBottom: theme.spacing.m },
+    wrapper: { marginBottom: dense ? 12 : theme.spacing.m },
     label: { marginBottom: theme.spacing.xs, marginLeft: theme.spacing.xs },
     anchor: { position: "relative", zIndex: 10 },
     field: {
-      minHeight: 52,
+      minHeight: dense ? 40 : 52,
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing.s,

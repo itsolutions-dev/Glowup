@@ -13,6 +13,7 @@ import {
 import { Theme, useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import HelperText from "./HelperText";
 import { a11yState } from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
 
 export interface PinInputProps {
   /** Number of cells. Defaults to 6. */
@@ -22,6 +23,8 @@ export interface PinInputProps {
   onChange: (value: string) => void;
   /** Fired once the last cell is filled. */
   onComplete?: (value: string) => void;
+  /** Called when focus leaves the row, not when it moves to the next cell. */
+  onBlur?: () => void;
   /** Renders dots instead of characters. */
   mask?: boolean;
   /** Restricts the accepted characters. Defaults to `"numeric"`. */
@@ -51,22 +54,23 @@ const PATTERNS: Record<NonNullable<PinInputProps["type"]>, RegExp> = {
 };
 
 /**
- * One-time-code / PIN entry: a row of single-character cells that behaves like
- * one field. Typing advances, Backspace retreats, and pasting a whole code
- * into any cell fills the row.
- */
-/**
  * A later cell typed first pads the code with spaces: as long as the code, but
  * not complete until every cell holds a character.
  */
 const isComplete = (code: string, length: number) =>
   code.length >= length && !code.slice(0, length).includes(" ");
 
+/**
+ * One-time-code / PIN entry: a row of single-character cells that behaves like
+ * one field. Typing advances, Backspace retreats, and pasting a whole code
+ * into any cell fills the row.
+ */
 const PinInput = ({
   length = 6,
-  value,
+  value: code,
   onChange,
   onComplete,
+  onBlur,
   mask = false,
   type = "numeric",
   variant = "outlined",
@@ -80,6 +84,8 @@ const PinInput = ({
   style,
   testID,
 }: PinInputProps) => {
+  // A form's field can start without a value.
+  const value = code ?? "";
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const inputs = useRef<(TextInput | null)[]>([]);
@@ -87,7 +93,11 @@ const PinInput = ({
 
   const sanitize = (raw: string) =>
     raw.replace(PATTERNS[type], "").slice(0, length);
-  const characters = value.slice(0, length).split("");
+  // A space only holds the place of a cell not typed yet.
+  const characters = value
+    .slice(0, length)
+    .split("")
+    .map((character) => character.trim());
 
   // Report completion once, on the transition into a full code.
   const wasComplete = useRef(isComplete(value, length));
@@ -96,6 +106,18 @@ const PinInput = ({
     if (complete && !wasComplete.current) onComplete?.(value);
     wasComplete.current = complete;
   }, [value, length, onComplete]);
+
+  // The next cell takes focus after this one loses it: look again in a moment.
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
+  const handleBlur = () => {
+    setFocusedIndex(null);
+    if (!onBlur) return;
+    clearTimeout(leaving.current);
+    leaving.current = setTimeout(() => {
+      if (!inputs.current.some((input) => input?.isFocused())) onBlur();
+    }, 0);
+  };
 
   const focusCell = (index: number) => {
     if (index < 0 || index >= length) return;
@@ -129,7 +151,7 @@ const PinInput = ({
       // Clear this cell but stay put, matching native OTP fields.
       const chars = value.split("");
       chars.splice(index, 1);
-      onChange(chars.join(""));
+      onChange(chars.join("").trimEnd());
       return;
     }
     focusCell(index - 1);
@@ -165,8 +187,11 @@ const PinInput = ({
               value={mask && filled ? "•" : character}
               onChangeText={(raw) => handleChange(index, raw)}
               onKeyPress={(event) => handleKeyPress(index, event)}
-              onFocus={() => setFocusedIndex(index)}
-              onBlur={() => setFocusedIndex(null)}
+              onFocus={() => {
+                clearTimeout(leaving.current);
+                setFocusedIndex(index);
+              }}
+              onBlur={handleBlur}
               editable={!disabled}
               autoFocus={autoFocus && index === 0}
               keyboardType={type === "numeric" ? "number-pad" : "default"}
@@ -178,6 +203,7 @@ const PinInput = ({
               selectTextOnFocus
               accessibilityLabel={`${label ?? "Code"} ${index + 1}/${length}`}
               {...a11yState("textbox", { disabled: !!disabled })}
+              {...fieldAria(error, required)}
               style={[
                 styles.cell,
                 theme.typography.titleLarge,

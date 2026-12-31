@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useMemo, type ReactNode } from "react";
+import React, {
+  useState,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   View,
   Text,
@@ -23,9 +29,15 @@ import Table, {
   TableRow,
   type CellWidth,
   type TableAlign,
+  type TableLabels,
 } from "./Table";
 import { a11yState } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
+import {
+  isEmptyCell,
+  usePagedRows,
+  useSelectedRows,
+} from "./internal/tableRows";
 import type { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { useDensity, type Density } from "../providers/Density";
 
@@ -102,7 +114,7 @@ export interface DataGridProps {
    * changes, which a new array every render defeats.
    */
   columns: ColumnDefinition[];
-  /** A heading drawn above the header row. */
+  /** A heading drawn above the header row; also the grid's accessible name. */
   tableTitle?: string;
   /** Width of the grid. Without it the grid fills its container. */
   width?: DimensionValue;
@@ -115,8 +127,8 @@ export interface DataGridProps {
   /**
    * Rows per page. A number slices `data` into pages and shows a `Pagination`
    * under the grid (hidden while there is no data); the page goes back to the
-   * first when `rowsPerPage` or the number of rows changes. Left out, every row
-   * is one scrolling list. Not meant to be combined with `onEndReached`: a page
+   * first when `rowsPerPage` or the number of rows changes. Left out, `0` or
+   * `Infinity`, every row is one scrolling list. Not meant to be combined with `onEndReached`: a page
    * is finished by the user, not by scrolling.
    */
   rowsPerPage?: number;
@@ -170,11 +182,23 @@ export interface DataGridProps {
    * row as usual. Keep the function stable (`useCallback`).
    */
   renderRow?: (row: any, index: number) => ReactNode;
+  /** The words the grid says itself (its sort and reorder buttons, its pager), for an interface not in English. */
+  labels?: TableLabels;
   testID?: string;
 }
 
-const isEmptyCell = (value: unknown) =>
-  value === null || value === undefined || value === "" || value === false;
+// Whether the browser's main pointer hovers: a mouse does, a finger does not.
+// Off the web, while prerendering, or where it cannot be asked: yes.
+const hoverQuery = () =>
+  typeof window === "undefined"
+    ? undefined
+    : window.matchMedia?.("(hover: hover)");
+const subscribeHover = (listener: () => void) => {
+  const query = hoverQuery();
+  query?.addEventListener?.("change", listener);
+  return () => query?.removeEventListener?.("change", listener);
+};
+const canHover = () => hoverQuery()?.matches ?? true;
 
 const NO_DATA: any[] = [];
 
@@ -209,6 +233,7 @@ const DataGrid = ({
   rowActions,
   revealRowActions = "always",
   renderRow: renderWholeRow,
+  labels,
   testID,
 }: DataGridProps) => {
   const density = useDensity(densityProp);
@@ -244,21 +269,10 @@ const DataGrid = ({
   // The grid is never narrower than its columns: past that it scrolls sideways.
   const minWidth = gridMinWidth(orderedColumns, actionsWidth);
 
-  const paged = !sections && typeof rowsPerPage === "number" && rowsPerPage > 0;
-  const perPage = paged ? Math.floor(rowsPerPage) || 1 : 0;
-  const totalPages = paged ? Math.max(1, Math.ceil(data.length / perPage)) : 1;
-  const [page, setPage] = useState(1);
-  // Back to the first page when the grid is paged differently or holds other
-  // rows. Compared by count, not by identity, like `Table`: an inline `data`
-  // array is a new array every render.
-  const [paging, setPaging] = useState({ rowsPerPage, rows: data.length });
-  if (paging.rowsPerPage !== rowsPerPage || paging.rows !== data.length) {
-    setPaging({ rowsPerPage, rows: data.length });
-    setPage(1);
-  }
-  const current = Math.min(page, totalPages);
-  const start = paged ? (current - 1) * perPage : 0;
-  const rows = paged ? data.slice(start, start + perPage) : data;
+  const { paged, current, totalPages, start, rows, setPage } = usePagedRows(
+    data,
+    sections ? undefined : rowsPerPage,
+  );
 
   const [viewport, setViewport] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
@@ -296,31 +310,15 @@ const DataGrid = ({
               row,
               index: first + offset,
               stripe: offset % 2 === 1,
-              key: row.id?.toString() || `${section.key}:${offset}`,
+              // The section too: the same row may be in several.
+              key: `${section.key}:${row.id?.toString() || offset}`,
             }))),
       ];
     });
   }, [sections, collapsed, rows, start]);
 
-  const selectedRows = useMemo(
-    () => new Set(typeof selected === "number" ? [selected] : (selected ?? [])),
-    [selected],
-  );
-
-  const handleSort = useCallback(
-    (columnId: string) => {
-      if (!onSort) return;
-      const column = orderedColumns.find((c) => c.id === columnId);
-      if (!column?.sortable) return;
-
-      let nextDirection: "asc" | "desc" = "asc";
-      if (sortColumn === columnId) {
-        nextDirection = sortDirection === "asc" ? "desc" : "asc";
-      }
-      onSort(columnId, nextDirection);
-    },
-    [onSort, sortColumn, sortDirection, orderedColumns],
-  );
+  const selectedRows = useSelectedRows(selected);
+  const hovers = useSyncExternalStore(subscribeHover, canHover, () => true);
 
   const moveColumn = (fromIndex: number, toIndex: number) => {
     if (!onColumnReorder) return;
@@ -341,7 +339,17 @@ const DataGrid = ({
             align={column.align ?? column.alignment}
             sortable={column.sortable}
             sortDirection={sortColumn === column.id ? sortDirection : null}
-            onClick={() => handleSort(column.id)}
+            onClick={
+              onSort &&
+              (() =>
+                onSort(
+                  column.id,
+                  sortColumn === column.id && sortDirection === "asc"
+                    ? "desc"
+                    : "asc",
+                ))
+            }
+            labels={labels}
             onMoveLeft={
               onColumnReorder && index > 0
                 ? () => moveColumn(index, index - 1)
@@ -392,23 +400,17 @@ const DataGrid = ({
         rowStyle={rowStyle}
         rowActions={rowActions}
         actionsWidth={actionsWidth}
-        revealOnHover={revealRowActions === "hover" && Platform.OS === "web"}
+        revealOnHover={
+          revealRowActions === "hover" && Platform.OS === "web" && hovers
+        }
         renderWholeRow={renderWholeRow}
       />
     );
 
-  const renderFooter = () => {
-    if (!loading) return null;
-    return (
-      <View style={styles.tfoot}>
-        <ActivityIndicator color={theme.colors.primary} />
-      </View>
-    );
-  };
-
   return (
     <Table
       testID={testID}
+      tableTitle={tableTitle}
       style={[
         // Without a height the grid fills its container; with one it is that tall.
         height === undefined && styles.grid,
@@ -417,24 +419,6 @@ const DataGrid = ({
         style,
       ]}
     >
-      {!!tableTitle && (
-        <View
-          style={[
-            styles.title,
-            { borderBottomColor: theme.colors.outlineVariant },
-          ]}
-        >
-          <Text
-            accessibilityRole="header"
-            style={[
-              theme.typography.titleMedium,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {tableTitle}
-          </Text>
-        </View>
-      )}
       <ScrollView
         horizontal
         bounces={false}
@@ -455,7 +439,7 @@ const DataGrid = ({
             // A new page starts at the top. Rows arriving in a grid mounted empty start a new list too: the
             // virtualized list kept the window of its empty first render, drew about ten rows and never
             // called onEndReached.
-            key={`${current}:${data.length > 0 ? "rows" : "empty"}`}
+            key={`${current}:${items.length > 0 ? "rows" : "empty"}`}
             // No scrollbar, as in Table: on the web it takes width from the rows and not from the header above
             // them, and the columns would not line up.
             showsVerticalScrollIndicator={false}
@@ -464,7 +448,15 @@ const DataGrid = ({
             keyExtractor={(item) => item.key}
             onEndReached={onEndReached}
             onEndReachedThreshold={onEndReachedThreshold}
-            ListFooterComponent={renderFooter}
+            // An element, not a function: a new function each render is a new component,
+            // and the spinner started over with it.
+            ListFooterComponent={
+              loading ? (
+                <View style={styles.tfoot}>
+                  <ActivityIndicator color={theme.colors.primary} />
+                </View>
+              ) : null
+            }
             ListEmptyComponent={
               loading ? null : emptyState ? (
                 <View style={styles.emptyContainer}>{emptyState}</View>
@@ -501,6 +493,7 @@ const DataGrid = ({
             totalPages={totalPages}
             onChange={setPage}
             size="sm"
+            labels={labels?.pagination}
           />
         </View>
       )}
@@ -575,50 +568,52 @@ const SectionHeader = React.memo(function SectionHeader({
         { borderBottomColor: theme.colors.outlineVariant },
       ]}
     >
-      <Pressable
-        role="button"
-        onPress={() => onToggle(section.key)}
-        {...a11yState("button", { expanded: !collapsed })}
-        style={({ hovered, pressed, focused }: PressableState) => [
-          styles.sectionButton,
-          (hovered || pressed) && {
-            backgroundColor: theme.colors.surfaceContainerHigh,
-          },
-          focusVisible(focused) && getFocusRing(theme),
-        ]}
-      >
-        <Icons
-          name={collapsed ? "chevron-right" : "chevron-down"}
-          size={18}
-          color={theme.colors.onSurfaceVariant}
-        />
-        {typeof section.title === "string" ? (
-          <Text
-            style={[
-              theme.typography.labelLarge,
-              { color: theme.colors.onSurfaceVariant },
-            ]}
-            numberOfLines={1}
-          >
-            {section.title}
-          </Text>
-        ) : (
-          section.title
-        )}
-        {typeof section.trailing === "string" ||
-        typeof section.trailing === "number" ? (
-          <Text
-            style={[
-              theme.typography.bodySmall,
-              { color: theme.colors.onSurfaceVariant },
-            ]}
-          >
-            {section.trailing}
-          </Text>
-        ) : (
-          section.trailing
-        )}
-      </Pressable>
+      <View role="cell">
+        <Pressable
+          role="button"
+          onPress={() => onToggle(section.key)}
+          {...a11yState("button", { expanded: !collapsed })}
+          style={({ hovered, pressed, focused }: PressableState) => [
+            styles.sectionButton,
+            (hovered || pressed) && {
+              backgroundColor: theme.colors.surfaceContainerHigh,
+            },
+            focusVisible(focused) && getFocusRing(theme),
+          ]}
+        >
+          <Icons
+            name={collapsed ? "chevron-right" : "chevron-down"}
+            size={18}
+            color={theme.colors.onSurfaceVariant}
+          />
+          {typeof section.title === "string" ? (
+            <Text
+              style={[
+                theme.typography.labelLarge,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+              numberOfLines={1}
+            >
+              {section.title}
+            </Text>
+          ) : (
+            section.title
+          )}
+          {typeof section.trailing === "string" ||
+          typeof section.trailing === "number" ? (
+            <Text
+              style={[
+                theme.typography.bodySmall,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {section.trailing}
+            </Text>
+          ) : (
+            section.trailing
+          )}
+        </Pressable>
+      </View>
     </View>
   );
 });
@@ -668,6 +663,12 @@ const DataGridRow = React.memo(function DataGridRow({
   const whole = renderWholeRow?.(item, index);
   if (whole !== null && whole !== undefined) return <>{whole}</>;
   const actions = rowActions?.(item, index) ?? [];
+  // On iOS and Android a row with `onClick` is one element to a screen reader,
+  // its buttons out of reach: it offers them as its own actions.
+  const readActions =
+    onClick && Platform.OS !== "web"
+      ? actions.filter((action) => !action.disabled)
+      : [];
   const shown = !revealOnHover || hovered || focused;
   return (
     <TableRow
@@ -675,6 +676,22 @@ const DataGridRow = React.memo(function DataGridRow({
       selected={selected}
       onClick={onClick ? () => onClick(item, index) : undefined}
       onHoverChange={revealOnHover ? setHovered : undefined}
+      accessibilityActions={
+        readActions.length > 0
+          ? readActions.map((action, at) => ({
+              name: `row-action-${at}`,
+              label: action.label,
+            }))
+          : undefined
+      }
+      onAccessibilityAction={
+        readActions.length > 0
+          ? ({ nativeEvent }) =>
+              readActions
+                .find((_, at) => nativeEvent.actionName === `row-action-${at}`)
+                ?.onPress()
+          : undefined
+      }
       style={[
         typeof rowStyle === "function" ? rowStyle(item, index) : rowStyle,
         // A minimum: a cell of two lines (a name and a chip) grows its row instead of spilling out.
@@ -728,6 +745,14 @@ const DataGridRow = React.memo(function DataGridRow({
             style={[styles.actions, { opacity: shown ? 1 : 0 }]}
             onFocus={revealOnHover ? () => setFocused(true) : undefined}
             onBlur={revealOnHover ? () => setFocused(false) : undefined}
+            // react-native-web lets a click on a disabled button's edge through to
+            // what is under it: it stops here, or it would press the row.
+            {...(Platform.OS === "web"
+              ? ({
+                  onClick: (event: { stopPropagation: () => void }) =>
+                    event.stopPropagation(),
+                } as object)
+              : null)}
           >
             {actions.map((action) => (
               <IconButton
@@ -778,11 +803,6 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
   // The grid fills its container, so the FlatList inside it can scroll.
   grid: { flex: 1 },
-  title: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
   footer: {
     borderTopWidth: 1,
     paddingHorizontal: 12,

@@ -22,6 +22,7 @@ import {
   getDeviceLocale,
   getWeekdayNames,
   isSameDay,
+  pad2,
   startOfDay,
 } from "./DateTimePicker.shared";
 import {
@@ -54,6 +55,8 @@ import type {
 const GUTTER = 48;
 const MIN_HEIGHT = 20;
 const HANDLE = 8;
+// How far the foot must travel for a press on it to be a drag.
+const DRAG_SLOP = 4;
 // A card this tall has room for its times under the title.
 const TWO_LINES = 40;
 
@@ -65,8 +68,6 @@ interface Grid {
 }
 
 type Change = (event: DayTimelineEvent, change: DayTimelineChange) => void;
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * DayTimeline's `grid` layout: a column per day on a grid of hours, events
@@ -238,7 +239,7 @@ const GridBody = ({
               key={h}
               style={[styles.hour, { top: (h - startHour) * hourHeight }]}
             >
-              {`${pad(h)}:00`}
+              {`${pad2(h)}:00`}
             </Text>
           ))}
         </View>
@@ -321,7 +322,10 @@ const Column = ({
         .sort((a, b) => a.start.getTime() - b.start.getTime()),
     [events, day],
   );
-  const lanes = useMemo(() => overlapLanes(dayEvents), [dayEvents]);
+  const lanes = useMemo(
+    () => overlapLanes(dayEvents, (MIN_HEIGHT / hourHeight) * 60),
+    [dayEvents, hourHeight],
+  );
   const zone = `day-${index}`;
 
   // The slot under the pointer: the step it falls in, not the nearest one.
@@ -460,21 +464,24 @@ const GridEvent = ({
   const pressedAt = useRef(0);
 
   // The new length for a foot moved to `minutes` after the start: its end on
-  // a step, at least the first one after the start, at most the grid's end.
+  // a step, at least the first one after the start, at most the grid's end (or
+  // its own, for an event that runs past it).
   const resized = (minutes: number) => {
     const step = Math.max(1, grid.step);
     const from = minutesOf(event.start);
     const end = Math.min(
       Math.max(snap(from + minutes, step), Math.ceil((from + 1) / step) * step),
-      grid.endHour * 60,
+      Math.max(grid.endHour * 60, from + durationOf(event)),
     );
     return end - from;
   };
-  const dragged = (e: GestureResponderEvent) =>
-    resized(
-      durationOf(event) +
-        ((e.nativeEvent.pageY - pressedAt.current) / grid.hourHeight) * 60,
-    );
+  const dragged = (e: GestureResponderEvent) => {
+    const by = e.nativeEvent.pageY - pressedAt.current;
+    // Snapping an end that is off the step would turn a tap into a change.
+    return Math.abs(by) < DRAG_SLOP
+      ? durationOf(event)
+      : resized(durationOf(event) + (by / grid.hourHeight) * 60);
+  };
   const commit = (minutes: number) => {
     if (onChange && minutes !== durationOf(event))
       onChange(event, {

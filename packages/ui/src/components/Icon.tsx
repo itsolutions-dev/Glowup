@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import {
   Image,
   ImageSourcePropType,
@@ -67,10 +67,8 @@ const Icon = ({
   const { theme } = useTheme();
   const tint = color ?? theme.colors.onSurface;
 
-  const transform = useMemo(
-    () => (flipForRTL && I18nManager.isRTL ? [{ scaleX: -1 }] : undefined),
-    [flipForRTL],
-  );
+  const transform =
+    flipForRTL && I18nManager.isRTL ? [{ scaleX: -1 }] : undefined;
 
   if (typeof source === "function") {
     return <>{source({ size, color: tint })}</>;

@@ -107,6 +107,13 @@ export const useFormReturnKey = () => {
   return Platform.OS === "web" ? undefined : implicitSubmit;
 };
 
+/**
+ * Internal: the same on every platform, for a field that has to handle the
+ * return key itself.
+ */
+export const useFormImplicitSubmit = () =>
+  useContext(FormContext)?.implicitSubmit;
+
 /** Internal: the `disabled` of the `Form` around the caller. `Button` reads it for `type="submit"`. */
 export const useFormDisabled = () => useContext(FormContext)?.disabled ?? false;
 
@@ -211,7 +218,8 @@ export function useWatch(
     if (!Array.isArray(name)) return store.getValue(keys[0]);
     const next = keys.map((k) => store.getValue(k));
     // The same array while no watched value changed, or it re-renders forever.
-    return last.current && last.current.every((v, i) => v === next[i])
+    return last.current?.length === next.length &&
+      last.current.every((v, i) => v === next[i])
       ? last.current
       : (last.current = next);
   };
@@ -401,6 +409,9 @@ const Form = ({
       validateOn,
     });
   });
+
+  // A submission still waiting for an async rule goes with the form.
+  useEffect(() => () => store.abandon(), [store]);
 
   const submit = useCallback(() => {
     const node = ref.current as unknown as Partial<HTMLFormElement> | null;

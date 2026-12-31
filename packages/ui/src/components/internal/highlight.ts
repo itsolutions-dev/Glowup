@@ -24,7 +24,12 @@ const rule = (source: RegExp, ...kinds: (TokenKind | undefined)[]): Rule => ({
   kinds,
 });
 
-const COMMENT = rule(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/, "comment");
+// One never closed runs to the end: left unmatched, each `/*` in it would be
+// scanned to the end again.
+const COMMENT = rule(
+  /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$(?![\s\S])))/,
+  "comment",
+);
 const STRING = rule(
   /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)/,
   "string",
@@ -75,9 +80,15 @@ const KEYWORDS = [
   "this",
 ].join("|");
 
+// An escaped character outside a string, on its own. In code cut in the middle
+// of a string, each `\"` left over would otherwise start a string and be scanned
+// to the end: quadratic, seconds of a frozen screen for 100 KB.
+const ESCAPE = rule(/(\\[\s\S])/, undefined);
+
 // Order matters: comments and strings first, so a keyword inside a string stays
 // part of the string.
 const script = (jsx: boolean): Rule[] => [
+  ESCAPE,
   COMMENT,
   STRING,
   // 1 bracket, 2 tag name: only where JSX can be, since in plain TS `<Foo>` is a generic.
@@ -88,23 +99,27 @@ const script = (jsx: boolean): Rule[] => [
   // A component or a type.
   rule(/\b([A-Z][\w$]*)\b/, "type"),
   NUMBER,
+  // Any other name, whole: tried again from each `$` in it, a long one is quadratic.
+  rule(/([A-Za-z_$][\w$]*)/, undefined),
 ];
 
 const JSON_RULES: Rule[] = [
+  ESCAPE,
   COMMENT,
   // A key is a string followed by a colon.
   rule(/("(?:[^"\\\n]|\\.)*")(?=\s*:)/, "attribute"),
   STRING,
   rule(/\b(true|false|null)\b/, "keyword"),
-  rule(/(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b/, "number"),
+  rule(/(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/, "number"),
 ];
 
 const BASH_RULES: Rule[] = [
+  ESCAPE,
   // `#` starts a comment only after whitespace or at the start of a line.
   rule(/(^|\s)(#[^\n]*)/, undefined, "comment"),
   rule(/("(?:[^"\\]|\\[\s\S])*"|'[^']*')/, "string"),
   // $VAR, ${VAR}, $1, $@
-  rule(/(\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9@#?!*$-])/, "type"),
+  rule(/(\$\{[^}\n]*\}?|\$[A-Za-z_]\w*|\$[0-9@#?!*$-])/, "type"),
   // --flag and -f
   rule(/(^|\s)(--?[A-Za-z][\w-]*)/, undefined, "attribute"),
   // The command: the first word of a line (after an optional `$ ` prompt) or of

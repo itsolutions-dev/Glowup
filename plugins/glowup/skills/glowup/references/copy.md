@@ -36,3 +36,6 @@ The kit's built-in strings are English and must be passed in Italian where they 
 ("Search"), `Table` `emptyMessage` ("No data"), `Dialog` `closeText` ("Close"),
 `ProgressButton` `successLabel`/`errorLabel`, `Stepper` `backLabel`/`nextLabel`, and the date
 pickers' `labels` (month and weekday names come from the `locale`, the buttons do not).
+From the release after 0.16.1 the words only a screen reader says can be translated too: `Table` and
+`DataGrid` `labels`, `Carousel` `labels`, `Stepper` `stepLabel`, `CodeBlock` `copyLabel` / `copiedLabel`,
+`Banner` `closeLabel`, and `accessibilityLabel` on `Rating` and `Breadcrumbs`.

@@ -9,6 +9,8 @@ import {
   StyleSheet,
   Platform,
   useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
@@ -37,6 +39,13 @@ export interface PaginationLabels {
   selectPage?: string;
   /** The `pageSelect` search field. Defaults to `"Search page"`. */
   searchPage?: string;
+  /** What the `pageSelect` list says when no page matches. Defaults to `"No page found"`. */
+  noPageFound?: string;
+  /**
+   * Under a `pageSelect` list too long to draw whole; `{{pages}}` is replaced
+   * by how many there are. Defaults to `"Type to narrow {{pages}} pages"`.
+   */
+  narrowPages?: string;
 }
 
 const DEFAULT_LABELS: Required<PaginationLabels> = {
@@ -48,6 +57,8 @@ const DEFAULT_LABELS: Required<PaginationLabels> = {
   page: "Page {{page}}",
   selectPage: "Select page",
   searchPage: "Search page",
+  noPageFound: "No page found",
+  narrowPages: "Type to narrow {{pages}} pages",
 };
 
 const pageLabel = (labels: Required<PaginationLabels>, page: number) =>
@@ -79,6 +90,9 @@ export interface PaginationProps {
   disabled?: boolean;
   /** Accessible names, for an interface not in English. */
   labels?: PaginationLabels;
+  /** Style of the row that holds the buttons. */
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 const ELLIPSIS = "…";
@@ -132,6 +146,8 @@ const Pagination = ({
   size = "md",
   disabled,
   labels: labelsProp,
+  style,
+  testID,
 }: PaginationProps) => {
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const { theme } = useTheme();
@@ -160,7 +176,8 @@ const Pagination = ({
       disabled={disabled || arrowDisabled}
       accessibilityRole="button"
       accessibilityLabel={labels[ARROW_LABELS[icon]]}
-      style={[styles.item, (disabled || arrowDisabled) && { opacity: 0.38 }]}
+      // A disabled pager is faded as a whole, below.
+      style={[styles.item, arrowDisabled && !disabled && { opacity: 0.38 }]}
     >
       {({ hovered, pressed }: PressableState) => (
         <View
@@ -185,17 +202,23 @@ const Pagination = ({
 
   return (
     <View
-      style={[styles.container, disabled && { opacity: 0.38 }]}
+      style={[styles.container, disabled && { opacity: 0.38 }, style]}
+      testID={testID}
       role="navigation"
       accessibilityLabel={labels.pagination}
     >
       {showFirstLast && renderArrow("page-first", 1, activePage <= 1)}
-      {renderArrow("chevron-left", activePage - 1, activePage <= 1)}
+      {renderArrow(
+        "chevron-left",
+        // Past the end (the data shrank under it), back is the last page there is.
+        Math.max(1, Math.min(activePage - 1, totalPages)),
+        activePage <= 1,
+      )}
 
       {range.map((entry, index) => {
         if (entry === ELLIPSIS) {
           return (
-            <View key={`ellipsis-${index}`} style={styles.item}>
+            <View key={`ellipsis-${index}`}>
               <View style={[styles.itemInner, shape]}>
                 <Text
                   style={[
@@ -336,6 +359,8 @@ const PageSelect = ({
     setOpen(true);
   };
   const close = () => setOpen(false);
+  // The web's listbox; iOS and Android have no such roles, and read menu items.
+  const optionRole = Platform.OS === "web" ? "option" : "menuitem";
   const pick = (page: number) => {
     close();
     if (page !== activePage) onChange(page);
@@ -423,16 +448,18 @@ const PageSelect = ({
               ]}
             />
             <ScrollView
-              role="list"
+              {...((Platform.OS === "web"
+                ? { role: "listbox", "aria-label": labels.selectPage }
+                : { role: "list" }) as object)}
               keyboardShouldPersistTaps="handled"
               style={styles.list}
             >
               {listed.map((page) => (
                 <Pressable
                   key={page}
-                  accessibilityRole="menuitem"
+                  accessibilityRole={optionRole as any}
                   accessibilityLabel={pageLabel(labels, page)}
-                  {...a11yState("menuitem", { selected: page === activePage })}
+                  {...a11yState(optionRole, { selected: page === activePage })}
                   onPress={() => pick(page)}
                   style={({ hovered, pressed }: PressableState) => [
                     styles.option,
@@ -466,7 +493,7 @@ const PageSelect = ({
                     { color: theme.colors.onSurfaceVariant },
                   ]}
                 >
-                  No page found
+                  {labels.noPageFound}
                 </Text>
               )}
               {matches.length > MAX_LISTED && (
@@ -477,7 +504,7 @@ const PageSelect = ({
                     { color: theme.colors.onSurfaceVariant },
                   ]}
                 >
-                  Type to narrow {totalPages} pages
+                  {labels.narrowPages.replace("{{pages}}", String(totalPages))}
                 </Text>
               )}
             </ScrollView>

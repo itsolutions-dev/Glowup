@@ -77,6 +77,20 @@ export const a11yState = (
 };
 
 /**
+ * The name of a control that also shows a value: a field and its text, a button
+ * and its count. On the web a name replaces what is drawn inside the control,
+ * and only a range takes a value, so the name carries it. iOS and Android read
+ * it from the `accessibilityValue` of `a11yState`, after the name.
+ */
+export const nameWithValue = (
+  name: string | undefined,
+  value: string | number | undefined,
+): string | undefined =>
+  Platform.OS === "web" && value !== undefined && value !== ""
+    ? [name, value].filter((part) => part !== undefined).join(", ")
+    : name;
+
+/**
  * A ref that writes `aria-disabled` on the web. react-native-web's `Pressable`
  * sets `aria-disabled` from its own `disabled` prop, over any passed in, and a
  * `disabled` Pressable lets a click through to its parent. An item that must

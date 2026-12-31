@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useState,
   ReactNode,
@@ -17,6 +18,7 @@ import { useTheme, Theme } from "./ThemeProvider";
 
 import Dialog from "../components/Dialog/Dialog";
 import Button from "../components/Button";
+import { warnOnce } from "../components/internal/devWarning";
 
 type ShowAlert = (
   title: string,
@@ -37,8 +39,12 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
   // One alert at a time, the others wait their turn: a second Alert() must not
   // replace the first, whose buttons someone is waiting on.
   const [queue, setQueue] = useState<AlertConfig[]>([]);
-  const config = queue[0];
-  const visible = !!config;
+  const visible = queue.length > 0;
+  // The one on screen. An answered alert is still drawn while the dialog fades
+  // out, and must not lose its message and its buttons as it goes.
+  const [config, setConfig] = useState<AlertConfig>();
+  if (visible && queue[0] !== config) setConfig(queue[0]);
+  const messageId = useId();
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -58,12 +64,13 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [showAlert]);
 
-  const closeAlert = () => setQueue((current) => current.slice(1));
-  // Escape, like a native alert's dismissal, answers with the cancel button.
-  const cancelAlert = () => {
-    closeAlert();
-    config?.buttons.find((button) => button.style === "cancel")?.onPress?.();
+  const answer = (button?: AlertButton) => {
+    // Fading out: the button is still focused, and Enter would answer twice.
+    if (!visible) return;
+    setQueue((current) => current.slice(1));
+    button?.onPress?.();
   };
+  const cancelButton = config?.buttons.find(({ style }) => style === "cancel");
 
   return (
     <>
@@ -73,22 +80,28 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
         <Dialog
           visible={visible}
           title={config?.title}
-          onClose={cancelAlert}
+          role="alertdialog"
+          describedBy={config?.message ? messageId : undefined}
+          initialFocus="actions"
+          // Escape, like a native alert's dismissal, answers with the cancel
+          // button. So does a click outside, except on a question that offers
+          // no way to cancel: a stray click must not be the answer to it.
+          onClose={() => answer(cancelButton)}
+          disableBackdropClick={
+            !cancelButton && (config?.buttons.length ?? 0) > 1
+          }
           // The buttons are the way out, as in a native alert.
           closeIcon={false}
           actions={
             !config || config.buttons.length === 0 ? (
-              <Button onClick={closeAlert}>OK</Button>
+              <Button onClick={() => answer()}>OK</Button>
             ) : (
               config.buttons.map((button, index) => (
                 <Button
                   key={index}
                   variant={button.style === "cancel" ? "text" : "filled"}
                   color={button.style === "destructive" ? "error" : "primary"}
-                  onClick={() => {
-                    closeAlert();
-                    button.onPress?.();
-                  }}
+                  onClick={() => answer(button)}
                 >
                   {button.text}
                 </Button>
@@ -96,7 +109,7 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
             )
           }
         >
-          <View style={styles.messageContainer}>
+          <View nativeID={messageId} style={styles.messageContainer}>
             {!!config?.message && (
               <Text style={styles.message}>{config.message}</Text>
             )}
@@ -129,6 +142,9 @@ export const Alert: ShowAlert = (title, message, buttons) => {
   } else if (alertRef) {
     alertRef(title, message, buttons);
   } else {
+    warnOnce(
+      "Alert() on the web needs an AlertProvider: the alert waits, unseen, until one mounts.",
+    );
     pending.push([title, message, buttons]);
   }
 };

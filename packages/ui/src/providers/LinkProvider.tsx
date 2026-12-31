@@ -19,7 +19,8 @@ export interface LinkProviderProps {
 
 /**
  * Plugs the app's router into the navigation items that take an `href`
- * (`DrawerItem`, `NavigationRail` and `NavBar` items). The library depends on
+ * (`DrawerItem`, `NavigationRail` and `NavBar` items) and into a `Link` with a
+ * relative one. The library depends on
  * no router: it draws the item as a real anchor on the web, leaves a
  * Ctrl/Cmd/Shift-click or a middle click to the browser (a new tab, a new
  * window), and hands a plain click to `navigate` so the route changes without
@@ -49,8 +50,8 @@ export default LinkProvider;
 /** Internal: the nearest `LinkProvider`'s `navigate`, or `null`. */
 export const useNavigateHandler = () => useContext(NavigateContext);
 
-// The parts of a browser click that decide who handles it.
-type Click = {
+/** Internal: the parts of a browser click that decide who handles it. */
+export type LinkClick = {
   button?: number;
   metaKey?: boolean;
   ctrlKey?: boolean;
@@ -59,35 +60,40 @@ type Click = {
   preventDefault?: () => void;
 };
 
+/** Internal: a click that is the browser's own: a new tab, a new window. */
+export const isBrowserClick = (click?: LinkClick) =>
+  !!click &&
+  (!!click.metaKey ||
+    !!click.ctrlKey ||
+    !!click.shiftKey ||
+    !!click.altKey ||
+    (click.button ?? 0) !== 0);
+
 /**
  * Internal: what a pressable item spreads to be a link to `href`. On the web
  * it is an anchor (react-native-web draws a `View` with `href` as `<a>`): a
  * click with a modifier key or another button is the browser's; a plain click
  * calls `onPress` and `navigate` instead of loading the page, unless neither
  * is there, and then the browser follows the link. On iOS and Android a press
- * calls both. Without `href` it is just `onPress`.
+ * calls both. Without `href` it is just `onPress`. A `disabled` item is no
+ * link and does nothing: react-native-web lets a click on what is inside a
+ * disabled `Pressable` through, and the browser would follow the anchor.
  */
 export const linkPressProps = (
   href: string | undefined,
   onPress: (() => void) | undefined,
   navigate: NavigateHandler | null,
+  disabled = false,
 ): { onPress?: (e?: GestureResponderEvent) => void; href?: string } => {
+  if (disabled) return {};
   if (!href) return { onPress: onPress && (() => onPress()) };
   const web = Platform.OS === "web";
   return {
     ...(web ? { href } : null),
     onPress: (e) => {
       if (web) {
-        const click = e as unknown as Click | undefined;
-        if (
-          click &&
-          (click.metaKey ||
-            click.ctrlKey ||
-            click.shiftKey ||
-            click.altKey ||
-            (click.button ?? 0) !== 0)
-        )
-          return;
+        const click = e as unknown as LinkClick | undefined;
+        if (isBrowserClick(click)) return;
         if (!onPress && !navigate) return;
         click?.preventDefault?.();
       }

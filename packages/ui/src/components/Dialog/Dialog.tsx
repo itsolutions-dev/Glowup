@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useId, useMemo, useRef } from "react";
+import React, { useCallback, useId, useMemo, useRef } from "react";
 import {
   Modal as NativeModal,
   Platform,
@@ -12,10 +12,10 @@ import {
   type ViewStyle,
 } from "react-native";
 import { rgba } from "polished";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getGlowStyles } from "../../providers/ThemeProvider";
 import { ToastLayer } from "../internal/ToastLayer";
-import KeyboardFrame from "../internal/KeyboardFrame";
+import KeyboardFrame, { Backdrop } from "../internal/KeyboardFrame";
+import { useInsets } from "../internal/useInsets";
 
 import Button from "../Button";
 import Form from "../Form";
@@ -158,8 +158,6 @@ export interface DialogProps {
   testID?: string;
 }
 
-const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
-
 /** What can take focus inside the actions row on the web. */
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -262,9 +260,12 @@ function Dialog({
   };
   const titleProps = role ? { nativeID: titleId } : undefined;
 
-  // Read without requiring a SafeAreaProvider: only the full-screen dialog
-  // uses the insets, and a plain dialog must keep working without one.
-  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  // react-native-web spreads it on its own `role="dialog"`. With a `role` of its
+  // own the card is what the title names.
+  const modalLabel = role ? undefined : title || undefined;
+
+  // Used by the full-screen dialog only.
+  const insets = useInsets();
 
   // `onRequestClose` is Android back and, on the web, Escape: react-native-web's
   // Modal calls it for the topmost modal only. A key listener of our own would
@@ -320,6 +321,7 @@ function Dialog({
         animationType={animationType === "fade" ? "slide" : animationType}
         visible={visible}
         onRequestClose={onEscape}
+        aria-label={modalLabel}
       >
         <KeyboardFrame>
           <View
@@ -416,42 +418,20 @@ function Dialog({
       visible={visible}
       onRequestClose={onEscape}
       onShow={initialFocus === "actions" ? focusActions : undefined}
+      aria-label={modalLabel}
     >
       <KeyboardFrame>
         <View testID={testID} style={styles.overlay}>
           {/*
           The scrim is a sibling *behind* the dialog, not its parent: as a
           parent it would need a no-op press handler on the dialog to stop the
-          dismiss from firing through it. Hidden from assistive tech, which
-          should reach the dialog, not a full-screen button.
+          dismiss from firing through it.
         */}
-          {disableBackdropClick || !onClose ? (
-            // A scrim that does nothing is not a control: as a Pressable it
-            // took focus on a click (and was the focus trap's first stop),
-            // which left Escape and the keyboard on an inert full-screen layer.
-            <View
-              testID={`${testID}-scrim`}
-              style={[
-                StyleSheet.absoluteFill,
-                styles.scrim,
-                slotStyles?.backdrop,
-              ]}
-              importantForAccessibility="no"
-              accessibilityElementsHidden
-            />
-          ) : (
-            <Pressable
-              testID={`${testID}-scrim`}
-              style={[
-                StyleSheet.absoluteFill,
-                styles.scrim,
-                slotStyles?.backdrop,
-              ]}
-              onPress={onClose}
-              importantForAccessibility="no"
-              accessibilityElementsHidden
-            />
-          )}
+          <Backdrop
+            testID={`${testID}-scrim`}
+            style={[styles.scrim, slotStyles?.backdrop]}
+            onPress={disableBackdropClick ? undefined : onClose}
+          />
 
           <View
             accessibilityViewIsModal

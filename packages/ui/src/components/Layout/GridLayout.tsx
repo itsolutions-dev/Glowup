@@ -297,13 +297,14 @@ const EditableZone = ({
     // An outside item goes to the first free row; one of ours is refused.
     const y = mine ? at.y : gridFreeRow(layout, at);
     const fits = gridItemFits(layout, { ...at, y });
-    return `${at.id}|${at.x}|${y}|${at.w}|${at.h}|${fits ? 1 : 0}`;
+    // The id last: it may hold a `|` of its own.
+    return `${at.x}|${y}|${at.w}|${at.h}|${fits ? 1 : 0}|${at.id}`;
   });
   const landing = landingKey
     ? (() => {
-        const [id, x, y, w, h, fits] = landingKey.split("|");
+        const [x, y, w, h, fits, ...id] = landingKey.split("|");
         return {
-          item: { id, x: +x, y: +y, w: +w, h: +h },
+          item: { id: id.join("|"), x: +x, y: +y, w: +w, h: +h },
           fits: fits === "1",
         };
       })()
@@ -407,7 +408,12 @@ const EditableZone = ({
                   }
                   const last = fits ? next : resizing;
                   setResizing(null);
-                  if (last) {
+                  const moved =
+                    last &&
+                    (["x", "y", "w", "h"] as const).some(
+                      (side) => last[side] !== start[side],
+                    );
+                  if (moved) {
                     onLayoutChange?.(
                       layout.map((one) => (one.id === last.id ? last : one)),
                     );

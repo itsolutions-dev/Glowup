@@ -120,6 +120,8 @@ export interface FormStore<
   register(name: string, config: FieldConfig): () => void;
   /** The field was left. */
   blur(name: string): void;
+  /** Drops a submission still waiting for an async rule: the form left the screen. */
+  abandon(): void;
 }
 
 // ---- names ---------------------------------------------------------------
@@ -153,17 +155,25 @@ const pathKey = (path: Path) =>
 /** The one spelling a name is stored under: `"items.0.qty"` becomes `"items[0].qty"`. */
 export const toKey = (name: string) => pathKey(toPath(name));
 
-export const getIn = (obj: any, path: Path): any =>
-  path.reduce((o, k) => (o == null ? undefined : o[k]), obj);
+// Own properties only: a field named "constructor" is a field, not Object's.
+const own = (obj: any, key: string | number): any =>
+  obj != null && Object.prototype.hasOwnProperty.call(obj, key)
+    ? obj[key]
+    : undefined;
+
+export const getIn = (obj: any, path: Path): any => path.reduce(own, obj);
 
 /** Copy of `obj` with `value` at `path`; shares everything else, and is `obj` itself when nothing changes. */
 export const setIn = (obj: any, path: Path, value: unknown): any => {
   if (path.length === 0) return value;
   const [head, ...rest] = path;
+  // Assigning it would change the copy's prototype, not add a value.
+  if (head === "__proto__") return obj;
   const isContainer = obj !== null && typeof obj === "object";
   const base = isContainer ? obj : typeof head === "number" ? [] : {};
-  const child = setIn(base[head], rest, value);
-  if (isContainer && Object.is(child, base[head])) return obj;
+  const before = own(base, head);
+  const child = setIn(before, rest, value);
+  if (isContainer && Object.is(child, before)) return obj;
   const copy = Array.isArray(base) ? [...base] : { ...base };
   copy[head] = child;
   return copy;
@@ -189,6 +199,23 @@ export const same = (a: any, b: any): boolean => {
     return a.getTime() === b.getTime();
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
+  // These hold nothing in their own keys, so any two of them looked equal.
+  if (a instanceof Set || b instanceof Set)
+    return (
+      a instanceof Set &&
+      b instanceof Set &&
+      a.size === b.size &&
+      [...a].every((v) => b.has(v))
+    );
+  if (a instanceof Map || b instanceof Map)
+    return (
+      a instanceof Map &&
+      b instanceof Map &&
+      a.size === b.size &&
+      [...a].every(([k, v]) => b.has(k) && same(v, b.get(k)))
+    );
+  // Two files are the same only when they are the same object (above).
+  if (typeof Blob !== "undefined" && a instanceof Blob) return false;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) if (!same(a[k], b[k])) return false;
   return true;
@@ -218,6 +245,11 @@ export function createFormStore<V extends FormValues = FormValues>(
   let errors: FormErrors = {};
   let submitting = false;
   let submitCount = 0;
+  // Moves on when what a pending submission validated is gone (a reset, the
+  // form unmounted): its dropped rules must not read as passed.
+  let epoch = 0;
+  /** The initial values fields brought themselves, for a `reset` that has none for them. */
+  const seeds = new Map<string, unknown>();
   const touched = new Set<string>();
   const validating = new Set<string>();
   const fields = new Map<string, Set<FieldConfig>>();
@@ -244,7 +276,7 @@ export function createFormStore<V extends FormValues = FormValues>(
     const value = getIn(values, path);
     const next: FormFieldState = {
       value,
-      error: errors[key],
+      error: own(errors, key),
       touched: touched.has(key),
       dirty: !same(value, getIn(initial, path)),
       validating: validating.has(key),
@@ -299,7 +331,7 @@ export function createFormStore<V extends FormValues = FormValues>(
   // -- validation --
   /** Stores a message without telling anyone; `true` when it changed. */
   const putError = (key: string, message: RuleResult) => {
-    if (errors[key] === message) return false;
+    if (own(errors, key) === message) return false;
     if (message === undefined) {
       const { [key]: _gone, ...rest } = errors;
       errors = rest;
@@ -360,14 +392,14 @@ export function createFormStore<V extends FormValues = FormValues>(
   /** Whether the fields pass: a boolean when every rule was sync, else a promise of one. */
   const validateKeys = (keys: string[]): boolean | Promise<boolean> => {
     const results = keys.map(runField);
-    const done = () => keys.every((k) => !errors[k]);
+    const done = () => keys.every((k) => !own(errors, k));
     return results.some(isThenable) ? Promise.all(results).then(done) : done();
   };
 
   /** The user has been at this field (or submitted): its state is worth keeping current. */
   const engaged = (key: string) =>
     touched.has(key) ||
-    !!errors[key] ||
+    !!own(errors, key) ||
     submitCount > 0 ||
     getFieldState(key).dirty;
 
@@ -375,7 +407,7 @@ export function createFormStore<V extends FormValues = FormValues>(
   const revalidate = (key: string) => {
     if (
       fields.has(key) &&
-      (modeOf(key) === "change" || errors[key] || submitCount)
+      (modeOf(key) === "change" || own(errors, key) || submitCount)
     ) {
       runField(key);
     }
@@ -418,6 +450,12 @@ export function createFormStore<V extends FormValues = FormValues>(
     options.onValuesChange?.(partial, values);
   };
 
+  const seed = (name: string, value: unknown) => {
+    const path = toPath(name);
+    if (getIn(initial, path) === undefined)
+      initial = setIn(initial, path, value);
+  };
+
   const reset = (next?: DeepPartial<V>) => {
     runs.forEach((r) => r.abort.abort());
     runs.clear();
@@ -425,7 +463,13 @@ export function createFormStore<V extends FormValues = FormValues>(
     errors = {};
     touched.clear();
     submitCount = 0;
-    if (next) initial = next;
+    epoch++;
+    if (next) {
+      initial = next;
+      seeds.forEach((value, key) => {
+        if (fields.has(key)) seed(key, value);
+      });
+    }
     values = initial;
     notify();
   };
@@ -435,10 +479,12 @@ export function createFormStore<V extends FormValues = FormValues>(
     const keys = [...fields.keys()];
     keys.forEach((k) => touched.add(k));
     submitCount++;
+    const started = epoch;
     notify();
     let result: boolean | Promise<boolean>;
     try {
       const finish = (ok: boolean): boolean | Promise<boolean> => {
+        if (epoch !== started) return false;
         if (!ok) {
           options.onSubmitFailed?.(errors, values);
           return false;
@@ -492,9 +538,10 @@ export function createFormStore<V extends FormValues = FormValues>(
   };
 
   const initField = (name: string, value: unknown) => {
+    seeds.set(toKey(name), value);
     const path = toPath(name);
     if (getIn(initial, path) !== undefined) return;
-    initial = setIn(initial, path, value);
+    seed(name, value);
     if (getIn(values, path) === undefined) values = setIn(values, path, value);
   };
 
@@ -515,7 +562,7 @@ export function createFormStore<V extends FormValues = FormValues>(
     isSubmitting: () => submitting,
     getFieldState,
     getFormState,
-    getError: (name) => errors[toKey(name)],
+    getError: (name) => own(errors, toKey(name)),
     getErrors: () => errors,
     setError: (name, message) => {
       const key = toKey(name);
@@ -544,6 +591,9 @@ export function createFormStore<V extends FormValues = FormValues>(
         notify(key);
       }
       if (fields.has(key) && modeOf(key) === "blur") runField(key);
+    },
+    abandon: () => {
+      epoch++;
     },
   };
 }

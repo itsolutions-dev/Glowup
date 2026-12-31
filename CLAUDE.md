@@ -144,6 +144,12 @@ so nothing else goes in it. It is published from claude.ai, on the plugin's own 
 refuses to publish it (`installs-for-members`), because a plugin of this name can be installed for
 the organization's members automatically.
 
+`.claude-plugin/marketplace.json` at the root of the repository lists the plugin (marketplace
+`its-glowup`), so Claude Code can install it straight from the repository:
+`claude plugin marketplace add` with the repository, then `claude plugin install glowup@its-glowup`.
+The organization's library cannot sync from it as things are: organization sync wants a private or
+internal repository, and this one is public. `claude plugin validate .` checks the manifest.
+
 - It describes one version of the library, named at the top of `SKILL.md`,
   `references/components.md`, `references/glowup-spec.md` and `references/tokens.md`.
   `packages/ui/src/index.ts` is the list of record for what exists, `theme.json` for the tokens.

@@ -337,7 +337,9 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
   (README, `Paper elevation={5}`); to merge after the "Version Packages" PR, or `check:skill` warns in the meantime.
 - **Done (31/12), the plugin has a version:** `plugins/glowup/.claude-plugin/plugin.json` carries `version` 1.0.0, its
   own and not the library's (the rule on when to raise it is in `CLAUDE.md`), and a whole `description`;
-  `npm run check:skill` works on Windows too. Left: the publication to the organization's library, from claude.ai.
+  `npm run check:skill` works on Windows too. Published to the organization's library on 31/12, from claude.ai (the
+  old item deleted, 1.0.0 uploaded). `.claude-plugin/marketplace.json` lists the plugin for Claude Code; the
+  organization's library cannot sync from this repository while it is public.
 - **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
   `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
   `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).

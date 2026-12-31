@@ -147,8 +147,15 @@ the organization's members automatically.
 `.claude-plugin/marketplace.json` at the root of the repository lists the plugin (marketplace
 `its-glowup`), so Claude Code can install it straight from the repository:
 `claude plugin marketplace add` with the repository, then `claude plugin install glowup@its-glowup`.
-The organization's library cannot sync from it as things are: organization sync wants a private or
-internal repository, and this one is public. `claude plugin validate .` checks the manifest.
+`claude plugin validate .` checks the manifest.
+
+The organization's library cannot sync from this repository: organization sync wants a private or
+internal marketplace repository, and this one is public. The private `itsolutions-dev/claude-plugins`
+is that marketplace (`its-plugins`): its manifest points back to `plugins/glowup` here, on `master`.
+Once the library is connected to it (on claude.ai, Organization settings > Plugins & skills > Sync
+from GitHub), a change to the skill reaches the library with a merge to `master`, `version` raised,
+and a Re-sync of that marketplace there: the automatic sync runs on a push to `claude-plugins`, not
+to this repository. Until it is connected, the folder is uploaded on claude.ai.
 
 - It describes one version of the library, named at the top of `SKILL.md`,
   `references/components.md`, `references/glowup-spec.md` and `references/tokens.md`.

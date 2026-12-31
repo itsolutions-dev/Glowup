@@ -1,7 +1,7 @@
 # Project status: done, left, and what not to redo
 
-Last updated **2026-12-31** (the `glowup` skill moved into the repository, `plugins/glowup`, with `npm run check:skill`: see
-"Library hardening" and the handoff of 31/12). Before that, 2026-12-02: the CRM web fixes of 1/12 under Library hardening;
+Last updated **2026-12-31** (an audit of every library component, changeset `library-audit`: see "Library hardening" and the
+last section of the handoff of 31/12). The same day the `glowup` skill moved into the repository, `plugins/glowup`, with `npm run check:skill`. Before that, 2026-12-02: the CRM web fixes of 1/12 under Library hardening;
 the handoff of 1/12 has the rest.
 
 As of **2026-11-26**, at the commit that carries this file (the `claude/appshell` branch adds to `dev` of 5/11 the
@@ -346,6 +346,13 @@ disabled` blocks touches; `Avatar` dots and `Popover`/`BottomSheet` shadows from
 - **Done (31/12), `Paper elevation={5}`:** the fix of 30/10 ("elevation 5 no longer `surfaceDim`") had reached
   `internal/elevation.ts` but not `Paper`, which kept its own table of levels. `Paper` now reads tone and shadow from
   `elevationStyle`; a failing test first (`theme-tones.test.tsx`). Changeset `paper-elevation-5.md` (patch).
+- **Done (31/12), an audit of every component** (changeset `library-audit`, minor; 41 new test files): two security
+  fixes (`highlight()` froze on long unclosed code, `Download` let a path through in a file name) and own-properties
+  only in the form store; 90 props added beside their siblings', none removed; defects in keyboard, screen reader and
+  touch behaviour, most in overlays, pickers, `Autocomplete` and `DataGrid`. `npm audit` from 34 to 25, no critical: the
+  rest waits for Expo SDK 58. **The web Jest project found no test on Windows** under a `.claude` worktree (`testMatch`
+  with `<rootDir>`): fixed, so older "web green" runs from such a checkout prove nothing. Not run on a device. What is
+  left is in the handoff.
 - **Left, with their limit:** a standalone `FAB` without `label` is still named after its icon (the app must pass
   `label`; it warns in development since 2/11); on iOS a toast over a dialog is announced but its action button is
   out of VoiceOver's reach until the dialog closes (`accessibilityViewIsModal`); the calendar's own Escape (keyboard
@@ -444,6 +451,15 @@ Check here before starting something that feels familiar.
 - **The component and API decisions** (`Typography`, `Select multiple`, `ConfirmDialog`, `InputArea`, what was not
   built…) are under "Decisions taken" below.
 - **Plan questions Q1–Q6 are closed** with the defaults.
+
+**Overlays and fields (31/12)**
+
+- **An overlay's backdrop is a sibling behind the card** (`Backdrop` in `internal/KeyboardFrame`), never its parent, and
+  on the web it takes no focus. One Escape goes to the newest active `useEscapeKey` only.
+- **A closing sheet or drawer answers no drag and no press**, or an invisible layer stays over the app.
+- **`Autocomplete` highlights nothing until an arrow key** while free text is allowed: Enter must keep what was typed.
+  Its key listener is on the capture phase because react-native-web's `TextInput` stops the event.
+- **`RadioGroup` still calls `onValueChange` on the selected option**: an app may use it to take the choice back.
 
 **PDF**
 

@@ -16,6 +16,7 @@ import type { InputTextInputProps } from "./Input";
 import type { MaterialCommunityIconsGlyphs } from "./types";
 import FieldShell, { fieldText } from "./internal/FieldShell";
 import { a11yState } from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
 
 export interface InputAreaProps {
   label?: string;
@@ -199,6 +200,7 @@ const InputArea = ({
         <TextInput
           accessibilityLabel={label}
           {...a11yState("textbox", { disabled })}
+          {...fieldAria(error, required)}
           // As in Input: the app's own accessibilityLabel outranks the label.
           {...(inputProps?.accessibilityLabel ? null : field.labelledBy)}
           accessibilityHint={placeholder}
@@ -209,7 +211,8 @@ const InputArea = ({
           style={[field.style, { height, textAlignVertical: "top" }]}
           placeholder={placeholder}
           placeholderTextColor={theme.colors.onSurfaceVariant}
-          value={value}
+          // A form's field can start without a value, and be reset to none.
+          value={value ?? ""}
           onChangeText={onChange}
           // Native reports the size of the text, shrinking included.
           onContentSizeChange={

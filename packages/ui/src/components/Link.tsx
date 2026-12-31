@@ -13,6 +13,11 @@ import Icons from "./Glyph";
 import { Theme, useTheme } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import {
+  isBrowserClick,
+  useNavigateHandler,
+  type LinkClick,
+} from "../providers/LinkProvider";
 
 export interface LinkProps {
   children: string;
@@ -21,7 +26,8 @@ export interface LinkProps {
    * `<a href>` the browser follows (a web address in a new tab), so a middle
    * click, a modified click and a screen reader treat it as a link. With
    * `onPress` a plain click calls it instead. Ignored when its scheme is not in
-   * `allowedSchemes` — then the link does nothing and has no `href`.
+   * `allowedSchemes` — then the link does nothing and has no `href`. Under a
+   * `LinkProvider` a relative one (`/orders`) goes to the app's router.
    */
   href?: string;
   /**
@@ -76,22 +82,14 @@ const isAllowed = (href: string, allowed: string[]) => {
   );
 };
 
-// A browser click that is the browser's own: a new tab, a new window.
-type Click = {
-  button?: number;
-  metaKey?: boolean;
-  ctrlKey?: boolean;
-  shiftKey?: boolean;
-  altKey?: boolean;
-  preventDefault?: () => void;
-};
-const browsersOwn = (click?: Click) =>
-  !!click &&
-  (click.metaKey ||
-    click.ctrlKey ||
-    click.shiftKey ||
-    click.altKey ||
-    (click.button ?? 0) !== 0);
+/**
+ * An address the app's router can follow: one without a scheme. Not `//host`
+ * (or `/\host`, which a browser reads the same), another site, nor `#id`, a
+ * place in the page.
+ */
+const isRoute = (href: string) =>
+  schemeOf(href) === undefined &&
+  !/^([\\/]{2}|#)/.test(href.replace(/[\u0000-\u0020\u007f]/g, ""));
 
 /** Inline navigational text. Falls back to `Linking.openURL` for `href`. */
 const Link = ({
@@ -111,6 +109,7 @@ const Link = ({
   testID,
 }: LinkProps) => {
   const { theme } = useTheme();
+  const navigate = useNavigateHandler();
   const labelColor = color ?? theme.colors.primary;
   const withIcon = showExternalIcon ?? isRemote(href);
 
@@ -119,21 +118,27 @@ const Link = ({
   const web = Platform.OS === "web";
 
   const handlePress = useMemo(() => {
+    const follow =
+      onPress ??
+      (navigate && allowedHref && isRoute(allowedHref)
+        ? () => navigate(allowedHref)
+        : undefined);
     if (web && allowedHref)
-      // The anchor follows its href; an onPress replaces a plain click only.
+      // The anchor follows its href; an onPress, or the app's router, replaces
+      // a plain click only.
       return (e?: unknown) => {
-        const click = e as Click | undefined;
-        if (!onPress || browsersOwn(click)) return;
+        const click = e as LinkClick | undefined;
+        if (!follow || isBrowserClick(click)) return;
         click?.preventDefault?.();
-        onPress();
+        follow();
       };
-    if (onPress) return onPress;
+    if (follow) return follow;
     if (!allowedHref) return undefined;
     // Swallow the rejection: an unsupported scheme should not crash the screen.
     return () => {
       Linking.openURL(allowedHref).catch(() => {});
     };
-  }, [web, onPress, allowedHref]);
+  }, [web, onPress, navigate, allowedHref]);
 
   // react-native-web draws a View with `href` as an anchor.
   const anchor =

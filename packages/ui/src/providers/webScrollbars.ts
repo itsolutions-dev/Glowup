@@ -1,4 +1,12 @@
+import { createContext } from "react";
 import { Platform } from "react-native";
+
+/**
+ * True under a `ThemeProvider` that draws the scrollbars. They belong to the
+ * whole page, so the outermost provider's theme decides, and one nested for a
+ * part of it (another palette, a density) leaves them alone.
+ */
+export const ScrollbarsOwnedContext = createContext(false);
 
 const STYLE_ID = "glowup-scrollbars";
 

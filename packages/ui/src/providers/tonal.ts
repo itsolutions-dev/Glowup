@@ -1,5 +1,7 @@
 // Colour math shared by the palette generator and the fixed feedback roles.
 // Internal: nothing here is re-exported from the package barrel.
+import { parseToRgb } from "polished";
+import { warnOnce } from "../components/internal/devWarning";
 
 /* ------------------------------------------------------------------ *
  * sRGB <-> CIELAB, and tone -> hex.
@@ -32,11 +34,21 @@ interface Lch {
   h: number;
 }
 
+/** The channels of any CSS colour, the `#` of a hex being optional. */
+const channels = (color: string) => {
+  try {
+    return parseToRgb(/^[0-9a-f]{3,8}$/i.test(color) ? `#${color}` : color);
+  } catch {
+    warnOnce(`"${color}" is not a colour: black is used in its place.`);
+    return { red: 0, green: 0, blue: 0 };
+  }
+};
+
 export const hexToLch = (hex: string): Lch => {
-  const value = parseInt(hex.replace("#", ""), 16);
-  const r = linearize(((value >> 16) & 255) / 255);
-  const g = linearize(((value >> 8) & 255) / 255);
-  const b = linearize((value & 255) / 255);
+  const { red, green, blue } = channels(hex);
+  const r = linearize(red / 255);
+  const g = linearize(green / 255);
+  const b = linearize(blue / 255);
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) * 100;
   const y = (0.2126729 * r + 0.7151522 * g + 0.072175 * b) * 100;
   const z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) * 100;

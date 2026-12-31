@@ -198,6 +198,10 @@ export interface CodeBlockProps {
    * web it defaults to `navigator.clipboard.writeText`.
    */
   copy?: ClipboardWriter;
+  /** Accessible name of the copy button, for an interface not in English. Defaults to `"Copy code"`. */
+  copyLabel?: string;
+  /** Its name after the copy, also announced to screen readers. Defaults to `"Copied"`. */
+  copiedLabel?: string;
   /** Read by screen readers as the name of the block. Defaults to the title, or "{LANGUAGE} code". */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -224,6 +228,8 @@ const CodeBlock = ({
   highlightLines,
   onCopy,
   copy,
+  copyLabel = "Copy code",
+  copiedLabel,
   accessibilityLabel,
   style,
   testID,
@@ -321,7 +327,8 @@ const CodeBlock = ({
             <Clipboard
               value={code}
               size="small"
-              label="Copy code"
+              label={copyLabel}
+              copiedLabel={copiedLabel}
               onCopy={onCopy}
               copy={copy}
             />

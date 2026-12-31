@@ -1,14 +1,17 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
+  Platform,
   StyleSheet,
+  AccessibilityActionEvent,
   GestureResponderEvent,
   StyleProp,
   ViewStyle,
 } from "react-native";
-import { Theme, useTheme } from "../providers/ThemeProvider";
+import { Theme, getFocusRing, useTheme } from "../providers/ThemeProvider";
 import { a11yState } from "./internal/a11yState";
+import { focusVisible } from "./internal/focusVisible";
 import { pad2 } from "./DateTimePicker.shared";
 
 /** Which unit the dial is currently editing. */
@@ -56,10 +59,13 @@ export interface ClockDialProps {
   minuteInterval?: number;
   onChangeHours: (hours: number) => void;
   onChangeMinutes: (minutes: number) => void;
-  /** Fires when a press on the hour dial ends, to hand over to the minutes. */
+  /** Fires when a press ends, or on Enter: the unit is set. */
   onUnitComplete?: () => void;
-  /** Greys out and refuses values the caller does not allow. */
-  isTimeDisabled?: (hours: number, minutes: number) => boolean;
+  /** Greys out and refuses values of `unit` (an hour 0–23, a minute) the caller does not allow. */
+  isValueDisabled?: (value: number) => boolean;
+  /** Names the dial for a screen reader. */
+  accessibilityLabel?: string;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -80,12 +86,15 @@ const ClockDial = ({
   onChangeHours,
   onChangeMinutes,
   onUnitComplete,
-  isTimeDisabled,
+  isValueDisabled,
+  accessibilityLabel,
+  disabled = false,
   style,
   testID,
 }: ClockDialProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [focused, setFocused] = useState(false);
 
   const step = Math.max(1, Math.min(30, Math.floor(minuteInterval)));
 
@@ -152,8 +161,7 @@ const ClockDial = ({
     if (unit === "minutes") {
       const raw = Math.round((angle / TAU) * 60) % 60;
       const snapped = (Math.round(raw / step) * step) % 60;
-      if (isTimeDisabled?.(hours, snapped)) return;
-      onChangeMinutes(snapped);
+      if (!isValueDisabled?.(snapped)) onChangeMinutes(snapped);
       return;
     }
 
@@ -175,9 +183,52 @@ const ClockDial = ({
           ? 12
           : position;
     }
-    if (isTimeDisabled?.(nextHour, minutes)) return;
-    onChangeHours(nextHour);
+    if (!isValueDisabled?.(nextHour)) onChangeHours(nextHour);
   };
+
+  /** One hour or one minute step on, around the dial and over what is not allowed. */
+  const stepBy = (direction: 1 | -1) => {
+    const minute = unit === "minutes";
+    const size = minute ? 60 : 24;
+    const by = minute ? step : 1;
+    const current = minute ? minutes : hours;
+    // From 10:07 on a step of 5: 10:10 or 10:05.
+    const base =
+      direction > 0
+        ? Math.floor(current / by) * by
+        : Math.ceil(current / by) * by;
+    for (let i = 1; i <= size / by; i++) {
+      const next = (((base + direction * by * i) % size) + size) % size;
+      if (isValueDisabled?.(next)) continue;
+      if (minute) onChangeMinutes(next);
+      else onChangeHours(next);
+      return;
+    }
+  };
+
+  // The browser's keys on the web, a screen reader's gestures on native.
+  const controls = disabled
+    ? null
+    : Platform.OS === "web"
+      ? ({
+          tabIndex: 0,
+          onFocus: () => setFocused(true),
+          onBlur: () => setFocused(false),
+          onKeyDown: (event: { key: string; preventDefault?: () => void }) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowRight")
+              stepBy(1);
+            else if (event.key === "ArrowDown" || event.key === "ArrowLeft")
+              stepBy(-1);
+            else if (event.key === "Enter") onUnitComplete?.();
+            else return;
+            event.preventDefault?.();
+          },
+        } as object)
+      : {
+          accessibilityActions: [{ name: "increment" }, { name: "decrement" }],
+          onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
+            stepBy(nativeEvent.actionName === "increment" ? 1 : -1),
+        };
 
   // The raw responder props rather than PanResponder: the handlers are rebuilt
   // with the rest of the render, so they always see the current time without a
@@ -195,13 +246,16 @@ const ClockDial = ({
   return (
     <View
       testID={testID}
+      accessible
       accessibilityRole="adjustable"
-      {...a11yState("adjustable", undefined, {
+      accessibilityLabel={accessibilityLabel}
+      {...a11yState("adjustable", disabled ? { disabled } : undefined, {
         text: `${pad2(hours)}:${pad2(minutes)}`,
       })}
-      style={[styles.dial, style]}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
+      {...controls}
+      style={[styles.dial, focusVisible(focused) && getFocusRing(theme), style]}
+      onStartShouldSetResponder={() => !disabled}
+      onMoveShouldSetResponder={() => !disabled}
       onResponderGrant={handleTouch}
       onResponderMove={handleTouch}
       onResponderRelease={onUnitComplete}
@@ -254,17 +308,13 @@ const ClockDial = ({
               ? number.value === minutes
               : number.value ===
                 (use24HourClock ? hours : hours % 12 === 0 ? 12 : hours % 12);
-          const disabled =
-            unit === "minutes"
-              ? !!isTimeDisabled?.(hours, number.value)
-              : !!isTimeDisabled?.(
-                  use24HourClock
-                    ? number.value
-                    : hours >= 12
-                      ? (number.value % 12) + 12
-                      : number.value % 12,
-                  minutes,
-                );
+          const off = !!isValueDisabled?.(
+            unit === "minutes" || use24HourClock
+              ? number.value
+              : hours >= 12
+                ? (number.value % 12) + 12
+                : number.value % 12,
+          );
           return (
             <Text
               key={`${number.radius}-${number.value}`}
@@ -280,7 +330,7 @@ const ClockDial = ({
                     ? theme.colors.onPrimary
                     : theme.colors.onSurface,
                 },
-                disabled && styles.faded,
+                off && styles.faded,
               ]}
             >
               {number.label}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -19,7 +19,13 @@ import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { useDensity, type Density } from "../providers/Density";
 import { fieldWidth } from "./internal/fieldWidth";
 import { filledField } from "./internal/fieldVariant";
-import { a11yState, ariaDisabledRef } from "./internal/a11yState";
+import {
+  a11yState,
+  ariaDisabledRef,
+  nameWithValue,
+} from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
+import { toggleIn } from "./internal/selection";
 import OwnScroller from "./internal/OwnScroller";
 
 export interface Option {
@@ -40,7 +46,14 @@ type SelectVariant = "outlined" | "filled";
 
 export interface SelectProps {
   label?: string;
+  /**
+   * The name a screen reader says before the value, for a select drawn without
+   * `label`. Defaults to `label`.
+   */
+  accessibilityLabel?: string;
   error?: string;
+  /** Supporting text below the field; hidden while an error is shown. */
+  helperText?: string;
   disabled?: boolean;
   /** The choices: `{ label, value }` objects, or plain strings that are their own label and value. */
   options: (Option | string)[];
@@ -56,6 +69,8 @@ export interface SelectProps {
    * as `value`).
    */
   onChange?: (value: any) => void;
+  /** Called when the option list closes, with a pick (after `onChange`) or without one. */
+  onBlur?: () => void;
   placeholder?: string;
   /**
    * The look of the box: `"outlined"` is a bordered box on the surface,
@@ -102,8 +117,8 @@ export interface SelectProps {
    */
   density?: Density;
   /**
-   * Keeps the line under the field even with no error, so an error appearing
-   * does not push the next field down. Default false.
+   * Keeps the line under the field even with no helper or error text, so a
+   * message appearing does not push the next field down. Default false.
    */
   reserveHelperText?: boolean;
   /** Marks the field as required: its label is followed by `*`, as the other fields draw it. Default false. */
@@ -117,12 +132,15 @@ export interface SelectProps {
 
 const Select = ({
   label,
+  accessibilityLabel = label,
   required = false,
   error,
+  helperText,
   disabled,
   options: rawOptions,
   value,
   onChange,
+  onBlur,
   placeholder = "Select an option",
   variant = "outlined",
   labelPlacement = "outside",
@@ -165,22 +183,25 @@ const Select = ({
     [options, value, multiple],
   );
 
-  const internalToggleOption = useCallback(
-    (optionValue: any) => {
-      onChange?.(
-        selectedValues.includes(optionValue)
-          ? selectedValues.filter((item) => item !== optionValue)
-          : [...selectedValues, optionValue],
-      );
-    },
-    [onChange, selectedValues],
-  );
+  const selectedLabels = (
+    multiple
+      ? options.filter((opt) => selectedValues.includes(opt.value))
+      : options.filter((opt) => opt === selectedOption)
+  ).map((opt) => opt.label);
+
+  const internalToggleOption = (optionValue: any) =>
+    onChange?.(toggleIn(selectedValues, optionValue));
+
+  const close = () => {
+    setVisible(false);
+    onBlur?.();
+  };
 
   const placeholderColor = selectedOption
     ? theme.colors.onSurface
     : theme.colors.onSurfaceVariant;
 
-  const getDisplayContent = useCallback(() => {
+  const getDisplayContent = () => {
     if (showAsChips && multiple && selectedValues.length > 0) {
       return options
         .filter((opt) => selectedValues.includes(opt.value))
@@ -188,14 +209,13 @@ const Select = ({
           <Chip
             label={opt.label}
             key={optionKey(opt)}
-            onClose={() => internalToggleOption(opt.value)}
+            onClose={
+              disabled ? undefined : () => internalToggleOption(opt.value)
+            }
           />
         ));
     }
     if (multiple) {
-      const selectedLabels = options
-        .filter((opt) => selectedValues.includes(opt.value))
-        .map((opt) => opt.label);
       const concatOptions = selectedLabels.slice(0, 2).join(", ");
       const text =
         selectedValues.length === 0
@@ -238,19 +258,7 @@ const Select = ({
         </Text>
       </View>
     );
-  }, [
-    showAsChips,
-    multiple,
-    selectedValues,
-    options,
-    selectedOption,
-    placeholder,
-    theme,
-    styles,
-    valueType,
-    internalToggleOption,
-    placeholderColor,
-  ]);
+  };
 
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -264,17 +272,30 @@ const Select = ({
   const labelInside = labelPlacement === "inside" && !!label && !chipsShown;
   const clearable = nullable && !multiple && !!selectedOption && !disabled;
 
+  const selectedText = selectedLabels.join(", ");
+  // Several selected options are the field's value, not its name: iOS and
+  // Android read it after the name, the web gets it in the name.
+  const valueApart = multiple && !!accessibilityLabel;
+
   const Anchor = (
     <Pressable
       testID={testID}
       // Named by its label and then its value, as a labelled field is read
       // ("Contact type, Email"): found by its label, and by what it holds.
       accessibilityLabel={
-        [label, selectedOption?.label].filter(Boolean).join(", ") || placeholder
+        valueApart
+          ? nameWithValue(accessibilityLabel, selectedText)
+          : [accessibilityLabel, selectedText].filter(Boolean).join(", ") ||
+            placeholder
       }
       // A combobox that opens a listbox: the trigger is not the list itself.
       accessibilityRole={(Platform.OS === "web" ? "combobox" : "none") as any}
-      {...a11yState("combobox", { expanded: visible, disabled })}
+      {...a11yState(
+        "combobox",
+        { expanded: visible, disabled },
+        valueApart && selectedText ? { text: selectedText } : undefined,
+      )}
+      {...fieldAria(error, required)}
       disabled={disabled}
       onPress={() => setVisible(true)}
       style={[
@@ -362,7 +383,7 @@ const Select = ({
 
       <Popover
         visible={visible && !disabled}
-        onDismiss={() => setVisible(false)}
+        onDismiss={close}
         matchAnchorWidth
         anchor={Anchor}
       >
@@ -410,7 +431,7 @@ const Select = ({
                           onChange?.(
                             nullable && isSelected ? null : option.value,
                           );
-                          setVisible(false);
+                          close();
                         }
                       }}
                       ref={ariaDisabledRef(optionDisabled)}
@@ -500,10 +521,13 @@ const Select = ({
           )}
         </View>
       </Popover>
-      {/* The same error line as the other fields: glyph, gutter, announced. */}
-      {(!!error || reserveHelperText) && (
-        <HelperText type="error" visible={!!error}>
-          {error || " "}
+      {/* The same line as the other fields: glyph, gutter, announced. */}
+      {(!!(error || helperText) || reserveHelperText) && (
+        <HelperText
+          type={error ? "error" : "info"}
+          visible={!!(error || helperText)}
+        >
+          {error || helperText || " "}
         </HelperText>
       )}
     </View>

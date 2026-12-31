@@ -94,6 +94,14 @@
           "deprecated": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fades the header and stops it toggling. The panel still follows `expanded`.",
+          "deprecated": false
+        },
+        {
           "name": "expanded",
           "type": "boolean",
           "required": false,
@@ -120,6 +128,13 @@
           "type": "StyleProp<ViewStyle>",
           "required": false,
           "default": "{}",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the accordion in tests (its root view).",
           "deprecated": false
         },
         {
@@ -204,7 +219,7 @@
           "name": "options",
           "type": "any",
           "required": false,
-          "description": "The screen's navigator options: `headerTitle` or `title` give the title,\n`headerRight` the actions, and `headerLeft: null` or `hideMenuIcon` hides\nthe drawer's menu button.",
+          "description": "The screen's navigator options: `headerTitle` or `title` give the title,\n`headerRight` the actions, `headerLeft` the leading slot, and `headerLeft:\nnull` or `hideMenuIcon` hides the drawer's menu button. `headerTitle`,\n`headerLeft` and `headerRight` may be functions that draw, as in\nreact-navigation.",
           "deprecated": false
         },
         {
@@ -429,7 +444,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Whether text that is not an option may stay in the field. Defaults to\n`true`. With `false`, leaving the field puts back the chosen option's\nlabel, or empties it when nothing is chosen (always empties it with\n`multiple`, where the text is only a query).",
+          "description": "Whether text that is not an option may stay in the field. Defaults to\n`true`. With `false`, leaving the field puts back the chosen option's\nlabel, or empties it when nothing is chosen (always empties it with\n`multiple`, where the text is only a query). On the web Enter then takes the\nfirst suggestion; with `true` it keeps the text, until an arrow key has\npicked a suggestion out.",
           "deprecated": false
         },
         {
@@ -444,6 +459,8 @@
           "name": "clearAccessibilityLabel",
           "type": "string",
           "required": false,
+          "default": "\"Clear\"",
+          "description": "The accessible name of the clear button. Defaults to `\"Clear\"`.",
           "deprecated": false
         },
         {
@@ -459,6 +476,13 @@
           "type": "AutocompleteOption[]",
           "required": false,
           "description": "The suggestions offered while the field has fewer than `minChars`\ncharacters — before the user has typed, or before a first search has\nreturned — instead of keeping the list closed. They are shown as given,\nnot filtered. From `minChars` on, the list is `options`. Leave out for\nno list until the user types.",
+          "deprecated": false
+        },
+        {
+          "name": "density",
+          "type": "Density",
+          "required": false,
+          "description": "Control height. `\"dense\"` is for desktop forms and tables: a 40 px field instead of 52, 14 px text, less space below.",
           "deprecated": false
         },
         {
@@ -557,6 +581,13 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the field loses focus, after `allowCustomValue={false}` has put its text right.",
+          "deprecated": false
+        },
+        {
           "name": "onSearch",
           "type": "(text: string) => void",
           "required": false,
@@ -580,6 +611,14 @@
           "name": "required",
           "type": "boolean",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "reserveHelperText",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Keeps the line under the field even with no helper or error text, so a\nmessage appearing does not push the next field down. Default false.",
           "deprecated": false
         },
         {
@@ -622,6 +661,13 @@
       "extends": [],
       "props": [
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "The accessible name, in place of the one made from `name` and `status`\n(\"Ada Lovelace Avatar, busy\").",
+          "deprecated": false
+        },
+        {
           "name": "backgroundColor",
           "type": "string",
           "required": false,
@@ -638,7 +684,7 @@
           "name": "name",
           "type": "string",
           "required": false,
-          "description": "Initials are drawn from it when there is no `source`, and it is shown as a\ntooltip on hover (web) or long press (native).",
+          "description": "Initials are drawn from it when there is no `source`, or when the picture\nfails to load, and it is shown as a\ntooltip on hover (web) or long press (native).",
           "deprecated": false
         },
         {
@@ -665,6 +711,20 @@
           "name": "status",
           "type": "\"online\" | \"offline\" | \"busy\" | \"away\" | null",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "description": "Style of the box around the avatar and its status dot.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the avatar in tests: on the picture, which carries its name and role.",
           "deprecated": false
         },
         {
@@ -755,6 +815,13 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the badge in tests (its root view).",
+          "deprecated": false
+        },
+        {
           "name": "visible",
           "type": "boolean",
           "required": false,
@@ -789,6 +856,14 @@
           "deprecated": false
         },
         {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Dismiss banner\"",
+          "description": "Accessible name of the close button. Defaults to `\"Dismiss banner\"`.",
+          "deprecated": false
+        },
+        {
           "name": "dismissable",
           "type": "boolean",
           "required": false,
@@ -808,10 +883,18 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Root testID. The close button gets `${testID}-close`.",
+          "deprecated": false
+        },
+        {
           "name": "type",
           "type": "BannerType",
           "required": false,
           "default": "\"default\"",
+          "description": "What the message is about: it sets the colours and the default icon.\nDefaults to `\"default\"`, the neutral surface with no icon.",
           "deprecated": false
         }
       ]
@@ -941,6 +1024,7 @@
           "name": "testID",
           "type": "string",
           "required": false,
+          "description": "Root testID. The scrim gets `${testID}-scrim`, the close button `${testID}-close`.",
           "deprecated": false
         },
         {
@@ -1087,6 +1171,14 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Breadcrumbs\"",
+          "description": "Names the landmark for assistive tech. Defaults to `\"Breadcrumbs\"`.",
+          "deprecated": false
+        },
+        {
           "name": "maxItems",
           "type": "number",
           "required": false,
@@ -1106,6 +1198,19 @@
           "type": "string",
           "required": false,
           "description": "Text between two items instead of the `separator` glyph (`\"›\"`, `\"/\"`),\npart of the line's text as a path reads.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the breadcrumbs in tests (their root view).",
           "deprecated": false
         }
       ]
@@ -1370,6 +1475,22 @@
           "deprecated": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Disables every button.",
+          "deprecated": false
+        },
+        {
+          "name": "feedback",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Report each press (a toggle with `multiSelect`, else a selection) to\n`ThemeProvider`'s `onInteractionFeedback` (haptics). Defaults to true.",
+          "deprecated": false
+        },
+        {
           "name": "mode",
           "type": "\"tonal\" | \"outlined\"",
           "required": false,
@@ -1438,6 +1559,14 @@
           "name": "accessibilityLabel",
           "type": "string",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fades the card and stops it being pressed. The buttons in its\n`Card.Actions` are not disabled with it: they are controls of their own.",
           "deprecated": false
         },
         {
@@ -1511,6 +1640,13 @@
           "type": "StyleProp<ViewStyle>",
           "required": false,
           "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds this part of the card in tests (its root view).",
+          "deprecated": false
         }
       ]
     },
@@ -1530,6 +1666,13 @@
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds this part of the card in tests (its root view).",
           "deprecated": false
         }
       ]
@@ -1621,6 +1764,13 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds this part of the card in tests (its root view).",
+          "deprecated": false
+        },
+        {
           "name": "titleNumberOfLines",
           "type": "number",
           "required": false,
@@ -1646,7 +1796,7 @@
           "type": "number",
           "required": false,
           "default": "0",
-          "description": "Auto-advance interval in ms; 0 disables auto-play.",
+          "description": "Auto-advance interval in ms; 0 disables auto-play, and so does the OS's\nreduced motion setting.",
           "deprecated": false
         },
         {
@@ -1654,6 +1804,13 @@
           "type": "number",
           "required": false,
           "description": "Fixed height; otherwise sized by the tallest page.",
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "CarouselLabels",
+          "required": false,
+          "description": "The names of the arrows and the dots, for another language.",
           "deprecated": false
         },
         {
@@ -1675,6 +1832,19 @@
           "type": "boolean",
           "required": false,
           "default": "true",
+          "description": "A dot per page, which goes to it when pressed. Defaults to `true`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         }
       ]
@@ -1812,6 +1982,14 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "label",
+          "description": "The name a screen reader says, for a checkbox drawn without `label` (the\none that selects a table row). Defaults to `label`.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -1853,6 +2031,13 @@
             "left",
             "right"
           ],
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the checkbox in tests: on the pressable that toggles it.",
           "deprecated": false
         }
       ]
@@ -1963,6 +2148,13 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "The accessible name, in place of `label`: for a label that is an abbreviation.",
+          "deprecated": false
+        },
+        {
           "name": "accessibilityRole",
           "type": "\"button\" | \"radio\" | \"checkbox\"",
           "required": false,
@@ -2031,7 +2223,6 @@
           "name": "selected",
           "type": "boolean",
           "required": false,
-          "default": "false",
           "deprecated": false
         },
         {
@@ -2112,6 +2303,22 @@
           "type": "string",
           "required": false,
           "description": "Names the group for assistive tech.",
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Disables every chip.",
+          "deprecated": false
+        },
+        {
+          "name": "feedback",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Report each press (a toggle with `multiple`, else a selection) to\n`ThemeProvider`'s `onInteractionFeedback` (haptics). Defaults to true.",
           "deprecated": false
         },
         {
@@ -2287,6 +2494,13 @@
           "deprecated": false
         },
         {
+          "name": "copiedLabel",
+          "type": "string",
+          "required": false,
+          "description": "Its name after the copy, also announced to screen readers. Defaults to `\"Copied\"`.",
+          "deprecated": false
+        },
+        {
           "name": "copy",
           "type": "ClipboardWriter",
           "required": false,
@@ -2299,6 +2513,14 @@
           "required": false,
           "default": "true",
           "description": "Shows a copy button in the header. On web it works as is; on native it is\ndrawn only with a `copy` writer or an `onCopy`. Defaults to `true`.",
+          "deprecated": false
+        },
+        {
+          "name": "copyLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Copy code\"",
+          "description": "Accessible name of the copy button, for an interface not in English. Defaults to `\"Copy code\"`.",
           "deprecated": false
         },
         {
@@ -2496,6 +2718,13 @@
           "deprecated": false
         },
         {
+          "name": "labels",
+          "type": "TableLabels",
+          "required": false,
+          "description": "The words the grid says itself (its sort and reorder buttons, its pager), for an interface not in English.",
+          "deprecated": false
+        },
+        {
           "name": "loading",
           "type": "boolean",
           "required": false,
@@ -2564,7 +2793,7 @@
           "name": "rowsPerPage",
           "type": "number",
           "required": false,
-          "description": "Rows per page. A number slices `data` into pages and shows a `Pagination`\nunder the grid (hidden while there is no data); the page goes back to the\nfirst when `rowsPerPage` or the number of rows changes. Left out, every row\nis one scrolling list. Not meant to be combined with `onEndReached`: a page\nis finished by the user, not by scrolling.",
+          "description": "Rows per page. A number slices `data` into pages and shows a `Pagination`\nunder the grid (hidden while there is no data); the page goes back to the\nfirst when `rowsPerPage` or the number of rows changes. Left out, `0` or\n`Infinity`, every row is one scrolling list. Not meant to be combined with `onEndReached`: a page\nis finished by the user, not by scrolling.",
           "deprecated": false
         },
         {
@@ -2614,7 +2843,7 @@
           "name": "tableTitle",
           "type": "string",
           "required": false,
-          "description": "A heading drawn above the header row.",
+          "description": "A heading drawn above the header row; also the grid's accessible name.",
           "deprecated": false
         },
         {
@@ -2684,7 +2913,7 @@
           "name": "endYear",
           "type": "number",
           "required": false,
-          "description": "Last year offered by the year grid. Defaults to 100 years on.",
+          "description": "Last year the calendar reaches. Defaults to 100 years on, or further when\n`validRange` or the value ends later.",
           "deprecated": false
         },
         {
@@ -2761,6 +2990,13 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when a date typed in the field loses focus, after it is reported.",
+          "deprecated": false
+        },
+        {
           "name": "onClear",
           "type": "() => void",
           "required": false,
@@ -2826,7 +3062,7 @@
           "name": "startYear",
           "type": "number",
           "required": false,
-          "description": "First year offered by the year grid. Defaults to 100 years back.",
+          "description": "First year the calendar reaches. Defaults to 100 years back, or further\nwhen `validRange` or the value starts earlier.",
           "deprecated": false
         },
         {
@@ -2845,7 +3081,7 @@
           "name": "use24HourClock",
           "type": "boolean",
           "required": false,
-          "description": "Forces the 24-hour clock face. Left unset, the locale decides.",
+          "description": "Forces the 24-hour clock, on the face and in the text. Left unset, the locale decides.",
           "deprecated": false
         },
         {
@@ -2916,7 +3152,7 @@
           "name": "endYear",
           "type": "number",
           "required": false,
-          "description": "Last year offered by the year grid. Defaults to 100 years on.",
+          "description": "Last year the calendar reaches. Defaults to 100 years on, or further when\n`validRange` or the value ends later.",
           "deprecated": false
         },
         {
@@ -2999,6 +3235,13 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when a date typed in the field loses focus, after it is reported.",
+          "deprecated": false
+        },
+        {
           "name": "onClear",
           "type": "() => void",
           "required": false,
@@ -3064,7 +3307,7 @@
           "name": "startYear",
           "type": "number",
           "required": false,
-          "description": "First year offered by the year grid. Defaults to 100 years back.",
+          "description": "First year the calendar reaches. Defaults to 100 years back, or further\nwhen `validRange` or the value starts earlier.",
           "deprecated": false
         },
         {
@@ -3083,7 +3326,7 @@
           "name": "use24HourClock",
           "type": "boolean",
           "required": false,
-          "description": "Forces the 24-hour clock face. Left unset, the locale decides.",
+          "description": "Forces the 24-hour clock, on the face and in the text. Left unset, the locale decides.",
           "deprecated": false
         },
         {
@@ -3482,8 +3725,15 @@
         },
         {
           "name": "style",
-          "type": "ViewStyle",
+          "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the divider in tests (its root view).",
           "deprecated": false
         },
         {
@@ -3843,6 +4093,19 @@
           "required": false,
           "default": "\"inbox-outline\"",
           "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the empty state in tests (its root view).",
+          "deprecated": false
         }
       ]
     },
@@ -4062,7 +4325,7 @@
           "type": "C",
           "required": false,
           "default": "false as C",
-          "description": "For a child that draws no label, helper or error text of its own\n(`Checkbox`, `Switch`, `Slider`, `RadioGroup`): wraps it in a\n`FormControl` that does, and passes it `error` as a boolean (and no\n`required`, `label` or `helperText`: `FormControl` draws those). Defaults\nto `false`.",
+          "description": "For a child that draws no label, helper or error text of its own\n(`Checkbox`, `Switch`, `Slider`): wraps it in a `FormControl` that does,\nand passes it `error` as a boolean (and no `required`, `label` or\n`helperText`: `FormControl` draws those). Not for `RadioGroup` and\n`CheckboxGroup`, which draw all of it themselves. Defaults to `false`.",
           "deprecated": false
         },
         {
@@ -4850,14 +5113,14 @@
           "type": "MaterialCommunityIconsGlyphs",
           "required": false,
           "default": "\"image-broken-variant\"",
-          "description": "Shown when loading fails and there is no `fallbackSource`.",
+          "description": "Shown when loading fails and there is no `fallbackSource`, or that fails too.",
           "deprecated": false
         },
         {
           "name": "fallbackSource",
           "type": "ImageSourcePropType",
           "required": false,
-          "description": "Swapped in when `source` fails to load.",
+          "description": "Swapped in when `source` fails to load or has no address (`{ uri: undefined }`).",
           "deprecated": false
         },
         {
@@ -5407,7 +5670,7 @@
           "name": "href",
           "type": "string",
           "required": false,
-          "description": "Opened with `Linking.openURL` on iOS and Android. On the web the link is an\n`<a href>` the browser follows (a web address in a new tab), so a middle\nclick, a modified click and a screen reader treat it as a link. With\n`onPress` a plain click calls it instead. Ignored when its scheme is not in\n`allowedSchemes` — then the link does nothing and has no `href`.",
+          "description": "Opened with `Linking.openURL` on iOS and Android. On the web the link is an\n`<a href>` the browser follows (a web address in a new tab), so a middle\nclick, a modified click and a screen reader treat it as a link. With\n`onPress` a plain click calls it instead. Ignored when its scheme is not in\n`allowedSchemes` — then the link does nothing and has no `href`. Under a\n`LinkProvider` a relative one (`/orders`) goes to the app's router.",
           "deprecated": false
         },
         {
@@ -5475,6 +5738,13 @@
           "type": "React.ReactNode",
           "required": true,
           "description": "The first line. Text is drawn in the theme's type; any other node is drawn as given.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "The name of the row's button, in place of its texts. Only with `onClick`:\na plain row is read text by text.",
           "deprecated": false
         },
         {
@@ -5625,6 +5895,13 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the section in tests (its root view).",
+          "deprecated": false
+        },
+        {
           "name": "title",
           "type": "string",
           "required": false,
@@ -5649,6 +5926,13 @@
           "name": "style",
           "type": "StyleProp<TextStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the heading in tests.",
           "deprecated": false
         }
       ]
@@ -5722,6 +6006,13 @@
           "required": false,
           "description": "The `id`s of the items to draw as selected: a tinted row with a check\nmark, and `accessibilityState.selected` set on it. Items are not marked\nuntil you pass it, even as `[]`.",
           "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the\nlayer behind it, which closes the menu, `${testID}-backdrop`.",
+          "deprecated": false
         }
       ]
     },
@@ -5743,6 +6034,13 @@
           "type": "NavBarItem[]",
           "required": true,
           "description": "Destinations, three to five per M3.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "Names the bar for assistive tech (\"Main\"), to tell it from another.",
           "deprecated": false
         },
         {
@@ -5770,6 +6068,19 @@
             "always",
             "selected"
           ],
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the bar in tests (its root view).",
           "deprecated": false
         }
       ]
@@ -5956,6 +6267,13 @@
           "type": "NavBarItem[]",
           "required": true,
           "description": "Destinations, same shape as `NavBar`'s. Three to seven per M3.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "Names the rail for assistive tech (\"Main\"), to tell it from another.",
           "deprecated": false
         },
         {
@@ -6197,6 +6515,19 @@
           "required": false,
           "default": "\"md\"",
           "description": "Size of the buttons and their type: 32, 40 or 48 px. Defaults to `\"md\"`.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "description": "Style of the row that holds the buttons.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         },
         {
@@ -6573,6 +6904,13 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when focus leaves the row, not when it moves to the next cell.",
+          "deprecated": false
+        },
+        {
           "name": "onComplete",
           "type": "(value: string) => void",
           "required": false,
@@ -6669,6 +7007,13 @@
           "type": "boolean",
           "required": false,
           "description": "Gives the popover the anchor's width instead of sizing it to its content.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the\nlayer behind it, which closes the popover, `${testID}-backdrop`.",
           "deprecated": false
         }
       ]
@@ -6786,6 +7131,13 @@
       "extends": [],
       "props": [
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "description": "What a screen reader calls the bar. Defaults to \"Progress: 40%\", or \"Loading\" when `indeterminate`.",
+          "deprecated": false
+        },
+        {
           "name": "color",
           "type": "string",
           "required": false,
@@ -6818,6 +7170,7 @@
           "type": "boolean",
           "required": false,
           "default": "false",
+          "description": "Sweeps the bar for a task that cannot say how far along it is.",
           "deprecated": false
         },
         {
@@ -6847,6 +7200,14 @@
           "type": "number",
           "required": false,
           "default": "0",
+          "description": "Completion from 0 to 1. Defaults to 0.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Set on the bar itself, the element with the `progressbar` role.",
           "deprecated": false
         },
         {
@@ -6913,6 +7274,13 @@
           "required": false,
           "default": "\"Try again\"",
           "description": "Label once the task failed. The button stays pressable, to retry.",
+          "deprecated": false
+        },
+        {
+          "name": "feedback",
+          "type": "boolean",
+          "required": false,
+          "description": "Reports the press to the `ThemeProvider`'s `onInteractionFeedback`, as on `Button`. Defaults to `true`.",
           "deprecated": false
         },
         {
@@ -7160,6 +7528,14 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "label",
+          "description": "The name a screen reader says, for a radio drawn without `label`. Defaults to `label`.",
+          "deprecated": false
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
@@ -7195,6 +7571,13 @@
             "right"
           ],
           "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the radio in tests: on the pressable that selects it.",
+          "deprecated": false
         }
       ]
     },
@@ -7209,6 +7592,14 @@
           "type": "number",
           "required": true,
           "description": "Current rating; fractions are drawn as a partly filled icon (e.g. 3.5).",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Rating\"",
+          "description": "The name of the rating for a screen reader, which reads the value after it\n(\"Service: 3 of 5\"). Defaults to `\"Rating\"`.",
           "deprecated": false
         },
         {
@@ -7264,6 +7655,12 @@
           "type": "number",
           "required": false,
           "default": "24",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         }
       ]
@@ -7470,6 +7867,13 @@
           "type": "StyleProp<ViewStyle>",
           "required": false,
           "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Of the text field, for tests.",
+          "deprecated": false
         }
       ]
     },
@@ -7484,6 +7888,14 @@
           "type": "(Option | string)[]",
           "required": true,
           "description": "The choices: `{ label, value }` objects, or plain strings that are their own label and value.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "label",
+          "description": "The name a screen reader says before the value, for a select drawn without\n`label`. Defaults to `label`.",
           "deprecated": false
         },
         {
@@ -7537,6 +7949,13 @@
           "deprecated": false
         },
         {
+          "name": "helperText",
+          "type": "string",
+          "required": false,
+          "description": "Supporting text below the field; hidden while an error is shown.",
+          "deprecated": false
+        },
+        {
           "name": "label",
           "type": "string",
           "required": false,
@@ -7568,6 +7987,13 @@
           "required": false,
           "default": "false",
           "description": "Lets the user go back to no selection: a clear button shows in the field\nwhile an option is selected, and pressing the selected option again\ndeselects it. Both call `onChange(null)`. Ignored with `multiple`, where\nevery option can already be unchecked. Defaults to `false`.",
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the option list closes, with a pick (after `onChange`) or without one.",
           "deprecated": false
         },
         {
@@ -7603,7 +8029,7 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Keeps the line under the field even with no error, so an error appearing\ndoes not push the next field down. Default false.",
+          "description": "Keeps the line under the field even with no helper or error text, so a\nmessage appearing does not push the next field down. Default false.",
           "deprecated": false
         },
         {
@@ -7655,7 +8081,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "false renders a static placeholder (no pulse).",
+          "description": "false renders a static placeholder (no pulse), as when the OS asks for reduced motion.",
           "deprecated": false
         },
         {
@@ -7752,6 +8178,15 @@
           "name": "value",
           "type": "number",
           "required": true,
+          "description": "The thumb is at `min` while there is no number.",
+          "deprecated": false
+        },
+        {
+          "name": "accessibilityLabel",
+          "type": "string",
+          "required": false,
+          "default": "label",
+          "description": "The name a screen reader says, for a slider with no `label` drawn. Defaults to `label`.",
           "deprecated": false
         },
         {
@@ -7828,6 +8263,13 @@
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Of the element with the slider's role, for tests.",
           "deprecated": false
         }
       ]
@@ -7908,6 +8350,13 @@
           "type": "SnackbarSeverity",
           "required": false,
           "description": "What the message is about: `\"success\"` is green, `\"info\"` blue,\n`\"warning\"` amber and `\"error\"` red, with a matching icon. Left out, the\nsnackbar is the neutral inverse surface, with no icon.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Root testID. The action gets `${testID}-action`, the close button `${testID}-close`.",
           "deprecated": false
         },
         {
@@ -8048,6 +8497,14 @@
           "deprecated": false
         },
         {
+          "name": "feedback",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Report a press of the primary action to `ThemeProvider`'s\n`onInteractionFeedback` (haptics). Defaults to true.",
+          "deprecated": false
+        },
+        {
           "name": "iconName",
           "type": "MaterialCommunityIconsGlyphs",
           "required": false,
@@ -8105,12 +8562,26 @@
           "name": "value",
           "type": "number",
           "required": true,
+          "description": "The field is empty while there is no number (`undefined`, `null`, `NaN`).",
           "deprecated": false
         },
         {
           "name": "disabled",
           "type": "boolean",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false,
+          "description": "Supporting text below the field; hidden while an error is shown.",
           "deprecated": false
         },
         {
@@ -8134,11 +8605,45 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the text field loses focus, after `onChange` with what was typed.",
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the text field gains focus.",
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the label with an asterisk.",
+          "deprecated": false
+        },
+        {
           "name": "step",
           "type": "number",
           "required": false,
           "default": "1",
           "description": "How much the buttons add or take away. A fraction (`0.5`) is fine.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Of the text field, for tests.",
           "deprecated": false
         }
       ]
@@ -8468,7 +8973,7 @@
           "type": "EmptyStateProps",
           "required": false,
           "default": "{ icon: \"calendar-blank-outline\", title: \"Nothing scheduled\" }",
-          "description": "Shown when there are no events. Defaults to \"Nothing scheduled\".",
+          "description": "The list layout's: shown when there are no events. Defaults to \"Nothing scheduled\".",
           "deprecated": false
         },
         {
@@ -8514,7 +9019,7 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Shows a list skeleton in place of the events.",
+          "description": "The list layout's: shows a skeleton in place of the events.",
           "deprecated": false
         },
         {
@@ -8809,6 +9314,20 @@
           "deprecated": false
         },
         {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "description": "Style of the box around the pill: its margin, its place in the parent.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the badge in tests (its root view).",
+          "deprecated": false
+        },
+        {
           "name": "toneFrom",
           "type": "string",
           "required": false,
@@ -8909,8 +9428,15 @@
           "deprecated": false
         },
         {
+          "name": "stepLabel",
+          "type": "(step: number, count: number, label?: string) => string",
+          "required": false,
+          "description": "What a screen reader calls a step, for another language: `step` counts from\n1, and `label` is the step's own, when the variant has one. Defaults to\n\"Step 2: Shipping\", and to \"Step 2 of 4\" for `\"dots\"` and `\"progress\"`.",
+          "deprecated": false
+        },
+        {
           "name": "style",
-          "type": "object",
+          "type": "StyleProp<ViewStyle>",
           "required": false,
           "deprecated": false
         },
@@ -8920,6 +9446,12 @@
           "required": false,
           "default": "false",
           "description": "On the last step, Next becomes a filled `type=\"submit\"` button: it\nsubmits the enclosing `Form` instead of calling `onNext`. Outside a\n`Form` it calls `onNext`, and is disabled without one.",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         },
         {
@@ -8947,6 +9479,7 @@
           "name": "activeTab",
           "type": "number",
           "required": true,
+          "description": "Position of the child to show; the others are not mounted.",
           "deprecated": false
         },
         {
@@ -8957,9 +9490,14 @@
         },
         {
           "name": "style",
-          "type": "object",
+          "type": "StyleProp<ViewStyle>",
           "required": false,
-          "default": "{}",
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
           "deprecated": false
         }
       ]
@@ -9118,6 +9656,13 @@
           "deprecated": false
         },
         {
+          "name": "labels",
+          "type": "TableLabels",
+          "required": false,
+          "description": "The words the table says itself, for an interface not in English. Here only `pagination` is used.",
+          "deprecated": false
+        },
+        {
           "name": "onClick",
           "type": "(row: TableRowData, index: number) => void",
           "required": false,
@@ -9128,7 +9673,7 @@
           "name": "rowsPerPage",
           "type": "number",
           "required": false,
-          "description": "Rows per page. A number slices `data` into pages and shows a `Pagination`\nunder the table (hidden while there is no data); the page goes back to the\nfirst when `rowsPerPage` or the number of rows changes. Left out, every row\nis drawn in one page.",
+          "description": "Rows per page. A number slices `data` into pages and shows a `Pagination`\nunder the table (hidden while there is no data); the page goes back to the\nfirst when `rowsPerPage` or the number of rows changes. Left out, `0` or\n`Infinity`, every row is drawn in one page.",
           "deprecated": false
         },
         {
@@ -9218,7 +9763,7 @@
           "name": "endYear",
           "type": "number",
           "required": false,
-          "description": "Last year offered by the year grid. Defaults to 100 years on.",
+          "description": "Last year the calendar reaches. Defaults to 100 years on, or further when\n`validRange` or the value ends later.",
           "deprecated": false
         },
         {
@@ -9295,6 +9840,13 @@
           "deprecated": false
         },
         {
+          "name": "onBlur",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when a date typed in the field loses focus, after it is reported.",
+          "deprecated": false
+        },
+        {
           "name": "onClear",
           "type": "() => void",
           "required": false,
@@ -9354,7 +9906,7 @@
           "name": "startYear",
           "type": "number",
           "required": false,
-          "description": "First year offered by the year grid. Defaults to 100 years back.",
+          "description": "First year the calendar reaches. Defaults to 100 years back, or further\nwhen `validRange` or the value starts earlier.",
           "deprecated": false
         },
         {
@@ -9373,7 +9925,7 @@
           "name": "use24HourClock",
           "type": "boolean",
           "required": false,
-          "description": "Forces the 24-hour clock face. Left unset, the locale decides.",
+          "description": "Forces the 24-hour clock, on the face and in the text. Left unset, the locale decides.",
           "deprecated": false
         },
         {
@@ -9585,6 +10137,13 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the button in tests.",
+          "deprecated": false
+        },
+        {
           "name": "tooltip",
           "type": "string",
           "required": false,
@@ -9668,6 +10227,13 @@
           "name": "style",
           "type": "StyleProp<ViewStyle>",
           "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Finds the group in tests (its root view).",
           "deprecated": false
         }
       ]
@@ -9842,6 +10408,13 @@
           "deprecated": false
         },
         {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "description": "Root testID, on the anchor's wrapper. The tip gets `${testID}-tip`.",
+          "deprecated": false
+        },
+        {
           "name": "title",
           "type": "string",
           "required": false,
@@ -9984,7 +10557,7 @@
           "name": "loadChildren",
           "type": "(node: TreeNode) => Promise<TreeNode[]>",
           "required": false,
-          "description": "Fetches the children of a node marked `hasChildren` when it is first\nopened; a loading row shows meanwhile, and a retry row if the promise\nrejects. The result is kept: the node is not asked again.",
+          "description": "Fetches the children of a node marked `hasChildren` when it is first\nopened; a loading row shows meanwhile, and a retry row if the promise\nrejects. The result is kept: the node is not asked again. A node whose id\nis already in the tree is not drawn.",
           "deprecated": false
         },
         {
@@ -10139,7 +10712,7 @@
           "name": "onClick",
           "type": "TextProps[\"onPress\"]",
           "required": false,
-          "description": "Makes the text pressable.",
+          "description": "Makes the text pressable: a button to a screen reader and to the keyboard,\nunless `accessibilityRole` says otherwise (`\"link\"`).",
           "deprecated": false
         },
         {
@@ -10408,7 +10981,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "On the web, draws the browser's own scrollbars from the theme (a thin thumb\nin the `outline` colour, no arrows) and sets `color-scheme` to the theme's\nmode, so a textarea's or a list's scrollbar is not a light box in a dark\npage. One rule on the document, rewritten when the theme changes; a\n`ScrollArea` still hides its native bar. Pass `false` to leave the browser's\nscrollbars alone. Defaults to `true`; does nothing on iOS and Android.",
+          "description": "On the web, draws the browser's own scrollbars from the theme (a thin thumb\nin the `outline` colour, no arrows) and sets `color-scheme` to the theme's\nmode, so a textarea's or a list's scrollbar is not a light box in a dark\npage. One rule on the document, rewritten when the theme changes, and\nwritten by the outermost provider only; a `ScrollArea` still hides its\nnative bar. Pass `false` to leave the browser's\nscrollbars alone. Defaults to `true`; does nothing on iOS and Android.",
           "deprecated": false
         }
       ]
@@ -11006,7 +11579,33 @@
           "deprecated": false
         },
         {
+          "name": "helperText",
+          "type": "string",
+          "required": false,
+          "description": "Supporting text below the options; hidden while an error is shown.",
+          "deprecated": false
+        },
+        {
           "name": "label",
+          "type": "string",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the label with an asterisk.",
+          "deprecated": false
+        },
+        {
+          "name": "style",
+          "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
           "type": "string",
           "required": false,
           "deprecated": false
@@ -11262,6 +11861,12 @@
           "type": "StyleProp<ViewStyle>",
           "required": false,
           "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
+          "required": false,
+          "deprecated": false
         }
       ]
     },
@@ -11278,11 +11883,25 @@
           "deprecated": false
         },
         {
+          "name": "accessibilityActions",
+          "type": "AccessibilityActionInfo[]",
+          "required": false,
+          "description": "What a screen reader can do on the row besides pressing it, on iOS and\nAndroid. A row with `onClick` is read there as one element, so the buttons\nin its cells are out of reach: offer them here.",
+          "deprecated": false
+        },
+        {
           "name": "hover",
           "type": "boolean",
           "required": false,
           "default": "false",
           "description": "Highlights the row under the pointer, on web. A row with `onClick` also\nhighlights while it is pressed, `hover` or not.",
+          "deprecated": false
+        },
+        {
+          "name": "onAccessibilityAction",
+          "type": "(event: AccessibilityActionEvent) => void",
+          "required": false,
+          "description": "Called with the action of `accessibilityActions` the user picked.",
           "deprecated": false
         },
         {
@@ -11348,6 +11967,13 @@
           "deprecated": false
         },
         {
+          "name": "labels",
+          "type": "TableLabels",
+          "required": false,
+          "description": "The names of the sort and reorder buttons, for an interface not in English.",
+          "deprecated": false
+        },
+        {
           "name": "minWidth",
           "type": "number",
           "required": false,
@@ -11388,6 +12014,12 @@
         {
           "name": "style",
           "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
           "required": false,
           "deprecated": false
         },
@@ -11436,6 +12068,12 @@
         {
           "name": "style",
           "type": "StyleProp<ViewStyle>",
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "testID",
+          "type": "string",
           "required": false,
           "deprecated": false
         },

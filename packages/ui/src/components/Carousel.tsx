@@ -12,23 +12,43 @@ import {
   StyleSheet,
   Platform,
   LayoutChangeEvent,
+  StyleProp,
+  ViewStyle,
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { a11yState } from "./internal/a11yState";
+import { useReduceMotion } from "./internal/useReduceMotion";
+
+export interface CarouselLabels {
+  /** The arrow back. Defaults to "Previous slide". */
+  previous?: string;
+  /** The arrow forward. Defaults to "Next slide". */
+  next?: string;
+  /** The dot of a slide, counted from 1. Defaults to "Go to slide 2". */
+  goTo?: (slide: number) => string;
+}
 
 export interface CarouselProps {
   children: React.ReactNode;
+  /** A dot per page, which goes to it when pressed. Defaults to `true`. */
   showDots?: boolean;
   /** Overlay prev/next arrow buttons. */
   showArrows?: boolean;
-  /** Auto-advance interval in ms; 0 disables auto-play. */
+  /**
+   * Auto-advance interval in ms; 0 disables auto-play, and so does the OS's
+   * reduced motion setting.
+   */
   autoPlayInterval?: number;
   /** Fixed height; otherwise sized by the tallest page. */
   height?: number;
   onIndexChange?: (index: number) => void;
+  /** The names of the arrows and the dots, for another language. */
+  labels?: CarouselLabels;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 const Carousel = ({
@@ -38,13 +58,19 @@ const Carousel = ({
   autoPlayInterval = 0,
   height,
   onIndexChange,
+  labels,
+  style,
+  testID,
 }: CarouselProps) => {
   const { theme } = useTheme();
+  const reduceMotion = useReduceMotion();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const pages = useMemo(() => React.Children.toArray(children), [children]);
   const [containerWidth, setContainerWidth] = useState(0);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [scrolledTo, setScrolledTo] = useState(0);
+  // The last page may have gone since it was scrolled to.
+  const activeIndex = Math.max(0, Math.min(scrolledTo, pages.length - 1));
   // Mirrors activeIndex for the scroll handler and the auto-play timer, which
   // must act on the current page without doing it inside a state updater
   // (updaters run twice under StrictMode, so the callback and the scroll did too).
@@ -78,7 +104,7 @@ const Carousel = ({
       const clamped = Math.max(0, Math.min(pages.length - 1, index));
       if (clamped === activeIndexRef.current) return;
       activeIndexRef.current = clamped;
-      setActiveIndex(clamped);
+      setScrolledTo(clamped);
       onIndexChange?.(clamped);
     },
     [containerWidth, pages.length, onIndexChange],
@@ -91,17 +117,17 @@ const Carousel = ({
   }, [containerWidth, goToIndex]);
 
   useEffect(() => {
-    if (!autoPlayInterval || autoPlayInterval <= 0 || pages.length < 2) return;
+    if (reduceMotion || !(autoPlayInterval > 0) || pages.length < 2) return;
     const timer = setInterval(() => {
       if (interacting.current) return;
       // handleScroll updates the index once the scroll lands.
       goToIndex((activeIndexRef.current + 1) % pages.length);
     }, autoPlayInterval);
     return () => clearInterval(timer);
-  }, [autoPlayInterval, pages.length, goToIndex]);
+  }, [autoPlayInterval, reduceMotion, pages.length, goToIndex]);
 
   return (
-    <View style={styles.wrapper} onLayout={onLayout}>
+    <View style={[styles.wrapper, style]} onLayout={onLayout} testID={testID}>
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -136,7 +162,7 @@ const Carousel = ({
             <Pressable
               onPress={() => goToIndex(activeIndex - 1)}
               accessibilityRole="button"
-              accessibilityLabel="Previous slide"
+              accessibilityLabel={labels?.previous ?? "Previous slide"}
               style={[styles.arrow, styles.arrowLeft]}
             >
               <Icons
@@ -150,7 +176,7 @@ const Carousel = ({
             <Pressable
               onPress={() => goToIndex(activeIndex + 1)}
               accessibilityRole="button"
-              accessibilityLabel="Next slide"
+              accessibilityLabel={labels?.next ?? "Next slide"}
               style={[styles.arrow, styles.arrowRight]}
             >
               <Icons
@@ -170,7 +196,9 @@ const Carousel = ({
               key={index}
               onPress={() => goToIndex(index)}
               accessibilityRole="button"
-              accessibilityLabel={`Go to slide ${index + 1}`}
+              accessibilityLabel={
+                labels?.goTo?.(index + 1) ?? `Go to slide ${index + 1}`
+              }
               {...a11yState("button", { selected: index === activeIndex })}
               style={styles.dotPressable}
             >

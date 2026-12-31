@@ -1,4 +1,5 @@
 import { Theme } from "../../providers/ThemeProvider";
+import { resolveColor as resolveThemeColor } from "../internal/themeColor";
 
 /** A spacing token name (`"m"`) or a raw density-independent pixel value. */
 export type SpacingValue = keyof Theme["spacing"] | number;
@@ -49,10 +50,4 @@ export const resolveRadius = (
 export const resolveColor = (
   theme: Theme,
   value: ColorValue | undefined,
-): string | undefined => {
-  if (value === undefined) return undefined;
-  // `value` is a color role or a literal color; the cast asks the theme for the
-  // role and the fallback covers the literal, which is not a key of it.
-  const role = value as keyof Theme["colors"];
-  return (theme.colors[role] as string | undefined) ?? value;
-};
+): string | undefined => resolveThemeColor(theme, value);

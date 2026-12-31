@@ -1,12 +1,23 @@
-import React, { useMemo } from "react";
-import { Pressable, View, Text, StyleSheet, Platform } from "react-native";
+import React from "react";
+import {
+  Pressable,
+  View,
+  Text,
+  StyleSheet,
+  Platform,
+  StyleProp,
+  ViewStyle,
+} from "react-native";
 import { useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import { fieldAria } from "./internal/fieldLabel";
 
 export interface RadioButtonProps {
   label?: string;
+  /** The name a screen reader says, for a radio drawn without `label`. Defaults to `label`. */
+  accessibilityLabel?: string;
   labelPosition?: "left" | "right";
   selected: boolean;
   onPress: () => void;
@@ -17,45 +28,41 @@ export interface RadioButtonProps {
    * Defaults to true.
    */
   feedback?: boolean;
+  /** Finds the radio in tests: on the pressable that selects it. */
+  testID?: string;
 }
 
 const RadioButton = ({
   label,
+  accessibilityLabel = label,
   labelPosition = "right",
   selected,
   onPress,
   disabled,
   error,
   feedback = true,
+  testID,
 }: RadioButtonProps) => {
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
 
-  const radioColor = useMemo(
-    () =>
-      error
-        ? theme.colors.error
-        : selected
-          ? theme.colors.primary
-          : theme.colors.onSurfaceVariant,
-    [error, selected, theme.colors],
+  const radioColor = error
+    ? theme.colors.error
+    : selected
+      ? theme.colors.primary
+      : theme.colors.onSurfaceVariant;
+
+  const labelComponent = !!label && (
+    <Text
+      style={[
+        theme.typography.bodyLarge,
+        { color: theme.colors.onSurface, flexShrink: 1 },
+        labelPosition === "left" ? { marginRight: 12 } : { marginLeft: 12 },
+      ]}
+    >
+      {label}
+    </Text>
   );
-
-  const labelComponent = useMemo(() => {
-    if (!label) return null;
-
-    return (
-      <Text
-        style={[
-          theme.typography.bodyLarge,
-          { color: theme.colors.onSurface, flexShrink: 1 },
-          labelPosition === "left" ? { marginRight: 12 } : { marginLeft: 12 },
-        ]}
-      >
-        {label}
-      </Text>
-    );
-  }, [label, labelPosition, theme.typography, theme.colors]);
 
   return (
     <Pressable
@@ -63,7 +70,8 @@ const RadioButton = ({
         emitFeedback("selection");
         onPress();
       }}
-      accessibilityLabel={label}
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="radio"
       {...a11yState("radio", { selected, disabled })}
       disabled={disabled}
@@ -127,12 +135,18 @@ export interface RadioGroupProps {
   onValueChange: (value: any) => void;
   direction?: "column" | "row";
   disabled?: boolean;
+  /** Marks the label with an asterisk. */
+  required?: boolean;
   error?: string;
+  /** Supporting text below the options; hidden while an error is shown. */
+  helperText?: string;
   /**
    * Report each selection to `ThemeProvider`'s `onInteractionFeedback` (haptics).
    * Defaults to true.
    */
   feedback?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 export const RadioGroup = ({
@@ -142,14 +156,22 @@ export const RadioGroup = ({
   onValueChange,
   direction = "column",
   disabled,
+  required,
   error,
+  helperText,
   feedback = true,
+  style,
+  testID,
 }: RadioGroupProps) => {
   const { theme } = useTheme();
 
   return (
     <View
+      style={style}
+      testID={testID}
       accessibilityRole={(Platform.OS === "web" ? "radiogroup" : "none") as any}
+      accessibilityLabel={label}
+      {...fieldAria(error, required)}
     >
       {!!label && (
         <Text
@@ -158,7 +180,7 @@ export const RadioGroup = ({
             { color: theme.colors.primary, marginBottom: 4, marginLeft: 4 },
           ]}
         >
-          {label}
+          {required ? `${label} *` : label}
         </Text>
       )}
       <View style={{ flexDirection: direction, flexWrap: "wrap" }}>
@@ -173,19 +195,25 @@ export const RadioGroup = ({
               onPress={() => onValueChange(option.value)}
               disabled={disabled || option.disabled}
               error={!!error}
-              feedback={feedback}
+              // Pressing the selected option again selects nothing new.
+              feedback={feedback && value !== option.value}
             />
           </View>
         ))}
       </View>
-      {!!error && (
+      {!!(error || helperText) && (
         <Text
+          accessibilityLiveRegion={error ? "polite" : "none"}
           style={[
             theme.typography.bodySmall,
-            { color: theme.colors.error, marginTop: 4, marginLeft: 16 },
+            {
+              color: error ? theme.colors.error : theme.colors.onSurfaceVariant,
+              marginTop: 4,
+              marginLeft: 16,
+            },
           ]}
         >
-          {error}
+          {error || helperText}
         </Text>
       )}
     </View>

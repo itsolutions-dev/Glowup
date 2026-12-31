@@ -12,6 +12,7 @@ import {
 import Icons from "./Glyph";
 import { Theme, useTheme } from "../providers/ThemeProvider";
 import Skeleton from "./Skeleton";
+import { imageSourceKey } from "./internal/imageSource";
 import { MaterialCommunityIconsGlyphs } from "./types";
 import { RadiusValue, resolveRadius } from "./Layout/tokens";
 
@@ -22,9 +23,9 @@ export interface ImageProps {
    * to screen readers.
    */
   alt: string;
-  /** Swapped in when `source` fails to load. */
+  /** Swapped in when `source` fails to load or has no address (`{ uri: undefined }`). */
   fallbackSource?: ImageSourcePropType;
-  /** Shown when loading fails and there is no `fallbackSource`. */
+  /** Shown when loading fails and there is no `fallbackSource`, or that fails too. */
   fallbackIcon?: MaterialCommunityIconsGlyphs;
   width?: DimensionValue;
   height?: DimensionValue;
@@ -70,37 +71,39 @@ const Image = ({
   // Identity of the source, not the object: callers routinely build
   // `{ uri }` inline, which would otherwise look like a new source on every
   // render and reset the loading state forever.
-  const sourceKey = useMemo(() => {
-    if (typeof source === "number") return `asset:${source}`;
-    if (Array.isArray(source)) {
-      return source.map((entry) => entry.uri ?? "").join("|");
-    }
-    return source.uri ?? "";
-  }, [source]);
+  const sourceKey = imageSourceKey(source);
+  const fallbackKey = imageSourceKey(fallbackSource);
 
   // A genuinely new source deserves a fresh attempt, otherwise one broken URL
   // would permanently poison the component instance.
   const [loadedKey, setLoadedKey] = useState(sourceKey);
   // Width over height of the file that loaded, when the event reports it.
   const [loadedRatio, setLoadedRatio] = useState<number | null>(null);
+  // The fallback that failed as well.
+  const [failedFallback, setFailedFallback] = useState<string | null>(null);
   if (sourceKey !== loadedKey) {
     setLoadedKey(sourceKey);
     setLoading(true);
     setFailed(false);
+    setFailedFallback(null);
     setLoadedRatio(null);
   }
 
   const borderRadius = resolveRadius(theme, radius) ?? 0;
 
-  const activeSource = failed && fallbackSource ? fallbackSource : source;
-  const showBrokenState = failed && !fallbackSource;
+  // Nothing to load is a failure from the start: no event would ever say so,
+  // and the loader would pulse forever.
+  const broken = failed || !sourceKey;
+  const activeSource = broken && fallbackSource ? fallbackSource : source;
+  const showBrokenState =
+    broken && (!fallbackKey || failedFallback === fallbackKey);
 
   // With neither `height` nor `ratio` the frame would have no height at all:
   // it takes the picture's own proportions (a 4:3 placeholder until known).
   const sized = height !== undefined || ratio !== undefined;
   const asset =
     !sized && typeof activeSource === "number"
-      ? RNImage.resolveAssetSource(activeSource)
+      ? RNImage.resolveAssetSource?.(activeSource)
       : null;
   const naturalRatio =
     loadedRatio ?? (asset?.height ? asset.width / asset.height : 4 / 3);
@@ -115,7 +118,12 @@ const Image = ({
   return (
     <View style={[styles.frame, frameStyle, style]} testID={testID}>
       {showBrokenState ? (
-        <View style={styles.broken} accessibilityLabel={alt}>
+        <View
+          style={styles.broken}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={alt}
+        >
           <Icons
             name={fallbackIcon}
             size={28}
@@ -138,7 +146,8 @@ const Image = ({
           }}
           onError={() => {
             setLoading(false);
-            setFailed(true);
+            if (broken) setFailedFallback(fallbackKey);
+            else setFailed(true);
             onError?.();
           }}
         />

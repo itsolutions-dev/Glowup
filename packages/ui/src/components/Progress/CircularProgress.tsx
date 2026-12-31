@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme } from "../../providers/ThemeProvider";
+import { a11yState } from "../internal/a11yState";
+import { clampFraction, isEmptyLabel, isTextLabel } from "../internal/progress";
 import { useReduceMotion } from "../internal/useReduceMotion";
 
 // `Animated` marks what it wraps `collapsable={false}`, for Android view
@@ -65,12 +67,6 @@ export interface CircularProgressProps {
   testID?: string;
 }
 
-const isText = (node: React.ReactNode): node is string | number =>
-  typeof node === "string" || typeof node === "number";
-
-const isEmpty = (node: React.ReactNode) =>
-  node === undefined || node === null || node === false || node === "";
-
 const CircularProgress = ({
   progress,
   size = 48,
@@ -85,8 +81,7 @@ const CircularProgress = ({
   testID,
 }: CircularProgressProps) => {
   const { theme } = useTheme();
-  const clamped =
-    progress === undefined ? undefined : Math.min(1, Math.max(0, progress));
+  const clamped = progress === undefined ? undefined : clampFraction(progress);
   const indicator = color || theme.colors.primary;
   const track: Track | null =
     trackColor === false
@@ -108,6 +103,7 @@ const CircularProgress = ({
       ? {
           accessibilityElementsHidden: true,
           importantForAccessibility: "no-hide-descendants" as const,
+          "aria-hidden": true,
         }
       : {
           accessible: true,
@@ -115,10 +111,13 @@ const CircularProgress = ({
           accessibilityLabel:
             accessibilityLabel ??
             (clamped === undefined ? "Loading" : "Progress"),
-          accessibilityValue:
+          ...a11yState(
+            "progressbar",
+            undefined,
             clamped === undefined
               ? undefined
               : { min: 0, max: 100, now: Math.round(clamped * 100) },
+          ),
         },
   };
 
@@ -129,14 +128,14 @@ const CircularProgress = ({
       <Determinate {...ring} progress={clamped} />
     );
 
-  if (isEmpty(label)) return indicatorNode;
+  if (isEmptyLabel(label)) return indicatorNode;
 
   const position =
     labelPosition ?? (clamped === undefined ? "right" : "center");
   const inside = position === "center";
   // Inside, the type follows the ring, and the ring's own hole is what it must fit.
   const insideSize = Math.max(10, Math.round(size * 0.28));
-  const labelNode = isText(label) ? (
+  const labelNode = isTextLabel(label) ? (
     <Text
       numberOfLines={1}
       style={

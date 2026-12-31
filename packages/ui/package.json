@@ -137,7 +137,7 @@
           "<rootDir>/jest.web.setup.js"
         ],
         "testMatch": [
-          "<rootDir>/src/__web_tests__/**/*.test.[jt]s?(x)"
+          "**/__web_tests__/**/*.test.[jt]s?(x)"
         ]
       }
     ],

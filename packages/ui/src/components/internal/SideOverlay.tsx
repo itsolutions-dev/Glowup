@@ -14,7 +14,7 @@ import { rgba } from "polished";
 import { useInsets } from "./useInsets";
 import { useTheme, Theme } from "../../providers/ThemeProvider";
 import { ToastLayer } from "./ToastLayer";
-import KeyboardFrame from "./KeyboardFrame";
+import KeyboardFrame, { Backdrop } from "./KeyboardFrame";
 import { useReduceMotion } from "./useReduceMotion";
 import { useWindowWidth } from "./useWindowWidth";
 
@@ -36,8 +36,8 @@ export interface SideOverlayProps {
   height: number;
   /** Accessible name of the scrim, which closes on press. */
   scrimLabel: string;
-  /** Whether a drag toward the edge closes the panel. Defaults to `true`. */
-  swipeable?: boolean;
+  /** Web: accessible name of the dialog the panel is. */
+  label?: string;
   panelStyle?: StyleProp<ViewStyle>;
   testID?: string;
   children: React.ReactNode;
@@ -80,7 +80,7 @@ const SideOverlay = ({
   width,
   height,
   scrimLabel,
-  swipeable = true,
+  label,
   panelStyle,
   testID,
   children,
@@ -128,10 +128,12 @@ const SideOverlay = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, progress, reduceMotion]);
 
-  // What the drag handlers read: they outlive the render that made them.
-  const live = useRef({ extent, dismiss, duration });
+  // What the drag handlers read: they outlive the render that made them. On its
+  // way out the panel answers no drag: one would stop the exit, and leave an
+  // invisible panel over the app.
+  const live = useRef({ visible, extent, dismiss, duration });
   useEffect(() => {
-    live.current = { extent, dismiss, duration };
+    live.current = { visible, extent, dismiss, duration };
   });
 
   const springBack = () =>
@@ -160,17 +162,19 @@ const SideOverlay = ({
     return PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, g) => {
+        if (!live.current.visible) return false;
         const toward = towardEdge(position, g.dx, g.dy);
         const across = horizontal ? g.dy : g.dx;
         return toward > DRAG_SLOP && toward > 2 * Math.abs(across);
       },
       onPanResponderGrant: () => progress.stopAnimation(),
       onPanResponderMove: (_, g) => {
-        const { extent: size } = live.current;
-        if (size > 0) progress.setValue(1 - travel(g.dx, g.dy) / size);
+        const { visible: open, extent: size } = live.current;
+        if (open && size > 0) progress.setValue(1 - travel(g.dx, g.dy) / size);
       },
       onPanResponderRelease: (_, g) => {
-        const { extent: size, dismiss: close } = live.current;
+        const { visible: open, extent: size, dismiss: close } = live.current;
+        if (!open) return;
         const moved = travel(g.dx, g.dy);
         const speed = towardEdge(position, g.vx, g.vy);
         if (moved > size * CLOSE_FRACTION || (speed > FLICK && moved > 0)) {
@@ -180,7 +184,9 @@ const SideOverlay = ({
           springBack();
         }
       },
-      onPanResponderTerminate: () => springBack(),
+      onPanResponderTerminate: () => {
+        if (live.current.visible) springBack();
+      },
     });
     // The handlers read the latest values through `live`; `springBack` only
     // touches `progress` and `live`.
@@ -229,7 +235,7 @@ const SideOverlay = ({
   // Content scrolls and taps, so a top or bottom panel is dragged by a handle on
   // its inner edge; a side panel by its whole body (vertical drags stay the
   // content's).
-  const handle = swipeable && !horizontal && (
+  const handle = !horizontal && (
     <View
       {...pan.panHandlers}
       style={styles.handleArea}
@@ -247,23 +253,38 @@ const SideOverlay = ({
       // Android back and, on the web, Escape: react-native-web's Modal calls it
       // for the topmost modal only, so no key listener of our own.
       onRequestClose={dismiss}
+      // react-native-web spreads it on its `role="dialog"`.
+      aria-label={label || undefined}
     >
       <KeyboardFrame>
-        <View style={styles.root} testID={testID}>
+        <View
+          style={styles.root}
+          testID={testID}
+          // A second tap while it leaves must not press anything again.
+          pointerEvents={visible ? "auto" : "none"}
+        >
           <Animated.View style={[styles.scrim, { opacity: progress }]}>
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPress={dismiss}
-              accessibilityRole="button"
-              accessibilityLabel={scrimLabel}
-              testID={testID ? `${testID}-scrim` : undefined}
-            />
+            {onClose ? (
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={scrimLabel}
+                testID={testID ? `${testID}-scrim` : undefined}
+              />
+            ) : (
+              // A scrim that does nothing is not a control.
+              <Backdrop
+                accessibilityLabel={scrimLabel}
+                testID={testID ? `${testID}-scrim` : undefined}
+              />
+            )}
           </Animated.View>
           <Animated.View
             accessibilityViewIsModal
             onLayout={onLayout}
             testID={testID ? `${testID}-panel` : undefined}
-            {...(swipeable && horizontal ? pan.panHandlers : null)}
+            {...(horizontal ? pan.panHandlers : null)}
             style={[
               styles.panel,
               horizontal && styles.panelSwipeX,

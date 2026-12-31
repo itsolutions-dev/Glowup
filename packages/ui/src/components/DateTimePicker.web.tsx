@@ -84,7 +84,7 @@ const PopupPicker = (props: DateTimePickerProps) => {
 
   const triggerRef = useRef<View>(null);
   const surfaceRef = useRef<View>(null);
-  const [asDialog, setAsDialog] = useState(false);
+  const [asDialog, setAsDialog] = useState(props.presentation === "dialog");
   const [placement, setPlacement] = useState<Placement | null>(null);
   // The surface's height when it opened. Where the popover goes is worked out
   // from this (and `DATETIME_HEIGHT`) alone: the height changes as the user

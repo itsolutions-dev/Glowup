@@ -19,6 +19,8 @@ const themeOf = async () => {
   return theme as unknown as Theme;
 };
 
+afterEach(() => jest.restoreAllMocks());
+
 describe("Pagination", () => {
   it("marks activePage and reports the page picked through onChange", async () => {
     const onChange = jest.fn();

@@ -1,14 +1,21 @@
 import React from "react";
-import { View, StyleSheet, Animated } from "react-native";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useTheme } from "../../providers/ThemeProvider";
 
 export interface TabContentProps {
+  /** Position of the child to show; the others are not mounted. */
   activeTab: number;
   children: React.ReactNode;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
-const TabContent = ({ activeTab, children, style = {} }: TabContentProps) => {
+const TabContent = ({
+  activeTab,
+  children,
+  style,
+  testID,
+}: TabContentProps) => {
   const { theme } = useTheme();
 
   return (
@@ -18,13 +25,12 @@ const TabContent = ({ activeTab, children, style = {} }: TabContentProps) => {
         { backgroundColor: theme.colors.background },
         style,
       ]}
+      testID={testID}
     >
       {React.Children.map(children, (child, index) => {
         if (index !== activeTab) return null;
 
-        return (
-          <Animated.View style={styles.contentFrame}>{child}</Animated.View>
-        );
+        return <View style={styles.contentFrame}>{child}</View>;
       })}
     </View>
   );

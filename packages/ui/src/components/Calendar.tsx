@@ -35,6 +35,7 @@ import {
   addMonths,
   applyRangeSelection,
   buildMonthMatrix,
+  clampDate,
   fromMonthIndex,
   getDeviceLocale,
   getFirstDayOfWeek,
@@ -51,7 +52,8 @@ import {
   toggleMultipleSelection,
   useLabels,
 } from "./DateTimePicker.shared";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
+import { visuallyHidden } from "./internal/visuallyHidden";
 import OwnScroller from "./internal/OwnScroller";
 
 /**
@@ -121,6 +123,8 @@ export interface CalendarProps {
    * calendar that is part of a page.
    */
   autoFocus?: boolean;
+  /** Takes no input, from the pointer or the keyboard. */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -142,15 +146,17 @@ const Calendar = ({
   startYear,
   endYear,
   showToday = true,
-  keyboardNavigation = true,
+  keyboardNavigation: keyboardNavigationProp = true,
   onRequestClose,
   autoFocus = false,
+  disabled: calendarDisabled = false,
   style,
   testID,
 }: CalendarProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const labels = useLabels(labelOverrides);
+  const keyboardNavigation = keyboardNavigationProp && !calendarDisabled;
 
   const locale = localeProp ?? getDeviceLocale();
   const firstDayOfWeek = firstDayOfWeekProp ?? getFirstDayOfWeek(locale);
@@ -162,9 +168,15 @@ const Calendar = ({
     () => new Intl.DateTimeFormat(locale, { dateStyle: "full" }),
     [locale],
   );
-  // "October 2026", in the locale's own order and form.
+  // "October 2026", in the locale's own order and form. Gregorian, as the grid
+  // and the years under it are, also where the locale counts otherwise (th, fa).
   const monthYearFormat = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: "long",
+        year: "numeric",
+        calendar: "gregory",
+      }),
     [locale],
   );
 
@@ -177,22 +189,50 @@ const Calendar = ({
   );
 
   /**
-   * The day the calendar opens on: the selection when there is one, else today,
-   * brought inside validRange (the month list holds no month outside it).
+   * The day the calendar opens on: the selection when there is one, else today.
+   * Only the initial one matters; later moves are user-driven.
    */
-  const anchorDay = useMemo(() => {
-    const day =
-      selectionMode === "range"
-        ? (range.startDate ?? today)
+  const [openingDay] = useState(() =>
+    startOfDay(
+      (selectionMode === "range"
+        ? range.startDate
         : selectionMode === "multiple"
-          ? (selectedDates[0] ?? today)
-          : (value ?? today);
-    if (minimumDate && day < minimumDate) return startOfDay(minimumDate);
-    if (maximumDate && day > maximumDate) return startOfDay(maximumDate);
-    return day;
-    // Only the initial anchor matters; later moves are user-driven.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectionMode, today]);
+          ? selectedDates[0]
+          : value) ?? today,
+    ),
+  );
+
+  // The first and the last day the calendar reaches: validRange inside the
+  // years, whose default span widens to hold the range and the opening day. The
+  // list, the arrows, the years and the keyboard all stop here, so the header
+  // never names a month the grid does not show.
+  const { firstDay, lastDay } = useMemo(() => {
+    const year = today.getFullYear();
+    const open = openingDay.getFullYear();
+    const from =
+      startYear ??
+      Math.min(
+        year - DEFAULT_YEAR_SPAN,
+        open,
+        minimumDate?.getFullYear() ?? year,
+      );
+    const to =
+      endYear ??
+      Math.max(
+        year + DEFAULT_YEAR_SPAN,
+        open,
+        maximumDate?.getFullYear() ?? year,
+      );
+    const start = new Date(from, 0, 1);
+    const end = new Date(to, 11, 31);
+    return {
+      firstDay:
+        minimumDate && minimumDate > start ? startOfDay(minimumDate) : start,
+      lastDay: maximumDate && maximumDate < end ? startOfDay(maximumDate) : end,
+    };
+  }, [startYear, endYear, today, openingDay, minimumDate, maximumDate]);
+
+  const [anchorDay] = useState(() => clampDate(openingDay, firstDay, lastDay));
 
   const [view, setView] = useState<CalendarView>("days");
   // The month whose grid is on screen; independent of the selection so the
@@ -202,16 +242,20 @@ const Calendar = ({
   );
   // The day the keyboard cursor sits on; also drives the focus ring.
   const [focusedDay, setFocusedDay] = useState(() => startOfDay(anchorDay));
+  // Focus stays on the calendar while the arrow keys move the cursor, so a
+  // screen reader hears nothing: from the first move on, the day is read out.
+  const [cursorMoved, setCursorMoved] = useState(false);
   const [yearPageStart, setYearPageStart] = useState(
     () => anchorDay.getFullYear() - 6,
   );
   // The day under the pointer while a range waits for its end; see `preview`.
   const [hoverDay, setHoverDay] = useState<Date | null>(null);
 
-  const isDisabled = useMemo(
-    () => makeDayPredicate(validRange, isDateDisabled),
-    [validRange, isDateDisabled],
-  );
+  const isDisabled = useMemo(() => {
+    const excluded = makeDayPredicate(validRange, isDateDisabled);
+    return (day: Date) =>
+      calendarDisabled || day < firstDay || day > lastDay || excluded(day);
+  }, [calendarDisabled, validRange, isDateDisabled, firstDay, lastDay]);
 
   /**
    * While a range has its start and waits for its end, the stretch from the start
@@ -229,24 +273,8 @@ const Calendar = ({
   }, [selectionMode, range, hoverDay, isDisabled]);
 
   // --- Endless scroller bounds ----------------------------------------------
-  // Clamped to validRange when it is narrower than the year span, so the list
-  // never scrolls into months where nothing is selectable.
-  const { firstMonthIndex, monthCount } = useMemo(() => {
-    const lowYear = startYear ?? today.getFullYear() - DEFAULT_YEAR_SPAN;
-    const highYear = endYear ?? today.getFullYear() + DEFAULT_YEAR_SPAN;
-    const low = Math.max(
-      toMonthIndex(new Date(lowYear, 0, 1)),
-      minimumDate ? toMonthIndex(minimumDate) : -Infinity,
-    );
-    const high = Math.min(
-      toMonthIndex(new Date(highYear, 11, 1)),
-      maximumDate ? toMonthIndex(maximumDate) : Infinity,
-    );
-    return {
-      firstMonthIndex: low,
-      monthCount: Math.max(1, high - low + 1),
-    };
-  }, [startYear, endYear, today, minimumDate, maximumDate]);
+  const firstMonthIndex = toMonthIndex(firstDay);
+  const monthCount = Math.max(1, toMonthIndex(lastDay) - firstMonthIndex + 1);
 
   const monthIndices = useMemo(
     () => Array.from({ length: monthCount }, (_, i) => firstMonthIndex + i),
@@ -333,13 +361,13 @@ const Calendar = ({
 
   const moveFocus = useCallback(
     (next: Date) => {
-      const target = startOfDay(next);
+      const target = clampDate(startOfDay(next), firstDay, lastDay);
       setFocusedDay(target);
       const month = new Date(target.getFullYear(), target.getMonth(), 1);
       setVisibleMonth(month);
       if (scrollMode === "endless") scrollToMonth(month);
     },
-    [scrollMode, scrollToMonth],
+    [scrollMode, scrollToMonth, firstDay, lastDay],
   );
 
   /**
@@ -348,22 +376,11 @@ const Calendar = ({
    * key continues from where the eye is.
    */
   const goToMonth = useCallback(
-    (month: Date) => {
-      const year = month.getFullYear();
-      const monthOfYear = month.getMonth();
-      setVisibleMonth(new Date(year, monthOfYear, 1));
-      setFocusedDay((current) => {
-        const lastDay = new Date(year, monthOfYear + 1, 0).getDate();
-        return new Date(
-          year,
-          monthOfYear,
-          Math.min(current.getDate(), lastDay),
-        );
-      });
-      if (scrollMode === "endless")
-        scrollToMonth(new Date(year, monthOfYear, 1));
-    },
-    [scrollMode, scrollToMonth],
+    (month: Date) =>
+      moveFocus(
+        addMonths(focusedDay, toMonthIndex(month) - toMonthIndex(focusedDay)),
+      ),
+    [moveFocus, focusedDay],
   );
 
   const stepMonth = useCallback(
@@ -425,34 +442,38 @@ const Calendar = ({
         event.stopPropagation();
         if (document.activeElement !== root) root.focus();
       };
+      const moveTo = (day: Date) => {
+        setCursorMoved(true);
+        moveFocus(day);
+      };
       switch (event.key) {
         case "ArrowLeft":
           handled();
-          return moveFocus(addDays(focusedDay, -1));
+          return moveTo(addDays(focusedDay, -1));
         case "ArrowRight":
           handled();
-          return moveFocus(addDays(focusedDay, 1));
+          return moveTo(addDays(focusedDay, 1));
         case "ArrowUp":
           handled();
-          return moveFocus(addDays(focusedDay, -7));
+          return moveTo(addDays(focusedDay, -7));
         case "ArrowDown":
           handled();
-          return moveFocus(addDays(focusedDay, 7));
+          return moveTo(addDays(focusedDay, 7));
         case "PageUp":
           handled();
-          return moveFocus(addMonths(focusedDay, event.shiftKey ? -12 : -1));
+          return moveTo(addMonths(focusedDay, event.shiftKey ? -12 : -1));
         case "PageDown":
           handled();
-          return moveFocus(addMonths(focusedDay, event.shiftKey ? 12 : 1));
+          return moveTo(addMonths(focusedDay, event.shiftKey ? 12 : 1));
         case "Home": {
           handled();
           const offset = (focusedDay.getDay() - firstDayOfWeek + 7) % 7;
-          return moveFocus(addDays(focusedDay, -offset));
+          return moveTo(addDays(focusedDay, -offset));
         }
         case "End": {
           handled();
           const offset = (focusedDay.getDay() - firstDayOfWeek + 7) % 7;
-          return moveFocus(addDays(focusedDay, 6 - offset));
+          return moveTo(addDays(focusedDay, 6 - offset));
         }
         case "Enter":
         case " ":
@@ -486,16 +507,11 @@ const Calendar = ({
 
   // A whole page of months/years is skippable when every entry in it is out of
   // range, so the chevrons stay honest instead of paging into dead ground.
-  const canStepBack = !isMonthOutOfRange(
-    addMonths(visibleMonth, -1),
-    minimumDate,
-    maximumDate,
-  );
-  const canStepForward = !isMonthOutOfRange(
-    addMonths(visibleMonth, 1),
-    minimumDate,
-    maximumDate,
-  );
+  const canStepBack = toMonthIndex(visibleMonth) > firstMonthIndex;
+  const canStepForward = toMonthIndex(visibleMonth) < toMonthIndex(lastDay);
+  const backDisabled = calendarDisabled || (view === "days" && !canStepBack);
+  const forwardDisabled =
+    calendarDisabled || (view === "days" && !canStepForward);
 
   // --- Rendering ------------------------------------------------------------
 
@@ -658,8 +674,16 @@ const Calendar = ({
           English month still fits beside Today; it opens the year grid. */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={labels.selectYear}
-        {...a11yState("button", { expanded: view === "years" })}
+        accessibilityLabel={nameWithValue(
+          labels.selectYear,
+          monthYearFormat.format(visibleMonth),
+        )}
+        {...a11yState(
+          "button",
+          { expanded: view === "years" },
+          { text: monthYearFormat.format(visibleMonth) },
+        )}
+        disabled={calendarDisabled}
         onPress={() => {
           setYearPageStart(visibleMonth.getFullYear() - 6);
           setView(view === "years" ? "days" : "years");
@@ -689,10 +713,8 @@ const Calendar = ({
           accessibilityLabel={
             view === "years" ? labels.previousYears : labels.previousMonth
           }
-          {...a11yState("button", {
-            disabled: view === "days" && !canStepBack,
-          })}
-          disabled={view === "days" && !canStepBack}
+          {...a11yState("button", { disabled: backDisabled })}
+          disabled={backDisabled}
           onPress={() =>
             view === "years"
               ? setYearPageStart((start) => start - YEARS_PER_PAGE)
@@ -703,7 +725,7 @@ const Calendar = ({
             hovered && {
               backgroundColor: theme.colors.surfaceContainerHighest,
             },
-            view === "days" && !canStepBack && styles.faded,
+            backDisabled && styles.faded,
           ]}
         >
           <Icons name="chevron-left" size={22} color={theme.colors.onSurface} />
@@ -725,10 +747,8 @@ const Calendar = ({
           accessibilityLabel={
             view === "years" ? labels.nextYears : labels.nextMonth
           }
-          {...a11yState("button", {
-            disabled: view === "days" && !canStepForward,
-          })}
-          disabled={view === "days" && !canStepForward}
+          {...a11yState("button", { disabled: forwardDisabled })}
+          disabled={forwardDisabled}
           onPress={() =>
             view === "years"
               ? setYearPageStart((start) => start + YEARS_PER_PAGE)
@@ -739,7 +759,7 @@ const Calendar = ({
             hovered && {
               backgroundColor: theme.colors.surfaceContainerHighest,
             },
-            view === "days" && !canStepForward && styles.faded,
+            forwardDisabled && styles.faded,
           ]}
         >
           <Icons
@@ -800,7 +820,8 @@ const Calendar = ({
           (_, i) => yearPageStart + i,
         ).map((year) => {
           const active = year === visibleMonth.getFullYear();
-          const disabled = isYearOutOfRange(year, minimumDate, maximumDate);
+          const disabled =
+            year < firstDay.getFullYear() || year > lastDay.getFullYear();
           return (
             <Pressable
               key={year}
@@ -845,6 +866,11 @@ const Calendar = ({
       ref={rootRef}
       // Focusable so a keyboard user can Tab to the calendar (web: tabIndex 0).
       focusable={keyboardNavigation}
+      {...(Platform.OS === "web" && {
+        role: "group" as const,
+        "aria-label": labels.selectDate,
+        "aria-disabled": calendarDisabled || undefined,
+      })}
       style={[styles.container, style]}
       testID={testID}
     >
@@ -852,27 +878,16 @@ const Calendar = ({
       {view === "days" &&
         (scrollMode === "endless" ? renderEndlessDays() : renderPagedDays())}
       {view === "years" && renderYears()}
+      {Platform.OS === "web" && (
+        <Text aria-live="polite" style={visuallyHidden}>
+          {cursorMoved ? dayLabelFormat.format(focusedDay) : ""}
+        </Text>
+      )}
     </View>
   );
 };
 
 export default Calendar;
-
-/** True when no day of `month` is selectable. */
-const isMonthOutOfRange = (month: Date, minimum?: Date, maximum?: Date) => {
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-  return (
-    (!!minimum && last.getTime() < startOfDay(minimum).getTime()) ||
-    (!!maximum && first.getTime() > startOfDay(maximum).getTime())
-  );
-};
-
-/** True when no day of `year` is selectable. */
-const isYearOutOfRange = (year: number, minimum?: Date, maximum?: Date) =>
-  (!!minimum &&
-    new Date(year, 11, 31).getTime() < startOfDay(minimum).getTime()) ||
-  (!!maximum && new Date(year, 0, 1).getTime() > startOfDay(maximum).getTime());
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({

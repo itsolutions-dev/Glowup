@@ -8,13 +8,13 @@ import React, {
 import {
   View,
   Modal,
-  Pressable,
   StyleSheet,
   useWindowDimensions,
   Platform,
 } from "react-native";
 import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
+import { Backdrop, ClickBoundary } from "./internal/KeyboardFrame";
 import { placeAnchored, type AnchorPosition } from "./internal/anchorPlacement";
 import { useEscapeKey } from "./internal/useEscapeKey";
 
@@ -38,6 +38,11 @@ export interface PopoverProps {
    * screen. Defaults to `{ vertical: "bottom", horizontal: "left" }`.
    */
   anchorPosition?: AnchorPosition;
+  /**
+   * Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the
+   * layer behind it, which closes the popover, `${testID}-backdrop`.
+   */
+  testID?: string;
 }
 
 const Popover = ({
@@ -47,6 +52,7 @@ const Popover = ({
   onDismiss,
   matchAnchorWidth,
   anchorPosition = { vertical: "bottom", horizontal: "left" },
+  testID,
 }: PopoverProps) => {
   const { vertical, horizontal } = anchorPosition;
   const [anchorCoords, setAnchorCoords] = useState({
@@ -104,15 +110,16 @@ const Popover = ({
     horizontal,
   ]);
 
-  // matchAnchorWidth pins the card to the anchor; otherwise the measured width
-  // is only a ceiling and the card sizes to its content.
+  // matchAnchorWidth pins the card to the anchor; otherwise the card sizes to
+  // its content, up to the window. Not up to the measured width: a card held to
+  // it could never grow with a content that changed.
   const { width: safeWidth, ...placement } = pos;
   const sizing = matchAnchorWidth
     ? { width: safeWidth }
-    : { maxWidth: safeWidth };
+    : { maxWidth: window.width - 32 };
 
   return (
-    <View>
+    <View testID={testID}>
       <View ref={anchorRef} collapsable={false}>
         {anchor}
       </View>
@@ -123,8 +130,16 @@ const Popover = ({
         animationType="fade"
         onRequestClose={onDismiss}
       >
-        <Pressable style={styles.overlay} onPress={onDismiss}>
+        <ClickBoundary>
+          <Backdrop
+            onPress={onDismiss}
+            testID={testID ? `${testID}-backdrop` : undefined}
+          />
           <View
+            testID={testID ? `${testID}-card` : undefined}
+            // VoiceOver's two-finger scrub: iOS has no back button, and the
+            // layer that closes the popover is hidden from it.
+            onAccessibilityEscape={onDismiss}
             onLayout={(e) => {
               const { width, height } = e.nativeEvent.layout;
               // Web reports offsetWidth, rounded to an integer: a width rounded
@@ -143,7 +158,7 @@ const Popover = ({
           >
             {children}
           </View>
-        </Pressable>
+        </ClickBoundary>
       </Modal>
     </View>
   );
@@ -153,10 +168,6 @@ export default Popover;
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    overlay: {
-      flex: 1,
-      backgroundColor: "transparent",
-    },
     popoverCard: {
       position: "absolute",
       borderRadius: 12,

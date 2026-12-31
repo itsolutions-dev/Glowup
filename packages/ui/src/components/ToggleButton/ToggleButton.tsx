@@ -37,6 +37,8 @@ export interface ToggleButtonProps {
   /** Accessibility role. The group sets this per its selection mode. */
   accessibilityRole?: "radio" | "checkbox" | "button";
   style?: StyleProp<ViewStyle>;
+  /** Finds the button in tests. */
+  testID?: string;
 }
 
 const ToggleButton = ({
@@ -52,6 +54,7 @@ const ToggleButton = ({
   tooltip,
   accessibilityRole = "button",
   style,
+  testID,
 }: ToggleButtonProps) => {
   const { theme } = useTheme();
 
@@ -62,6 +65,7 @@ const ToggleButton = ({
 
   const button = (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Typography from "./Typography";
@@ -17,6 +17,9 @@ export interface EmptyStateProps {
   title: string;
   description?: string;
   action?: EmptyStateAction;
+  style?: StyleProp<ViewStyle>;
+  /** Finds the empty state in tests (its root view). */
+  testID?: string;
 }
 
 const EmptyState = ({
@@ -24,12 +27,14 @@ const EmptyState = ({
   title,
   description,
   action,
+  style,
+  testID,
 }: EmptyStateProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.container}>
+    <View testID={testID} style={[styles.container, style]}>
       <View style={styles.iconCircle}>
         <Icons name={icon} size={40} color={theme.colors.onSurfaceVariant} />
       </View>

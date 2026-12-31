@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet, ViewStyle } from "react-native";
+import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../providers/ThemeProvider";
 
 export interface DividerProps {
@@ -13,9 +13,11 @@ export interface DividerProps {
   inset?: number;
   /** Line thickness, in pixels. */
   thickness?: number;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Gap between the label and each half of the rule. No label, no gap. */
   contentSpacing?: number;
+  /** Finds the divider in tests (its root view). */
+  testID?: string;
 }
 
 const Divider = ({
@@ -25,6 +27,7 @@ const Divider = ({
   style,
   children,
   contentSpacing = 16,
+  testID,
 }: DividerProps) => {
   const { theme } = useTheme();
 
@@ -48,6 +51,7 @@ const Divider = ({
 
   // A separator to a screen reader, as an <hr> is.
   const a11y = {
+    testID,
     role: "separator",
     "aria-orientation": orientation,
   } as const;
@@ -63,7 +67,7 @@ const Divider = ({
   return (
     <View {...a11y} style={[styles.labelledRule, style]}>
       <View style={[line, styles.segment]} />
-      {typeof label === "string" ? (
+      {typeof label === "string" || typeof label === "number" ? (
         <Text
           style={[
             theme.typography.labelMedium,

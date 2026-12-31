@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useMemo, useState } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -8,7 +8,6 @@ import {
   Text,
   Platform,
 } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useTheme, Theme, getStateColor } from "../providers/ThemeProvider";
 import Button from "./Button";
 import Icons from "./Glyph";
@@ -16,10 +15,11 @@ import { colorRoleTokens } from "./internal/colorRole";
 import {
   ALIGN,
   EDGE_GAP,
-  NO_INSETS,
   SIDE_GAP,
   useInSnackbarStack,
 } from "./internal/SnackbarStack";
+import { useInsets } from "./internal/useInsets";
+import { useReduceMotion } from "./internal/useReduceMotion";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 
 /** What the message is about: it drives the colours and the default icon. */
@@ -83,6 +83,8 @@ export interface SnackbarProps {
   icon?: MaterialCommunityIconsGlyphs;
   /** Accessible name of the close button `onClose` adds. Defaults to `"Close"`. */
   closeLabel?: string;
+  /** Root testID. The action gets `${testID}-action`, the close button `${testID}-close`. */
+  testID?: string;
 }
 
 interface SnackbarColors {
@@ -147,9 +149,11 @@ const Snackbar = ({
   position = "bottom-center",
   icon,
   closeLabel = "Close",
+  testID,
 }: SnackbarProps) => {
   const { theme } = useTheme();
-  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const insets = useInsets();
+  const reduceMotion = useReduceMotion();
   // Under a ToastProvider's stack the stack owns the edge; this one is a row in it.
   const stacked = useInSnackbarStack();
   const [shouldRender, setShouldRender] = React.useState(visible);
@@ -180,27 +184,34 @@ const Snackbar = ({
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: reduceMotion ? 0 : 300,
           useNativeDriver: true,
         }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 40,
-          friction: 8,
-        }),
+        reduceMotion
+          ? Animated.timing(translateYAnim, {
+              toValue: 0,
+              duration: 0,
+              useNativeDriver: true,
+            })
+          : Animated.spring(translateYAnim, {
+              toValue: 0,
+              useNativeDriver: true,
+              tension: 40,
+              friction: 8,
+            }),
       ]).start();
     } else {
       // Hide animation
+      const duration = reduceMotion ? 0 : 250;
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 0,
-          duration: 250,
+          duration,
           useNativeDriver: true,
         }),
         Animated.timing(translateYAnim, {
           toValue: hiddenOffset,
-          duration: 250,
+          duration,
           useNativeDriver: true,
         }),
       ]).start(({ finished }) => {
@@ -208,7 +219,7 @@ const Snackbar = ({
         if (finished) setShouldRender(false);
       });
     }
-  }, [visible, hiddenOffset, fadeAnim, translateYAnim]);
+  }, [visible, hiddenOffset, reduceMotion, fadeAnim, translateYAnim]);
 
   // iOS has no live region: VoiceOver hears the message only when told.
   useEffect(() => {
@@ -247,8 +258,9 @@ const Snackbar = ({
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       // The row spans the window so the snackbar can sit at either side; only
-      // the snackbar itself takes touches.
-      pointerEvents="box-none"
+      // the snackbar itself takes touches, and no more of them once it leaves.
+      pointerEvents={visible ? "box-none" : "none"}
+      testID={testID}
       style={[
         styles.container,
         stacked
@@ -292,6 +304,7 @@ const Snackbar = ({
             }}
             style={styles.actionButton}
             labelStyle={{ color: colors.action }}
+            testID={testID ? `${testID}-action` : undefined}
           >
             {action.label}
           </Button>
@@ -302,6 +315,7 @@ const Snackbar = ({
             accessibilityRole="button"
             accessibilityLabel={closeLabel}
             onPress={close}
+            testID={testID ? `${testID}-close` : undefined}
             style={({ hovered, pressed }: PressableState) => [
               styles.closeButton,
               (pressed || hovered) && {

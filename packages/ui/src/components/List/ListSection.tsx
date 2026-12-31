@@ -27,6 +27,8 @@ export interface ListSectionProps {
    */
   showDividers?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Finds the section in tests (its root view). */
+  testID?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ const ListSection = ({
   gap,
   showDividers = false,
   style,
+  testID,
 }: ListSectionProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -66,7 +69,7 @@ const ListSection = ({
   );
 
   return (
-    <View style={[styles.section, style]}>
+    <View testID={testID} style={[styles.section, style]}>
       {!!title && <ListSubheader>{title}</ListSubheader>}
       {items}
       {divider && <Divider contentSpacing={theme.spacing.s} />}

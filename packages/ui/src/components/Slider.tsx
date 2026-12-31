@@ -14,6 +14,7 @@ import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
 import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { a11yState } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
+import { roundLike } from "./internal/decimals";
 
 /**
  * How a pointer moves the value: `"drag"` only by dragging the thumb,
@@ -27,6 +28,7 @@ interface KeyEventLike {
 }
 
 export interface SliderProps {
+  /** The thumb is at `min` while there is no number. */
   value: number;
   onValueChange: (value: number) => void;
   onSlidingComplete?: (value: number) => void;
@@ -34,6 +36,10 @@ export interface SliderProps {
   max?: number;
   step?: number;
   label?: string;
+  /** The name a screen reader says, for a slider with no `label` drawn. Defaults to `label`. */
+  accessibilityLabel?: string;
+  /** Of the element with the slider's role, for tests. */
+  testID?: string;
   showValueLabel?: boolean;
   /** Draw a tick at every step (requires step > 0). */
   marks?: boolean;
@@ -69,6 +75,8 @@ const Slider = ({
   max = 100,
   step,
   label,
+  accessibilityLabel = label,
+  testID,
   showValueLabel = false,
   marks = false,
   interaction = "both",
@@ -90,12 +98,16 @@ const Slider = ({
   const areaPageX = useRef(0);
   // How far the grab was from the thumb's centre, so a drag does not jump.
   const grabOffset = useRef(0);
+  // What the press set in "click" mode, where the finger may lift elsewhere.
+  const pressed = useRef(0);
 
   const clamp = useCallback(
     (raw: number) => {
-      let next = Math.min(max, Math.max(min, raw));
+      const from = raw == null || Number.isNaN(raw) ? min : raw;
+      let next = Math.min(max, Math.max(min, from));
       if (step && step > 0) {
         next = Math.round((next - min) / step) * step + min;
+        next = roundLike(next, min, step);
         next = Math.min(max, Math.max(min, next));
       }
       return next;
@@ -135,7 +147,8 @@ const Slider = ({
       setDragging(true);
       if (jumps) {
         grabOffset.current = 0;
-        change(valueFromPage(pageX));
+        pressed.current = valueFromPage(pageX);
+        change(pressed.current);
       } else {
         // "drag": the thumb was grabbed, keep the grip where it was.
         grabOffset.current = (locationX ?? thumbCentre) - thumbCentre;
@@ -160,10 +173,12 @@ const Slider = ({
     (event: GestureResponderEvent) => {
       setDragging(false);
       onSlidingComplete?.(
-        valueFromPage(event.nativeEvent.pageX - grabOffset.current),
+        dragsThumb
+          ? valueFromPage(event.nativeEvent.pageX - grabOffset.current)
+          : pressed.current,
       );
     },
-    [onSlidingComplete, valueFromPage],
+    [onSlidingComplete, dragsThumb, valueFromPage],
   );
 
   const handleTerminate = useCallback(() => {
@@ -236,7 +251,7 @@ const Slider = ({
       ? ({
           role: "slider",
           tabIndex: disabled ? -1 : 0,
-          "aria-label": label,
+          "aria-label": accessibilityLabel,
           "aria-valuemin": min,
           "aria-valuemax": max,
           "aria-valuenow": clamp(value),
@@ -248,7 +263,7 @@ const Slider = ({
         } as object)
       : {
           accessibilityRole: "adjustable" as const,
-          accessibilityLabel: label,
+          accessibilityLabel,
           accessibilityValue: { min, max, now: clamp(value) },
           accessibilityActions: [
             { name: "increment" as const },
@@ -305,6 +320,7 @@ const Slider = ({
 
       <View
         ref={areaRef}
+        testID={testID}
         style={styles.touchArea}
         {...a11yState("slider", { disabled })}
         {...semantics}

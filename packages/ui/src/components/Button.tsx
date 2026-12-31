@@ -29,7 +29,7 @@ import {
   useFormSubmitting,
   useRegisterSubmitButton,
 } from "./Form";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 import { warnOnce } from "./internal/devWarning";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
@@ -200,6 +200,10 @@ const Button = ({
 
   const isInteractive = !isDisabled && !isLoading && !busy;
 
+  const name =
+    accessibilityLabel || (typeof children === "string" ? children : undefined);
+  const count = badge && badge > 0 ? String(badge) : undefined;
+
   // Icons are never read, so an icon-only button has no name of its own.
   if (!accessibilityLabel && children == null && iconName) {
     warnOnce(
@@ -209,16 +213,15 @@ const Button = ({
 
   return (
     <Pressable
-      accessibilityLabel={
-        accessibilityLabel ||
-        (typeof children === "string" ? children : undefined)
-      }
+      // Without a name of its own the button is read from its content, the
+      // count included.
+      accessibilityLabel={name && nameWithValue(name, count)}
       accessibilityHint={accessibilityHint}
       accessibilityRole="button"
       {...a11yState(
         "button",
         { disabled: isDisabled, busy: isLoading || busy },
-        badge ? { text: String(badge) } : undefined,
+        count ? { text: count } : undefined,
       )}
       testID={testID}
       // A no-op rather than undefined while busy: the Pressable stays enabled,
@@ -290,7 +293,8 @@ const Button = ({
               <Icons
                 name={iconName}
                 size={size || theme.shape.medium}
-                style={[styles.icon, { color: on }, iconStyle]}
+                color={on}
+                style={iconStyle}
               />
             )}
             {children != null && children !== "" && (
@@ -298,7 +302,7 @@ const Button = ({
                 {children}
               </Text>
             )}
-            {!!badge && badge > 0 && (
+            {!!count && (
               <View style={styles.badgeSlot}>
                 <Badge count={badge} />
               </View>
@@ -307,7 +311,8 @@ const Button = ({
               <Icons
                 name={iconName}
                 size={size || theme.shape.medium}
-                style={[styles.icon, { color: on }, iconStyle]}
+                color={on}
+                style={iconStyle}
               />
             )}
           </>
@@ -358,5 +363,4 @@ const makeStyles = (theme: Theme) =>
       alignSelf: "stretch",
       width: "auto",
     },
-    icon: {},
   });

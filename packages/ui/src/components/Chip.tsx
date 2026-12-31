@@ -45,6 +45,8 @@ export interface ChipProps {
    */
   accessibilityRole?: "button" | "radio" | "checkbox";
   style?: object;
+  /** The accessible name, in place of `label`: for a label that is an abbreviation. */
+  accessibilityLabel?: string;
   /**
    * Report presses: a `"checkbox"` chip toggles, a `"radio"` one selects to `ThemeProvider`'s `onInteractionFeedback` (haptics).
    * Defaults to true.
@@ -62,7 +64,7 @@ const Chip = ({
   onClick,
   onClose,
   icon,
-  selected = false,
+  selected,
   disabled = false,
   variant = "filled",
   color,
@@ -73,6 +75,7 @@ const Chip = ({
   style = {},
   feedback = true,
   testID,
+  accessibilityLabel,
 }: ChipProps) => {
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
@@ -135,7 +138,7 @@ const Chip = ({
     on,
   );
   const currentBg =
-    bodyPressed || bodyHovered
+    (bodyPressed || bodyHovered) && !disabled
       ? stateLayer({ pressed: bodyPressed, hovered: bodyHovered })
       : bg;
 
@@ -162,6 +165,37 @@ const Chip = ({
         ? 0
         : theme.shape.medium;
 
+  // What sits on the fill, greyed while disabled.
+  const contentColor = [{ color: on }, disabled && styles.disabledText];
+  const content = (
+    <>
+      {!!icon && (
+        <Icons
+          name={icon}
+          size={iconSize}
+          style={[styles.icon, contentColor]}
+        />
+      )}
+      <Text
+        style={[
+          styles.label,
+          size === "small" && styles.labelSmall,
+          contentColor,
+        ]}
+      >
+        {label}
+      </Text>
+      {selected && (
+        <Icons
+          name="check"
+          size={iconSize}
+          style={[styles.checkIcon, contentColor]}
+        />
+      )}
+    </>
+  );
+  const name = accessibilityLabel ?? label;
+
   return (
     // Plain container: keeps the close icon a SIBLING of the body press target
     // instead of a descendant, so react-native-web never nests <button> in <button>.
@@ -170,7 +204,6 @@ const Chip = ({
         styles.container,
         size === "small" && styles.containerSmall,
         size === "large" && styles.containerLarge,
-        style,
         {
           height,
           borderRadius,
@@ -178,67 +211,58 @@ const Chip = ({
           ...glow,
           opacity: disabled ? 0.38 : 1,
         },
+        style,
       ]}
     >
-      <Pressable
-        testID={testID}
-        onPress={() => {
-          if (disabled || !onClick) return;
-          emitFeedback(
-            accessibilityRole === "checkbox"
-              ? "toggle"
-              : accessibilityRole === "radio"
-                ? "selection"
-                : "press",
-          );
-          onClick();
-        }}
-        onHoverIn={() => setBodyHovered(true)}
-        onHoverOut={() => setBodyHovered(false)}
-        onPressIn={() => setBodyPressed(true)}
-        onPressOut={() => setBodyPressed(false)}
-        disabled={disabled}
-        accessibilityRole={
-          onClick ? (accessibilityRole ?? "button") : undefined
-        }
-        accessibilityLabel={label}
-        {...a11yState(
-          onClick ? (accessibilityRole ?? "button") : undefined,
-          accessibilityRole === "radio" || accessibilityRole === "checkbox"
-            ? { disabled, checked: selected }
-            : { disabled, selected },
-        )}
-        style={styles.content}
-        {...(Platform.OS === "android" && {
-          android_ripple: { color: rippleColor },
-        })}
-      >
-        {!!icon && (
-          <Icons
-            name={icon}
-            size={iconSize}
-            color={on}
-            style={[styles.icon, disabled && styles.disabledText]}
-          />
-        )}
-        <Text
-          style={[
-            styles.label,
-            size === "small" && styles.labelSmall,
-            disabled && styles.disabledText,
-          ]}
+      {onClick ? (
+        <Pressable
+          testID={testID}
+          onPress={() => {
+            emitFeedback(
+              accessibilityRole === "checkbox"
+                ? "toggle"
+                : accessibilityRole === "radio"
+                  ? "selection"
+                  : "press",
+            );
+            onClick();
+          }}
+          onHoverIn={() => setBodyHovered(true)}
+          onHoverOut={() => setBodyHovered(false)}
+          onPressIn={() => setBodyPressed(true)}
+          onPressOut={() => setBodyPressed(false)}
+          disabled={disabled}
+          accessibilityRole={accessibilityRole ?? "button"}
+          accessibilityLabel={name}
+          {...a11yState(
+            accessibilityRole ?? "button",
+            accessibilityRole === "radio" || accessibilityRole === "checkbox"
+              ? { disabled, checked: !!selected }
+              : { disabled, selected },
+          )}
+          style={styles.content}
+          {...(Platform.OS === "android" && {
+            android_ripple: { color: rippleColor },
+          })}
         >
-          {label}
-        </Text>
-        {selected && (
-          <Icons
-            name="check"
-            size={iconSize}
-            color={on}
-            style={[styles.checkIcon, disabled && styles.disabledText]}
-          />
-        )}
-      </Pressable>
+          {content}
+        </Pressable>
+      ) : (
+        // A tag, not a control: a Pressable took the tap meant for the row the
+        // chip sits in, and was one more stop for the Tab key.
+        <View
+          testID={testID}
+          accessible
+          accessibilityLabel={name}
+          {...a11yState(undefined, {
+            disabled: disabled || undefined,
+            selected,
+          })}
+          style={styles.content}
+        >
+          {content}
+        </View>
+      )}
       {onClose && (
         <Pressable
           testID={testID && `${testID}-close`}
@@ -257,8 +281,7 @@ const Chip = ({
           <Icons
             name="close"
             size={iconSize}
-            color={on}
-            style={[styles.closeIcon, disabled && styles.disabledText]}
+            style={[styles.closeIcon, contentColor]}
           />
         </Pressable>
       )}
@@ -296,22 +319,18 @@ const makeStyles = (theme: Theme) =>
     },
     label: {
       ...theme.typography.labelLarge,
-      color: theme.colors.primary,
     },
     labelSmall: {
       ...theme.typography.labelMedium,
     },
     icon: {
       marginRight: theme.spacing.s,
-      color: theme.colors.primary,
     },
     checkIcon: {
       marginLeft: theme.spacing.xs,
-      color: theme.colors.primary,
     },
     closeIcon: {
       marginLeft: theme.spacing.xs,
-      color: theme.colors.primary,
     },
     disabledText: {
       color: theme.colors.onSurfaceVariant, // "#79747E",

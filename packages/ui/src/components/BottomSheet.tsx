@@ -19,7 +19,8 @@ import {
 import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { ToastLayer } from "./internal/ToastLayer";
-import KeyboardFrame from "./internal/KeyboardFrame";
+import KeyboardFrame, { Backdrop } from "./internal/KeyboardFrame";
+import { useInsets } from "./internal/useInsets";
 import { useReduceMotion } from "./internal/useReduceMotion";
 import Typography from "./Typography";
 import IconButton from "./IconButton";
@@ -48,6 +49,7 @@ export interface BottomSheetProps {
   dismissOnScrimTap?: boolean;
   /** Max sheet height as a fraction of the window height. */
   maxHeightRatio?: number;
+  /** Root testID. The scrim gets `${testID}-scrim`, the close button `${testID}-close`. */
   testID?: string;
 }
 
@@ -69,6 +71,7 @@ const BottomSheet = ({
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const window = useWindowDimensions();
+  const insets = useInsets();
   const reduceMotion = useReduceMotion();
   const duration = reduceMotion ? 0 : 250;
 
@@ -134,12 +137,41 @@ const BottomSheet = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, translateY, scrimOpacity]);
 
+  // What the drag handlers read. On its way out the sheet answers no drag: one
+  // would stop the exit, and leave an invisible sheet over the app.
+  const live = useRef({ visible });
+  useEffect(() => {
+    live.current = { visible };
+  });
+
+  const springBack = useCallback(
+    () =>
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 60,
+        friction: 12,
+      }).start(),
+    [translateY],
+  );
+
+  // A drag past the threshold asks the app to flip `visible`. If it does not,
+  // the sheet must not stay where it was dropped: this runs in the commit that
+  // carries the answer, so `visible` is already false when it did.
+  const [dragCloses, setDragCloses] = useState(0);
+  useEffect(() => {
+    if (dragCloses > 0 && visible) springBack();
+    // Only a new drag-close is a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragCloses]);
+
   const handleDragStart = useCallback((event: GestureResponderEvent) => {
     dragStartY.current = event.nativeEvent.pageY;
   }, []);
 
   const handleDragMove = useCallback(
     (event: GestureResponderEvent) => {
+      if (!live.current.visible) return;
       const dy = event.nativeEvent.pageY - dragStartY.current;
       translateY.setValue(Math.max(0, dy));
     },
@@ -148,20 +180,22 @@ const BottomSheet = ({
 
   const handleDragEnd = useCallback(
     (event: GestureResponderEvent) => {
+      if (!live.current.visible) return;
       const dy = event.nativeEvent.pageY - dragStartY.current;
       if (dy > DISMISS_THRESHOLD) {
         onClose();
+        setDragCloses((n) => n + 1);
       } else {
-        Animated.spring(translateY, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 60,
-          friction: 12,
-        }).start();
+        springBack();
       }
     },
-    [translateY, onClose],
+    [springBack, onClose],
   );
+
+  // The system took the touch over: that is no request to close.
+  const handleDragTerminate = useCallback(() => {
+    if (live.current.visible) springBack();
+  }, [springBack]);
 
   if (!shouldRender) return null;
 
@@ -171,15 +205,28 @@ const BottomSheet = ({
       transparent
       animationType="none"
       onRequestClose={onClose}
+      // react-native-web spreads it on its `role="dialog"`.
+      aria-label={title || undefined}
     >
       <KeyboardFrame>
-        <View style={styles.root} testID={testID}>
+        <View
+          style={styles.root}
+          testID={testID}
+          // A second tap while it leaves must not press anything again.
+          pointerEvents={visible ? "auto" : "none"}
+        >
           <Animated.View style={[styles.scrim, { opacity: scrimOpacity }]}>
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPress={dismissOnScrimTap ? onClose : undefined}
-              accessibilityLabel={closeText ?? "Close bottom sheet"}
-            />
+            {dismissOnScrimTap ? (
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={onClose}
+                accessibilityLabel={closeText ?? "Close bottom sheet"}
+                testID={testID ? `${testID}-scrim` : undefined}
+              />
+            ) : (
+              // A scrim that does nothing is not a control.
+              <Backdrop testID={testID ? `${testID}-scrim` : undefined} />
+            )}
           </Animated.View>
 
           <Animated.View
@@ -187,6 +234,7 @@ const BottomSheet = ({
               styles.sheet,
               {
                 maxHeight: window.height * maxHeightRatio,
+                paddingBottom: theme.spacing.l + insets.bottom,
                 transform: [{ translateY }],
               },
             ]}
@@ -200,7 +248,7 @@ const BottomSheet = ({
                 onResponderGrant={handleDragStart}
                 onResponderMove={handleDragMove}
                 onResponderRelease={handleDragEnd}
-                onResponderTerminate={handleDragEnd}
+                onResponderTerminate={handleDragTerminate}
               >
                 <View style={styles.handle} />
               </View>
@@ -221,6 +269,7 @@ const BottomSheet = ({
                     icon="close"
                     accessibilityLabel={closeText ?? "Close"}
                     onClick={onClose}
+                    testID={testID ? `${testID}-close` : undefined}
                   />
                 )}
               </View>
@@ -269,8 +318,10 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceContainerLow,
       borderTopLeftRadius: theme.shape.extraLarge,
       borderTopRightRadius: theme.shape.extraLarge,
-      paddingBottom: theme.spacing.l,
       width: "100%",
+      // With the keyboard open there is less room than `maxHeight` allows: the
+      // content scrolls instead of pushing the title off the top.
+      flexShrink: 1,
       alignSelf: "center",
       maxWidth: 640,
       ...Platform.select({

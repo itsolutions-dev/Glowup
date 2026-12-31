@@ -248,7 +248,6 @@ const makeStyles = (theme: Theme, dense: boolean, multiline: boolean) =>
       marginBottom: dense ? 12 : 20,
     },
     inputContainer: {
-      minHeight: 52,
       borderRadius: 12,
       paddingHorizontal: 16,
       flexDirection: "row",

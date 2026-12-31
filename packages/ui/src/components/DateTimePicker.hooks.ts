@@ -22,6 +22,12 @@ import type {
   PickerSurfaceProps,
 } from "./DateTimePicker.surface";
 
+// Stable, so a picker without a value does not redo its work at every render.
+const NO_DATES: Date[] = [];
+
+const validOrNull = (date: Date | null | undefined) =>
+  date && !Number.isNaN(date.getTime()) ? date : null;
+
 /**
  * Everything the native and the web picker need in common: locale resolution,
  * the field's display text, typed entry, and turning a confirmed draft (or, in
@@ -37,6 +43,7 @@ const usePickerController = (props: DateTimePickerProps) => {
     validRange,
     isDateDisabled,
     inputEnabled = true,
+    use24HourClock,
   } = props;
 
   const locale = localeProp ?? getDeviceLocale();
@@ -57,11 +64,13 @@ const usePickerController = (props: DateTimePickerProps) => {
   const rangeProps = props as RangeDateTimePickerProps;
   const multipleProps = props as MultipleDateTimePickerProps;
 
-  const range = selectionMode === "range" ? rangeProps.value : EMPTY_RANGE;
-  const dates = useMemo(
-    () => (selectionMode === "multiple" ? multipleProps.value : []),
-    [selectionMode, multipleProps.value],
-  );
+  // A `FormField` hands `undefined` to a field its form starts without, whatever
+  // the types say.
+  const singleValue =
+    selectionMode === "single" ? validOrNull(single.value) : null;
+  const range = (selectionMode === "range" && rangeProps.value) || EMPTY_RANGE;
+  const dates =
+    (selectionMode === "multiple" && multipleProps.value) || NO_DATES;
 
   /** The text the closed field shows. */
   const displayValue = useMemo(() => {
@@ -86,17 +95,24 @@ const usePickerController = (props: DateTimePickerProps) => {
       }
       return labels.selectedCount.replace("{{count}}", String(dates.length));
     }
-    return single.value
-      ? formatDateTime(single.value, mode, locale, relativeLabels)
+    return singleValue
+      ? formatDateTime(
+          singleValue,
+          mode,
+          locale,
+          relativeLabels,
+          use24HourClock,
+        )
       : "";
   }, [
     selectionMode,
     range,
     dates,
-    single.value,
+    singleValue,
     mode,
     locale,
     relativeLabels,
+    use24HourClock,
     labels,
   ]);
 
@@ -108,8 +124,8 @@ const usePickerController = (props: DateTimePickerProps) => {
     if (selectionMode === "multiple") {
       return { selectionMode: "multiple", value: dates };
     }
-    return { selectionMode: "single", value: single.value };
-  }, [selectionMode, range, dates, single.value]);
+    return { selectionMode: "single", value: singleValue };
+  }, [selectionMode, range, dates, singleValue]);
 
   const handleConfirm = useCallback(
     (confirmed: PickerSelection) => {
@@ -122,13 +138,19 @@ const usePickerController = (props: DateTimePickerProps) => {
         return;
       }
       if (confirmed.value) {
-        single.onChange(clampDate(confirmed.value, minimumDate, maximumDate));
+        // A date is a whole day, and the calendar only offers the allowed ones;
+        // the bounds' own time of day is for the clock.
+        single.onChange(
+          mode === "date"
+            ? confirmed.value
+            : clampDate(confirmed.value, minimumDate, maximumDate),
+        );
       }
     },
     // Reading the callbacks off the props object keeps this stable across the
     // three shapes without re-deriving the union on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [props.onChange, minimumDate, maximumDate],
+    [props.onChange, mode, minimumDate, maximumDate],
   );
 
   // --- Typed entry in the closed field --------------------------------------
@@ -141,11 +163,19 @@ const usePickerController = (props: DateTimePickerProps) => {
 
   const fieldText =
     inputText ??
-    (single.value && fieldEditable
-      ? formatDateInput(single.value, locale)
-      : "");
+    (singleValue && fieldEditable ? formatDateInput(singleValue, locale) : "");
 
   const [inputError, setInputError] = useState<string | undefined>();
+
+  // A value set by the app (a form reset, a "today" button) replaces what was
+  // left half-typed, and its error.
+  const valueTime = singleValue?.getTime();
+  const [shownTime, setShownTime] = useState(valueTime);
+  if (valueTime !== shownTime) {
+    setShownTime(valueTime);
+    setInputText(null);
+    setInputError(undefined);
+  }
 
   const handleInputChange = useCallback((text: string) => {
     setInputText(text);
@@ -189,8 +219,6 @@ const usePickerController = (props: DateTimePickerProps) => {
     displayValue,
     selection,
     handleConfirm,
-    minimumDate,
-    maximumDate,
     fieldEditable,
     fieldText,
     inputHint,
@@ -220,6 +248,7 @@ export const usePickerParts = (props: DateTimePickerProps) => {
     helperText,
     clearable,
     onClear,
+    onBlur,
     validRange,
     isDateDisabled,
     labels: labelOverrides,
@@ -268,7 +297,10 @@ export const usePickerParts = (props: DateTimePickerProps) => {
     editable: controller.fieldEditable,
     inputValue: controller.fieldText,
     onInputChange: controller.handleInputChange,
-    onInputBlur: controller.handleInputBlur,
+    onInputBlur: () => {
+      controller.handleInputBlur();
+      onBlur?.();
+    },
     // The app's own placeholder wins over the typing hint.
     inputPlaceholder: placeholder ?? controller.inputHint,
     openAccessibilityLabel: controller.labels.openPicker,

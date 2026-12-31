@@ -47,8 +47,17 @@ const isBlob = (value: unknown): value is Blob =>
   typeof Blob !== "undefined" && value instanceof Blob;
 
 // The last part of an address, without its query: `.../report.pdf?x=1` is `report.pdf`.
-const nameFromUrl = (url: string) =>
-  decodeURIComponent(url.split(/[?#]/)[0].split("/").pop() ?? "") || "download";
+const nameFromUrl = (url: string) => {
+  const part = url.split(/[?#]/)[0].split("/").pop() ?? "";
+  let name = part;
+  try {
+    name = decodeURIComponent(part);
+  } catch {
+    // A bare "%" ("100%.pdf") is not an escape: the name as it is.
+  }
+  // An encoded slash would make a path of it, in the hands of a `save` writer.
+  return name.replace(/[/\\]/g, "_") || "download";
+};
 
 /** Turns what the caller gave into a file: serialises an object, fetches a `url` on web. */
 const resolveFile = async ({
@@ -128,12 +137,14 @@ const saveOnWeb = (file: DownloadFile) => {
 };
 
 // The native default: the system share sheet, with the text (or the link).
+// `false` when it was closed without a choice, which only iOS tells.
 const saveOnNative = async (file: DownloadFile) => {
+  let result;
   if (typeof file.data === "string") {
-    await Share.share({ message: file.data, title: file.name });
+    result = await Share.share({ message: file.data, title: file.name });
   } else if (file.url) {
     // `url` is iOS only; Android shares the link as the message.
-    await Share.share(
+    result = await Share.share(
       Platform.OS === "ios"
         ? { url: file.url, title: file.name }
         : { message: file.url, title: file.name },
@@ -143,6 +154,7 @@ const saveOnNative = async (file: DownloadFile) => {
       "Saving a binary file on this platform needs a `save` writer",
     );
   }
+  return result?.action !== Share.dismissedAction;
 };
 
 /** What `useDownload` takes: the `save`, `onDownload` and `onError` of `DownloadProps`. */
@@ -152,7 +164,11 @@ export type UseDownloadOptions = Pick<
 >;
 
 export interface UseDownloadResult {
-  /** Saves a file. Resolves `true` once it was saved, `false` if it failed (the reason is `error`, and `onError`'s). */
+  /**
+   * Saves a file. Resolves `true` once it was saved, `false` if it failed (the
+   * reason is `error`, and `onError`'s) or the iOS share sheet was closed
+   * without a choice (no `error`, and neither handler is called).
+   */
   download: (source: DownloadSource) => Promise<boolean>;
   /** True while a file is being fetched and saved. */
   downloading: boolean;
@@ -183,9 +199,9 @@ export const useDownload = ({
       setError(undefined);
       try {
         const file = await resolveFile(source);
-        await (save ?? (Platform.OS === "web" ? saveOnWeb : saveOnNative))(
-          file,
-        );
+        if (save) await save(file);
+        else if (Platform.OS === "web") saveOnWeb(file);
+        else if (!(await saveOnNative(file))) return false;
         onDownload?.(file);
         return true;
       } catch (reason) {

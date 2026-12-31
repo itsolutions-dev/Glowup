@@ -8,6 +8,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { useTheme } from "../providers/ThemeProvider";
+import { useReduceMotion } from "./internal/useReduceMotion";
 
 type SkeletonVariant = "rect" | "circle" | "text";
 
@@ -19,7 +20,7 @@ export interface SkeletonProps {
   style?: StyleProp<ViewStyle>;
   /** Pulse animation duration for a full cycle (ms). */
   duration?: number;
-  /** false renders a static placeholder (no pulse). */
+  /** false renders a static placeholder (no pulse), as when the OS asks for reduced motion. */
   animate?: boolean;
   /**
    * `"list"`: `count` rounded rows stacked `gap` apart, the placeholder of a
@@ -101,9 +102,13 @@ const Bone = ({
   // useState lazy init instead of useAnimatedValue: react-native-web
   // does not export it
   const [opacity] = useState(() => new Animated.Value(0.4));
+  const reduceMotion = useReduceMotion();
+  const pulses = animate && !reduceMotion;
+  // Never 0: a loop of steps that end at once does not return, on the web.
+  const half = Math.max(1, duration / 2);
 
   useEffect(() => {
-    if (!animate) {
+    if (!pulses) {
       opacity.setValue(0.6);
       return;
     }
@@ -111,7 +116,7 @@ const Bone = ({
       Animated.sequence([
         Animated.timing(opacity, {
           toValue: 1,
-          duration: duration / 2,
+          duration: half,
           useNativeDriver: true,
           // An endless loop holds no interaction handle, or runAfterInteractions (a FlatList's
           // render batches) waits for it forever.
@@ -119,7 +124,7 @@ const Bone = ({
         }),
         Animated.timing(opacity, {
           toValue: 0.4,
-          duration: duration / 2,
+          duration: half,
           useNativeDriver: true,
           isInteraction: false,
         }),
@@ -127,7 +132,7 @@ const Bone = ({
     );
     animation.start();
     return () => animation.stop();
-  }, [opacity, duration, animate]);
+  }, [opacity, half, pulses]);
 
   const variantStyle = useMemo<ViewStyle>(() => {
     switch (variant) {

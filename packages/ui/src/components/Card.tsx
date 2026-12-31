@@ -14,6 +14,7 @@ import {
   getFocusRing,
 } from "../providers/ThemeProvider";
 import { PressableState } from "./types";
+import { a11yState } from "./internal/a11yState";
 import CardActions from "./CardParts/CardActions";
 import CardContent from "./CardParts/CardContent";
 import CardCover from "./CardParts/CardCover";
@@ -26,10 +27,17 @@ export interface CardProps {
   accessibilityLabel?: string;
   /** Draws the card as the chosen one of a set (a primary border) and says so to screen readers. */
   selected?: boolean;
+  /**
+   * Fades the card and stops it being pressed. The buttons in its
+   * `Card.Actions` are not disabled with it: they are controls of their own.
+   */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Finds the card in tests: on its pressable area (the whole card when it has no `Card.Actions`). */
   testID?: string;
 }
+
+const IDLE = { hovered: false, pressed: false };
 
 const CardBase = ({
   children,
@@ -38,6 +46,7 @@ const CardBase = ({
   style,
   accessibilityLabel,
   selected,
+  disabled = false,
   testID,
 }: CardProps) => {
   const { theme } = useTheme();
@@ -61,7 +70,7 @@ const CardBase = ({
   const actions = onClick
     ? parts.filter((c) => React.isValidElement(c) && c.type === CardActions)
     : [];
-  const [state, setState] = useState({ hovered: false, pressed: false });
+  const [state, setState] = useState(IDLE);
 
   const frame = ({ hovered, pressed }: PressableState) => [
     styles.base,
@@ -72,23 +81,18 @@ const CardBase = ({
 
     hovered && styles.hovered,
     pressed && styles.pressed,
-    onClick && Platform.OS === "web" && { cursor: "pointer" },
+    onClick && !disabled && Platform.OS === "web" && { cursor: "pointer" },
     selectedStyle,
+    disabled && styles.disabled,
     style,
   ];
   const buttonProps = {
     testID,
     onPress: onClick,
-    disabled: !onClick,
-    accessibilityRole: onClick ? ("button" as const) : undefined,
+    disabled,
+    accessibilityRole: "button" as const,
     accessibilityLabel,
-    // A button that stays chosen: aria-pressed on the web (aria-selected is
-    // not valid there), the selected state on iOS and Android.
-    ...((selected === undefined
-      ? null
-      : Platform.OS === "web"
-        ? { "aria-pressed": selected }
-        : { "aria-selected": selected }) as object),
+    ...a11yState("button", { selected, disabled }),
   };
 
   // A card nothing opens is a plain frame: a disabled Pressable put
@@ -98,7 +102,7 @@ const CardBase = ({
       <View
         testID={testID}
         accessibilityLabel={accessibilityLabel}
-        style={frame({ hovered: false, pressed: false })}
+        style={frame(IDLE)}
       >
         <View style={styles.content}>{children}</View>
       </View>
@@ -116,7 +120,7 @@ const CardBase = ({
   const track = (patch: Partial<typeof state>) => () =>
     setState((s) => ({ ...s, ...patch }));
   return (
-    <View style={frame(state)}>
+    <View style={frame(disabled ? IDLE : state)}>
       <Pressable
         {...buttonProps}
         onHoverIn={track({ hovered: true })}
@@ -179,6 +183,9 @@ const makeStyles = (theme: Theme) =>
     pressed: {
       transform: [{ scale: 0.98 }],
       opacity: 0.95,
+    },
+    disabled: {
+      opacity: 0.38,
     },
     content: {
       flex: 1,

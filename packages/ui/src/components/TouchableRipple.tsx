@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { getStateColor, useTheme } from "../providers/ThemeProvider";
 import { PressableState } from "./types";
+import { focusVisible } from "./internal/focusVisible";
 
 export interface TouchableRippleProps extends Omit<
   PressableProps,
@@ -54,7 +55,7 @@ const TouchableRipple = ({
   const layer = useStateLayer(base, on);
 
   const resolveBackground = (state: PressableState) =>
-    disabled || !(state.pressed || state.hovered || state.focused)
+    disabled || !(state.pressed || state.hovered || focusVisible(state.focused))
       ? borderless
         ? "transparent"
         : base
@@ -112,7 +113,7 @@ export const useStateLayer = (
     if (disabled) return baseColor;
     if (pressed) return layers.press;
     if (hovered) return layers.hover;
-    if (focused) return layers.focus;
+    if (focusVisible(focused)) return layers.focus;
     return baseColor;
   };
 };

@@ -10,6 +10,7 @@ import {
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Button from "./Button";
+import { colorRoleTokens } from "./internal/colorRole";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 
 export interface BannerAction {
@@ -17,7 +18,7 @@ export interface BannerAction {
   onPress: () => void;
 }
 
-type BannerType = "default" | "info" | "warning" | "error";
+type BannerType = "default" | "info" | "success" | "warning" | "error";
 
 export interface BannerProps {
   visible: boolean;
@@ -25,15 +26,24 @@ export interface BannerProps {
   icon?: MaterialCommunityIconsGlyphs;
   /** Up to two actions, rendered right-aligned below the message. */
   actions?: BannerAction[];
+  /**
+   * What the message is about: it sets the colours and the default icon.
+   * Defaults to `"default"`, the neutral surface with no icon.
+   */
   type?: BannerType;
   /** Show a close (X) button; requires onDismiss. */
   dismissable?: boolean;
   onDismiss?: () => void;
+  /** Accessible name of the close button. Defaults to `"Dismiss banner"`. */
+  closeLabel?: string;
+  /** Root testID. The close button gets `${testID}-close`. */
+  testID?: string;
 }
 
 const DEFAULT_ICONS: Record<BannerType, MaterialCommunityIconsGlyphs | null> = {
   default: null,
   info: "information-outline",
+  success: "check-circle-outline",
   warning: "alert-outline",
   error: "alert-circle-outline",
 };
@@ -46,6 +56,8 @@ const Banner = ({
   type = "default",
   dismissable,
   onDismiss,
+  closeLabel = "Dismiss banner",
+  testID,
 }: BannerProps) => {
   const { theme } = useTheme();
   const { styles, iconColor } = useMemo(
@@ -76,6 +88,7 @@ const Banner = ({
   return (
     <View
       style={styles.container}
+      testID={testID}
       role={isWeb ? "status" : undefined}
       accessibilityRole={isWeb ? undefined : "alert"}
       accessibilityLiveRegion="polite"
@@ -96,7 +109,8 @@ const Banner = ({
           <Pressable
             onPress={onDismiss}
             accessibilityRole="button"
-            accessibilityLabel="Dismiss banner"
+            accessibilityLabel={closeLabel}
+            testID={testID ? `${testID}-close` : undefined}
             style={({ pressed, hovered }: PressableState) => [
               styles.closeButton,
               { opacity: pressed ? 0.7 : hovered ? 0.5 : 1 },
@@ -128,23 +142,17 @@ const Banner = ({
 export default Banner;
 
 const makeStyles = (theme: Theme, type: BannerType) => {
-  let backgroundColor = theme.colors.surfaceContainerLow;
-  let textColor = theme.colors.onSurface;
-  let iconColor = theme.colors.primary;
-
-  if (type === "error") {
-    backgroundColor = theme.colors.errorContainer;
-    textColor = theme.colors.onErrorContainer;
-    iconColor = theme.colors.error;
-  } else if (type === "warning") {
-    backgroundColor = theme.colors.warningContainer;
-    textColor = theme.colors.onWarningContainer;
-    iconColor = theme.colors.warning;
-  } else if (type === "info") {
-    backgroundColor = theme.colors.infoContainer;
-    textColor = theme.colors.onInfoContainer;
-    iconColor = theme.colors.info;
-  }
+  const {
+    main: iconColor,
+    container: backgroundColor,
+    onContainer: textColor,
+  } = type === "default"
+    ? {
+        main: theme.colors.primary,
+        container: theme.colors.surfaceContainerLow,
+        onContainer: theme.colors.onSurface,
+      }
+    : colorRoleTokens(theme, type);
 
   const styles = StyleSheet.create({
     container: {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -6,11 +6,14 @@ import {
   StyleSheet,
   Pressable,
   ImageSourcePropType,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
 import { useTheme, Theme, getFocusRing } from "../providers/ThemeProvider";
 
 import Icons from "./Glyph";
 import Tooltip from "./Tooltip";
+import { imageSourceKey } from "./internal/imageSource";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 
 const SIZES = { small: 32, medium: 40, large: 56 } as const;
@@ -18,7 +21,8 @@ const SIZES = { small: 32, medium: 40, large: 56 } as const;
 export interface AvatarProps {
   source?: ImageSourcePropType;
   /**
-   * Initials are drawn from it when there is no `source`, and it is shown as a
+   * Initials are drawn from it when there is no `source`, or when the picture
+   * fails to load, and it is shown as a
    * tooltip on hover (web) or long press (native).
    */
   name?: string;
@@ -31,6 +35,15 @@ export interface AvatarProps {
   status?: "online" | "offline" | "busy" | "away" | null;
   /** Shape: full circle, rounded corners, or square. */
   variant?: "circular" | "rounded" | "square";
+  /**
+   * The accessible name, in place of the one made from `name` and `status`
+   * ("Ada Lovelace Avatar, busy").
+   */
+  accessibilityLabel?: string;
+  /** Style of the box around the avatar and its status dot. */
+  style?: StyleProp<ViewStyle>;
+  /** Finds the avatar in tests: on the picture, which carries its name and role. */
+  testID?: string;
 }
 
 const Avatar = ({
@@ -43,20 +56,28 @@ const Avatar = ({
   textColor,
   status,
   variant = "circular",
+  accessibilityLabel,
+  style,
+  testID,
 }: AvatarProps) => {
   const getInitials = (fullName: string | undefined | null) => {
     if (!fullName || typeof fullName !== "string" || fullName.trim() === "")
       return null;
     const parts = fullName.trim().split(/\s+/);
+    // Whole characters: half an emoji is drawn as a box.
     return parts
-      .map((n) => n[0])
+      .slice(0, 2)
+      .map((n) => Array.from(n)[0])
       .join("")
-      .toUpperCase()
-      .substring(0, 2);
+      .toUpperCase();
   };
 
   const size = typeof sizeProp === "number" ? sizeProp : SIZES[sizeProp];
   const initials = getInitials(name);
+  const sourceKey = imageSourceKey(source);
+  // The source that failed, not a flag: a new one gets its own attempt.
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const showsPicture = !!sourceKey && sourceKey !== failedKey;
   const fontSize = size * 0.4;
 
   const { theme } = useTheme();
@@ -80,54 +101,80 @@ const Avatar = ({
         ? theme.shape.medium
         : 0;
 
-  const avatar = (
-    <View style={{ width: size, height: size }}>
-      <Pressable
-        onPress={onClick}
-        // Without onClick it is a picture: `disabled` would make TalkBack say
-        // "Image. disabled", as if a control were switched off.
-        accessibilityRole={onClick ? "button" : "image"}
-        accessibilityLabel={name ? `${name} Avatar` : "User Avatar"}
-        style={({ hovered, pressed }: PressableState) => [
-          styles.container,
+  const label =
+    accessibilityLabel ??
+    [initials ? `${name} Avatar` : "User Avatar", status]
+      .filter(Boolean)
+      .join(", ");
+  const box = [
+    styles.container,
+    {
+      width: size,
+      height: size,
+      borderRadius,
+      backgroundColor: backgroundColor || theme.colors.primaryContainer,
+    },
+  ];
+
+  const content =
+    showsPicture && source ? (
+      <Image
+        source={source}
+        onError={() => setFailedKey(sourceKey)}
+        style={{
+          width: size,
+          height: size,
+          borderRadius,
+        }}
+      />
+    ) : initials ? (
+      <Text
+        style={[
+          styles.initials,
           {
-            width: size,
-            height: size,
-            borderRadius,
-            backgroundColor: backgroundColor || theme.colors.primaryContainer,
+            fontSize,
+            color: textColor || theme.colors.onPrimaryContainer,
           },
-          onClick && (hovered || pressed) && getFocusRing(theme),
         ]}
       >
-        {source ? (
-          <Image
-            source={source}
-            style={{
-              width: size,
-              height: size,
-              borderRadius,
-            }}
-          />
-        ) : name ? (
-          <Text
-            style={[
-              styles.initials,
-              {
-                fontSize,
-                color: textColor || theme.colors.onPrimaryContainer,
-              },
-            ]}
-          >
-            {initials}
-          </Text>
-        ) : (
-          <Icons
-            name={icon}
-            size={size * 0.6}
-            color={textColor || theme.colors.onPrimaryContainer}
-          />
-        )}
-      </Pressable>
+        {initials}
+      </Text>
+    ) : (
+      <Icons
+        name={icon}
+        size={size * 0.6}
+        color={textColor || theme.colors.onPrimaryContainer}
+      />
+    );
+
+  const avatar = (
+    <View style={[{ width: size, height: size }, style]}>
+      {onClick ? (
+        <Pressable
+          testID={testID}
+          onPress={onClick}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={({ hovered, pressed }: PressableState) => [
+            box,
+            (hovered || pressed) && getFocusRing(theme),
+          ]}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        // A picture, not a control: a Pressable took the tap meant for the row
+        // the avatar sits in, and a disabled one is read "Image. disabled".
+        <View
+          testID={testID}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={label}
+          style={box}
+        >
+          {content}
+        </View>
+      )}
       {status && statusColor && (
         <View
           style={[

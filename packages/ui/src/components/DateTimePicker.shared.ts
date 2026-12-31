@@ -185,6 +185,8 @@ export interface DateTimePickerCommonProps {
   /** Adds a clear affordance to the field. Needs `onClear` to do anything. */
   clearable?: boolean;
   onClear?: () => void;
+  /** Called when a date typed in the field loses focus, after it is reported. */
+  onBlur?: () => void;
   /** The selectable window plus individual excluded days. */
   validRange?: ValidRange;
   /** Excludes days `validRange` cannot express (weekends, a computed holiday set). */
@@ -203,7 +205,7 @@ export interface DateTimePickerCommonProps {
   firstDayOfWeek?: number;
   /** Minute granularity of the clock. Defaults to 1. */
   minuteInterval?: MinuteInterval;
-  /** Forces the 24-hour clock face. Left unset, the locale decides. */
+  /** Forces the 24-hour clock, on the face and in the text. Left unset, the locale decides. */
   use24HourClock?: boolean;
   /** Lets the user type the value straight into the field. Default `true`. */
   inputEnabled?: boolean;
@@ -232,9 +234,15 @@ export interface DateTimePickerCommonProps {
   showOkButton?: boolean;
   /** Month navigation inside the dialog. Default `"endless"`. */
   scrollMode?: CalendarScrollMode;
-  /** First year offered by the year grid. Defaults to 100 years back. */
+  /**
+   * First year the calendar reaches. Defaults to 100 years back, or further
+   * when `validRange` or the value starts earlier.
+   */
   startYear?: number;
-  /** Last year offered by the year grid. Defaults to 100 years on. */
+  /**
+   * Last year the calendar reaches. Defaults to 100 years on, or further when
+   * `validRange` or the value ends later.
+   */
   endYear?: number;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -478,9 +486,16 @@ export interface ResolvedBounds {
   maximumDate?: Date;
 }
 
+/** `date`, or the last instant of its day when it carries no time. */
+const throughDay = (date: Date) =>
+  date.getTime() === startOfDay(date).getTime()
+    ? new Date(addDays(date, 1).getTime() - 1)
+    : date;
+
 export const resolveBounds = (validRange?: ValidRange): ResolvedBounds => ({
   minimumDate: validRange?.startDate ?? undefined,
-  maximumDate: validRange?.endDate ?? undefined,
+  // The end is inclusive: "until 31 December" allows any time of that day.
+  maximumDate: validRange?.endDate ? throughDay(validRange.endDate) : undefined,
 });
 
 /**
@@ -534,7 +549,8 @@ export const applyRangeSelection = (range: DateRange, day: Date): DateRange => {
   if (picked.getTime() < startOfDay(startDate).getTime()) {
     return { startDate: picked, endDate: null };
   }
-  return { startDate, endDate: picked };
+  // From midnight, or a range within one day would end before it starts.
+  return { startDate: startOfDay(startDate), endDate: picked };
 };
 
 /** Adds the day, or removes it when it is already selected. */
@@ -667,9 +683,11 @@ export const parseDateInput = (text: string, locale: string): Date | null => {
   if (!Number.isFinite(day + month + year)) return null;
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
 
-  // A 2-digit year is read as this century; anything shorter is still being typed.
-  const fullYear =
-    String(groups[order.indexOf("year")]).length <= 2 ? 2000 + year : year;
+  // One or two digits are read as this century; a year of three is still being
+  // typed, and one of more than four is a mistake.
+  const yearDigits = groups[order.indexOf("year")].length;
+  if (yearDigits > 2 && yearDigits !== 4) return null;
+  const fullYear = yearDigits <= 2 ? 2000 + year : year;
 
   const parsed = new Date(fullYear, month - 1, day);
   // setDate rolls invalid days over, so a round-trip check catches 31/02.
@@ -721,18 +739,27 @@ const formatRelativeDay = (
   return FALLBACK_LABELS[day];
 };
 
+// `use24HourClock` can only ask for 24 hours; otherwise the locale decides.
+const hourCycle = (
+  mode: DateTimePickerMode,
+  use24HourClock?: boolean,
+): Intl.DateTimeFormatOptions =>
+  mode !== "date" && use24HourClock ? { hourCycle: "h23" } : {};
+
 /** Formats one instant for the field, with a relative prefix when it earns one. */
 export const formatDateTime = (
   value: Date,
   mode: DateTimePickerMode,
   locale: string,
   labels?: DateTimePickerRelativeLabels,
+  use24HourClock?: boolean,
 ) => {
   const day = mode === "time" ? null : getRelativeDay(value);
   const relative = day ? formatRelativeDay(day, locale, labels) : null;
   const options: Intl.DateTimeFormatOptions = {
     dateStyle: mode === "time" ? undefined : "medium",
     timeStyle: mode === "date" ? undefined : "short",
+    ...hourCycle(mode, use24HourClock),
   };
   const formatted = new Intl.DateTimeFormat(locale, options).format(value);
   return relative ? `${relative}, ${formatted}` : formatted;
@@ -743,6 +770,7 @@ export const formatHeadline = (
   value: Date,
   mode: DateTimePickerMode,
   locale: string,
+  use24HourClock?: boolean,
 ) =>
   new Intl.DateTimeFormat(locale, {
     weekday: mode === "time" ? undefined : "short",
@@ -750,6 +778,7 @@ export const formatHeadline = (
     month: mode === "time" ? undefined : "short",
     hour: mode === "date" ? undefined : "numeric",
     minute: mode === "date" ? undefined : "2-digit",
+    ...hourCycle(mode, use24HourClock),
   }).format(value);
 
 /** Merges caller labels over the English defaults. */

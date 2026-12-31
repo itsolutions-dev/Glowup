@@ -21,6 +21,8 @@ export interface BadgeProps {
    */
   position?: "top-right" | "bottom-right" | "top-left" | "bottom-left";
   style?: any;
+  /** Finds the badge in tests (its root view). */
+  testID?: string;
 }
 
 const Badge = ({
@@ -32,6 +34,7 @@ const Badge = ({
   color = "error",
   position,
   style,
+  testID,
 }: BadgeProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -48,6 +51,7 @@ const Badge = ({
 
   return (
     <View
+      testID={testID}
       style={[
         styles.badge,
         { backgroundColor: role.main },

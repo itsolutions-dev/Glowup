@@ -20,6 +20,7 @@ import {
 import { rgba } from "polished";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import Portal, { usePortalHost } from "./Portal";
+import { Backdrop } from "./internal/KeyboardFrame";
 import { useEscapeKey } from "./internal/useEscapeKey";
 import { elevationStyle } from "./internal/elevation";
 import {
@@ -106,7 +107,9 @@ const HoverCard = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const window = useWindowDimensions();
   const hasPortalHost = usePortalHost();
-  const cardId = useId();
+  // Ids mean something to the web only; elsewhere they would only be noise.
+  const id = useId();
+  const cardId = Platform.OS === "web" ? id : undefined;
   const anchorRef = useRef<View>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -114,14 +117,16 @@ const HoverCard = ({
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
   const [cardSize, setCardSize] = useState(EMPTY_SIZE);
   const isOpen = !disabled && (openProp ?? openState);
+  // Closed by `disabled`, it stays closed once enabled again.
+  if (disabled && openState) setOpenState(false);
 
   const setOpen = useCallback(
     (next: boolean) => {
-      if (next === isOpen) return;
+      if (next === isOpen || (next && disabled)) return;
       if (openProp === undefined) setOpenState(next);
       onOpenChange?.(next);
     },
-    [isOpen, openProp, onOpenChange],
+    [isOpen, disabled, openProp, onOpenChange],
   );
   // The timers fire after a render that may have replaced `setOpen`.
   const latestSetOpen = useRef(setOpen);
@@ -223,17 +228,12 @@ const HoverCard = ({
       // deliver hover to a pressable trigger, and focus bubbles up from it.
       {...(Platform.OS === "web" ? hoverProps : undefined)}
       // Not in react-native's View typings; react-native-web passes it on.
-      {...(isOpen ? ({ "aria-describedby": cardId } as object) : undefined)}
+      {...(isOpen && cardId && ({ "aria-describedby": cardId } as object))}
     >
       {Platform.OS === "web" ? (
         children
       ) : (
-        <Pressable
-          accessible={false}
-          onLongPress={() => {
-            if (!disabled) setOpen(true);
-          }}
-        >
+        <Pressable accessible={false} onLongPress={() => setOpen(true)}>
           {children}
         </Pressable>
       )}
@@ -252,12 +252,9 @@ const HoverCard = ({
             visible
             onRequestClose={() => setOpen(false)}
           >
-            <Pressable
+            <Backdrop
               testID={testID ? `${testID}-backdrop` : undefined}
-              style={StyleSheet.absoluteFill}
               onPress={() => setOpen(false)}
-              importantForAccessibility="no"
-              accessibilityElementsHidden
             />
             {card}
           </Modal>

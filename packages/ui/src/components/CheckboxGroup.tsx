@@ -1,7 +1,8 @@
 import React from "react";
 import { View, StyleProp, ViewStyle } from "react-native";
 import Checkbox from "./Checkbox";
-import FormControl from "./FormControl";
+import FormControlFrame from "./internal/FormControlFrame";
+import { toggleIn } from "./internal/selection";
 import { useTheme } from "../providers/ThemeProvider";
 
 export interface CheckboxOption {
@@ -43,7 +44,7 @@ export interface CheckboxGroupProps {
 const CheckboxGroup = ({
   label,
   options,
-  value,
+  value: checked,
   onChange,
   direction = "column",
   disabled,
@@ -55,15 +56,13 @@ const CheckboxGroup = ({
   testID,
 }: CheckboxGroupProps) => {
   const { theme } = useTheme();
-  const toggle = (optionValue: any) =>
-    onChange(
-      value.includes(optionValue)
-        ? value.filter((item) => item !== optionValue)
-        : [...value, optionValue],
-    );
+  // A form's field can start without a value.
+  const value = checked ?? [];
 
   return (
-    <FormControl
+    <FormControlFrame
+      // The View below is the named group, on every platform.
+      group={false}
       label={label}
       error={error}
       helperText={helperText}
@@ -86,7 +85,7 @@ const CheckboxGroup = ({
             <Checkbox
               label={option.label}
               checked={value.includes(option.value)}
-              onValueChange={() => toggle(option.value)}
+              onValueChange={() => onChange(toggleIn(value, option.value))}
               disabled={disabled || option.disabled}
               error={!!error}
               feedback={feedback}
@@ -94,7 +93,7 @@ const CheckboxGroup = ({
           </View>
         ))}
       </View>
-    </FormControl>
+    </FormControlFrame>
   );
 };
 

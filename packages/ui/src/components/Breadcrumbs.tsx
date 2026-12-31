@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
@@ -23,6 +24,11 @@ export interface BreadcrumbsProps {
   separatorText?: string;
   /** Collapse middle items behind an ellipsis when exceeding this count. */
   maxItems?: number;
+  /** Names the landmark for assistive tech. Defaults to `"Breadcrumbs"`. */
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+  /** Finds the breadcrumbs in tests (their root view). */
+  testID?: string;
 }
 
 const ELLIPSIS_ID = "__ellipsis__";
@@ -32,6 +38,9 @@ const Breadcrumbs = ({
   separator = "chevron-right",
   separatorText,
   maxItems,
+  accessibilityLabel = "Breadcrumbs",
+  style,
+  testID,
 }: BreadcrumbsProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -50,64 +59,76 @@ const Breadcrumbs = ({
 
   return (
     <View
-      style={styles.container}
+      testID={testID}
+      style={[styles.container, style]}
       role="navigation"
-      accessibilityLabel="Breadcrumbs"
+      accessibilityLabel={accessibilityLabel}
     >
       {visibleItems.map((item, index) => {
         const isLast = index === visibleItems.length - 1;
         const isEllipsis = item.id === ELLIPSIS_ID;
         const pressable = !isLast && !isEllipsis && !!item.onPress;
 
+        const content = (hovered?: boolean) => (
+          <>
+            {!!item.icon && (
+              <Icons
+                name={item.icon}
+                size={16}
+                color={
+                  isLast
+                    ? theme.colors.onSurface
+                    : theme.colors.onSurfaceVariant
+                }
+                style={styles.itemIcon}
+              />
+            )}
+            <Text
+              style={[
+                theme.typography.bodyMedium,
+                {
+                  color: isLast
+                    ? theme.colors.onSurface
+                    : hovered
+                      ? theme.colors.primary
+                      : theme.colors.onSurfaceVariant,
+                },
+                isLast && styles.currentLabel,
+                hovered && { textDecorationLine: "underline" },
+              ]}
+              numberOfLines={1}
+            >
+              {item.label}
+            </Text>
+          </>
+        );
+
         return (
           <React.Fragment key={item.id}>
-            <Pressable
-              onPress={pressable ? item.onPress : undefined}
-              disabled={!pressable}
-              accessibilityRole={pressable ? "link" : "text"}
-              accessibilityLabel={item.label}
-              // The last item is where the user is ("link" maps selected to
-              // aria-current="page"), pressable or not.
-              {...a11yState("link", isLast ? { selected: true } : undefined)}
-              style={[styles.item, pressable && styles.itemPressable]}
-            >
-              {({ hovered }: PressableState) => (
-                <>
-                  {!!item.icon && (
-                    <Icons
-                      name={item.icon}
-                      size={16}
-                      color={
-                        isLast
-                          ? theme.colors.onSurface
-                          : theme.colors.onSurfaceVariant
-                      }
-                      style={styles.itemIcon}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      theme.typography.bodyMedium,
-                      {
-                        color: isLast
-                          ? theme.colors.onSurface
-                          : hovered && pressable
-                            ? theme.colors.primary
-                            : theme.colors.onSurfaceVariant,
-                      },
-                      isLast && styles.currentLabel,
-                      hovered &&
-                        pressable && {
-                          textDecorationLine: "underline",
-                        },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.label}
-                  </Text>
-                </>
-              )}
-            </Pressable>
+            {pressable ? (
+              <Pressable
+                onPress={item.onPress}
+                accessibilityRole="link"
+                accessibilityLabel={item.label}
+                style={[styles.item, styles.itemPressable]}
+              >
+                {({ hovered }: PressableState) => content(hovered)}
+              </Pressable>
+            ) : (
+              // Plain text, not a disabled Pressable: that reads the current
+              // page as a control that is switched off.
+              <View
+                accessible
+                accessibilityRole="text"
+                accessibilityLabel={item.label}
+                // The last item is where the user is: "link" maps selected to
+                // aria-current="page".
+                {...a11yState("link", isLast ? { selected: true } : undefined)}
+                style={styles.item}
+              >
+                {content()}
+              </View>
+            )}
 
             {!isLast && separatorText != null ? (
               <Text

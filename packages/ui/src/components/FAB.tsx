@@ -304,6 +304,7 @@ const AnimatedFab = ({
           onLayout={onLabelLayout}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
+          aria-hidden
           style={[labelStyle, styles.probe]}
         >
           {label}

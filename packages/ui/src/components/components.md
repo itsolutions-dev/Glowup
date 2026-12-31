@@ -105,7 +105,7 @@ The token set above is the **baseline** palette. `ThemeProvider` renders one `Th
   `Object.values(palettes)` lists each set once — build a picker from it.
 - `<ThemeProvider themeScrollbars={false}>` — by default, on the web, the browser's own scrollbars are drawn from
   the theme (a thin `outline`-coloured thumb on a transparent track, `color-scheme` set to light or dark). It
-  writes one `<style>` in the document head and rewrites it when the theme changes; `ScrollArea` hides its own
+  writes one `<style>` in the document head and rewrites it when the theme changes, from the outermost provider only; `ScrollArea` hides its own
   native bar and is not affected. `false` leaves the browser's scrollbars alone. It does nothing on iOS and Android.
 
 ### 1.7 Shared type
@@ -137,14 +137,15 @@ Renders themed text at an M3 scale.
 
 Horizontal or vertical rule, optionally with a centered label.
 
-| Prop           | Type                         | Default      | Description                      |
-| -------------- | ---------------------------- | ------------ | -------------------------------- |
-| orientation    | `"horizontal" \| "vertical"` | `horizontal` |                                  |
-| inset          | number                       | `0`          | Margin along the line            |
-| thickness      | number                       | `1`          | Line thickness                   |
-| contentSpacing | number                       | `16`         | Gap around label                 |
-| children       | ReactNode (string → label)   |              | Centered label (horizontal only) |
-| style          | ViewStyle                    |              |                                  |
+| Prop           | Type                         | Default      | Description                                |
+| -------------- | ---------------------------- | ------------ | ------------------------------------------ |
+| orientation    | `"horizontal" \| "vertical"` | `horizontal` |                                            |
+| inset          | number                       | `0`          | Margin along the line                      |
+| thickness      | number                       | `1`          | Line thickness                             |
+| contentSpacing | number                       | `16`         | Gap around label                           |
+| children       | ReactNode (string → label)   |              | Centered label (horizontal only)           |
+| style          | ViewStyle                    |              |                                            |
+| testID         | string                       |              | Finds the divider in tests (its root view) |
 
 ### Paper
 
@@ -162,13 +163,14 @@ Elevated / tonal surface container.
 
 Pressable content surface.
 
-| Prop               | Type                                             | Default  | Req | Description                        |
-| ------------------ | ------------------------------------------------ | -------- | --- | ---------------------------------- |
-| children           | ReactNode                                        | —        | ✓   |                                    |
-| variant            | `"elevated" \| "filled" \| "outlined" \| "glow"` | `filled` |     |                                    |
-| onClick            | () => void                                       |          |     | Makes it interactive (button role) |
-| accessibilityLabel | string                                           |          |     |                                    |
-| style              | ViewStyle                                        |          |     |                                    |
+| Prop               | Type                                             | Default  | Req | Description                                                                                                                           |
+| ------------------ | ------------------------------------------------ | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| children           | ReactNode                                        | —        | ✓   |                                                                                                                                       |
+| variant            | `"elevated" \| "filled" \| "outlined" \| "glow"` | `filled` |     |                                                                                                                                       |
+| onClick            | () => void                                       |          |     | Makes it interactive (button role)                                                                                                    |
+| accessibilityLabel | string                                           |          |     |                                                                                                                                       |
+| style              | ViewStyle                                        |          |     |                                                                                                                                       |
+| disabled           | boolean                                          | `false`  |     | Fades the card and stops it being pressed. The buttons in its `Card.Actions` are not disabled with it: they are controls of their own |
 
 ---
 
@@ -221,6 +223,8 @@ whole section.)
 | `Card.Content` | `children` (required)                                                                                         |
 | `Card.Cover`   | `source` + `alt` (both required), `ratio` (`16/9`) — bleeds past the card padding                             |
 | `Card.Actions` | `children` (required), `align`: `"start" \| "end" \| "space-between"` (`end`)                                 |
+
+`Card.Title`, `Card.Content` and `Card.Actions` also take `style` and `testID`.
 
 ```tsx
 <Card variant="elevated" onClick={open}>
@@ -310,6 +314,7 @@ A `Button` that carries the progress of the task it started inside its own surfa
 | labelStyle         | TextStyle                                     |                        | Label: font family, size, weight                    |
 | accessibilityLabel | string                                        | label                  | Idle accessible name                                |
 | testID             | string                                        |                        |                                                     |
+| feedback           | boolean                                       | `true`                 | Reports the press to `onInteractionFeedback`        |
 
 - **Loading** is busy (`aria-busy="true"`), not disabled: full-strength colours, presses
   blocked. The fill grows with `transform: scaleX` on the native driver, never `width`.
@@ -346,18 +351,18 @@ Square, icon-only action. `Button` with only an icon comes out pill-shaped and l
 
 Inline navigational text.
 
-| Prop             | Type                            | Default                    | Req | Description                                                  |
-| ---------------- | ------------------------------- | -------------------------- | --- | ------------------------------------------------------------ |
-| children         | string                          | —                          | ✓   | Label                                                        |
-| href             | string                          |                            |     | Opened with `Linking.openURL`; ignored when `onPress` is set |
-| allowedSchemes   | string[]                        | `http, https, mailto, tel` |     | An `href` with any other scheme does nothing                 |
-| onPress          | () => void                      |                            |     |                                                              |
-| variant          | typography key                  | `bodyMedium`               |     |                                                              |
-| underline        | `"always" \| "hover" \| "none"` | `hover`                    |     |                                                              |
-| showExternalIcon | boolean                         | `true` for remote `href`   |     |                                                              |
-| externalIcon     | icon                            | `open-in-new`              |     |                                                              |
-| color            | string                          | `colors.primary`           |     |                                                              |
-| disabled         | boolean                         |                            |     |                                                              |
+| Prop             | Type                            | Default                    | Req | Description                                                                                                                                           |
+| ---------------- | ------------------------------- | -------------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| children         | string                          | —                          | ✓   | Label                                                                                                                                                 |
+| href             | string                          |                            |     | Opened with `Linking.openURL`; a path of the app (`/orders`) goes to the `LinkProvider`'s `navigate` when there is one. Ignored when `onPress` is set |
+| allowedSchemes   | string[]                        | `http, https, mailto, tel` |     | An `href` with any other scheme does nothing                                                                                                          |
+| onPress          | () => void                      |                            |     |                                                                                                                                                       |
+| variant          | typography key                  | `bodyMedium`               |     |                                                                                                                                                       |
+| underline        | `"always" \| "hover" \| "none"` | `hover`                    |     |                                                                                                                                                       |
+| showExternalIcon | boolean                         | `true` for remote `href`   |     |                                                                                                                                                       |
+| externalIcon     | icon                            | `open-in-new`              |     |                                                                                                                                                       |
+| color            | string                          | `colors.primary`           |     |                                                                                                                                                       |
+| disabled         | boolean                         |                            |     |                                                                                                                                                       |
 
 ### Clipboard
 
@@ -457,7 +462,7 @@ The button is a `Button`, with `loading` while the file is fetched and saved. A 
 
 For a trigger of your own: `const { download, downloading, error } = useDownload({ save, onDownload, onError })`.
 `download({ data, url, filename, mimeType })` takes what the props above describe and resolves `true`
-once the file is saved, `false` if it failed; `downloading` is true meanwhile, and `error` is why the
+once the file is saved, `false` if it failed or the iOS share sheet was closed without a choice; `downloading` is true meanwhile, and `error` is why the
 last one failed (cleared by the next).
 
 ```tsx
@@ -530,51 +535,53 @@ Single segment; usually used via `ToggleButtonGroup`.
 | icon             | icon       |         |     |                                 |
 | isFirst / isLast | boolean    |         |     | Rounds outer corners in a group |
 | style            | ViewStyle  |         |     |                                 |
+| testID           | string     |         |     | Finds the button in tests       |
 
 ### ToggleButtonGroup
 
 Segmented button set (single or multi select).
 
-| Prop          | Type                         | Default | Req | Description              |
-| ------------- | ---------------------------- | ------- | --- | ------------------------ |
-| options       | `{ label?, icon?, value }[]` | —       | ✓   |                          |
-| value         | string \| string[]           | —       | ✓   | Array when `multiSelect` |
-| onValueChange | (val) => void                | —       | ✓   |                          |
-| multiSelect   | boolean                      | `false` |     |                          |
+| Prop          | Type                         | Default | Req | Description                              |
+| ------------- | ---------------------------- | ------- | --- | ---------------------------------------- |
+| options       | `{ label?, icon?, value }[]` | —       | ✓   |                                          |
+| value         | string \| string[]           | —       | ✓   | Array when `multiSelect`                 |
+| onValueChange | (val) => void                | —       | ✓   |                                          |
+| multiSelect   | boolean                      | `false` |     |                                          |
+| testID        | string                       |         |     | Finds the group in tests (its root view) |
 
 ### ButtonGroup
 
 M3 Expressive button group: `type="standard"` (spaced) or `"connected"` (joined, the successor of
 segmented buttons), single or `multiSelect`, sizes `xs`/`s`/`m`. Same `options`/`value` shape as
-ToggleButtonGroup; selection changes shape as well as colour. Props: see the API reference on its page of the docs site (generated from the source).
+ToggleButtonGroup; selection changes shape as well as colour. `disabled` turns the whole group off, and each press is reported to `onInteractionFeedback` unless `feedback={false}`. Props: see the API reference on its page of the docs site (generated from the source).
 
 ### SplitButton
 
 A primary action (`children`, `iconName`, `onPress`) joined to a trailing button that opens a
-`Menu` of `items`. The items are `MenuItem`s, so each takes `onClick`. Modes `filled`/`tonal`/`outlined`. Props: see the API reference on its page of the docs site (generated from the source).
+`Menu` of `items`. The items are `MenuItem`s, so each takes `onClick`. Modes `filled`/`tonal`/`outlined`; `feedback={false}` silences the haptics of the primary action. Props: see the API reference on its page of the docs site (generated from the source).
 
 ### Chip
 
-| Prop     | Type                                   | Default   | Req | Description                                                 |
-| -------- | -------------------------------------- | --------- | --- | ----------------------------------------------------------- |
-| label    | string                                 | —         | ✓   |                                                             |
-| onClick  | () => void                             |           |     | Makes body pressable                                        |
-| onClose  | () => void                             |           |     | Renders a trailing close (X)                                |
-| icon     | icon                                   |           |     | Leading icon                                                |
-| selected | boolean                                | `false`   |     | Shows check + tertiary tone                                 |
-| variant  | `"filled" \| "tonal" \| "outlined"`    | `filled`  |     |                                                             |
-| color    | `ColorRole`                            |           |     | Same roles as `Button`; omit for the neutral secondary look |
-| size     | `"small" \| "medium" \| "large"`       | `medium`  |     | 24 / 32 / 40px                                              |
-| border   | `"rounded" \| "squared" \| "circular"` | `rounded` |     | Corner shape                                                |
-| disabled | boolean                                | `false`   |     |                                                             |
-| style    | object                                 |           |     |                                                             |
+| Prop               | Type                                   | Default   | Req | Description                                                                   |
+| ------------------ | -------------------------------------- | --------- | --- | ----------------------------------------------------------------------------- |
+| label              | string                                 | —         | ✓   |                                                                               |
+| onClick            | () => void                             |           |     | Makes body pressable                                                          |
+| onClose            | () => void                             |           |     | Renders a trailing close (X)                                                  |
+| icon               | icon                                   |           |     | Leading icon                                                                  |
+| selected           | boolean                                | `false`   |     | Shows check + tertiary tone                                                   |
+| variant            | `"filled" \| "tonal" \| "outlined"`    | `filled`  |     |                                                                               |
+| color              | `ColorRole`                            |           |     | Same roles as `Button`; omit for the neutral secondary look                   |
+| size               | `"small" \| "medium" \| "large"`       | `medium`  |     | 24 / 32 / 40px                                                                |
+| border             | `"rounded" \| "squared" \| "circular"` | `rounded` |     | Corner shape                                                                  |
+| disabled           | boolean                                | `false`   |     |                                                                               |
+| style              | object                                 |           |     |                                                                               |
+| accessibilityLabel | string                                 |           |     | The accessible name, in place of `label`: for a label that is an abbreviation |
 
 ### ChipGroup
 
 A set of filter chips with the selection handled: single (optionally `required`) or `multiple`,
 wrapping or scrolling (`wrap`). Chips report radio/checkbox semantics. `onChange` receives the
-selected value, or the array of values with `multiple`; `variant` is the chips' look (`outlined` by
-default). Props: see the API reference on its page of the docs site (generated from the source).
+selected value, or the array of values with `multiple`; `variant` is the chips' look (`outlined` by default). `disabled` turns the whole group off, and each press is reported to `onInteractionFeedback` unless `feedback={false}`. Props: see the API reference on its page of the docs site (generated from the source).
 
 ---
 
@@ -779,18 +786,23 @@ Dropdown built on Popover; single or multi select, optional chip display.
 | multiple            | boolean                            | `false`            |     | `value` and `onChange` then carry arrays                                                    |
 | showAsChips         | boolean                            | `false`            |     | Render selection as chips                                                                   |
 | style / optionStyle | object                             |                    |     |                                                                                             |
+| accessibilityLabel  | string                             | `label`            |     | The name a screen reader says before the value, for a select drawn without `label`          |
+| helperText          | string                             |                    |     | Supporting text below the field; hidden while an error is shown                             |
+| onBlur              | () => void                         |                    |     | Called when the option list closes, with a pick (after `onChange`) or without one           |
 
 ### Checkbox
 
-| Prop          | Type                | Default | Req | Description |
-| ------------- | ------------------- | ------- | --- | ----------- |
-| checked       | boolean             | —       | ✓   |             |
-| onValueChange | (value) => void     | —       | ✓   |             |
-| label         | string              |         |     |             |
-| labelPosition | `"left" \| "right"` | `right` |     |             |
-| indeterminate | boolean             |         |     | Mixed state |
-| disabled      | boolean             |         |     |             |
-| error         | boolean             |         |     |             |
+| Prop               | Type                | Default | Req | Description                                                                                            |
+| ------------------ | ------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------ |
+| checked            | boolean             | —       | ✓   |                                                                                                        |
+| onValueChange      | (value) => void     | —       | ✓   |                                                                                                        |
+| label              | string              |         |     |                                                                                                        |
+| labelPosition      | `"left" \| "right"` | `right` |     |                                                                                                        |
+| indeterminate      | boolean             |         |     | Mixed state                                                                                            |
+| disabled           | boolean             |         |     |                                                                                                        |
+| error              | boolean             |         |     |                                                                                                        |
+| accessibilityLabel | string              | `label` |     | The name a screen reader says, for a checkbox drawn without `label` (the one that selects a table row) |
+| testID             | string              |         |     | Finds the checkbox in tests: on the pressable that toggles it                                          |
 
 ### CheckboxGroup
 
@@ -818,25 +830,30 @@ owns the array of checked values.
 
 RadioButton:
 
-| Prop             | Type                | Default | Req | Description |
-| ---------------- | ------------------- | ------- | --- | ----------- |
-| selected         | boolean             | —       | ✓   |             |
-| onPress          | () => void          | —       | ✓   |             |
-| label            | string              |         |     |             |
-| labelPosition    | `"left" \| "right"` | `right` |     |             |
-| disabled / error | boolean             |         |     |             |
+| Prop               | Type                | Default | Req | Description                                                      |
+| ------------------ | ------------------- | ------- | --- | ---------------------------------------------------------------- |
+| selected           | boolean             | —       | ✓   |                                                                  |
+| onPress            | () => void          | —       | ✓   |                                                                  |
+| label              | string              |         |     |                                                                  |
+| labelPosition      | `"left" \| "right"` | `right` |     |                                                                  |
+| disabled / error   | boolean             |         |     |                                                                  |
+| accessibilityLabel | string              | `label` |     | The name a screen reader says, for a radio drawn without `label` |
+| testID             | string              |         |     | On the pressable that selects it                                 |
 
 RadioGroup:
 
-| Prop          | Type                | Default  | Req | Description                       |
-| ------------- | ------------------- | -------- | --- | --------------------------------- |
-| options       | `RadioOption[]`     | —        | ✓   | `{ id, label, value, disabled? }` |
-| value         | any                 | —        | ✓   |                                   |
-| onValueChange | (value) => void     | —        | ✓   |                                   |
-| label         | string              |          |     |                                   |
-| direction     | `"column" \| "row"` | `column` |     |                                   |
-| disabled      | boolean             |          |     |                                   |
-| error         | string              |          |     | Group-level error message         |
+| Prop           | Type                            | Default  | Req | Description                                                       |
+| -------------- | ------------------------------- | -------- | --- | ----------------------------------------------------------------- |
+| options        | `RadioOption[]`                 | —        | ✓   | `{ id, label, value, disabled? }`                                 |
+| value          | any                             | —        | ✓   |                                                                   |
+| onValueChange  | (value) => void                 | —        | ✓   |                                                                   |
+| label          | string                          |          |     |                                                                   |
+| direction      | `"column" \| "row"`             | `column` |     |                                                                   |
+| disabled       | boolean                         |          |     |                                                                   |
+| error          | string                          |          |     | Group-level error message                                         |
+| required       | boolean                         |          |     | Marks the label with an asterisk                                  |
+| helperText     | string                          |          |     | Supporting text below the options; hidden while an error is shown |
+| style / testID | `StyleProp<ViewStyle>` / string |          |     | On the group's root view                                          |
 
 ### Switch
 
@@ -859,20 +876,22 @@ The thumb is sized and placed from the track (inside its border), so it stays wi
 
 ### Slider
 
-| Prop              | Type            | Default | Req      | Description                                    |
-| ----------------- | --------------- | ------- | -------- | ---------------------------------------------- |
-| value             | number          | —       | ✓        |                                                |
-| onValueChange     | (value) => void | —       | ✓        |                                                |
-| onSlidingComplete | (value) => void |         |          |                                                |
-| min               | number          | `0`     |          |                                                |
-| max               | number          | `100`   |          |                                                |
-| step              | number          |         |          | 0/undefined = continuous                       |
-| label             | string          |         |          |                                                |
-| showValueLabel    | boolean         |         |          |                                                |
-| marks             | boolean         |         |          | Ticks at each step (needs step)                |
-| interaction       | `"both"         | "drag"  | "click"` | `both`                                         |     | What a pointer may do: drag the thumb, jump to the pressed point, or both |
-| disabled          | boolean         |         |          | Blocks pointer, keyboard and assistive actions |
-| style             | ViewStyle       |         |          |                                                |
+| Prop               | Type            | Default | Req      | Description                                                       |
+| ------------------ | --------------- | ------- | -------- | ----------------------------------------------------------------- |
+| value              | number          | —       | ✓        |                                                                   |
+| onValueChange      | (value) => void | —       | ✓        |                                                                   |
+| onSlidingComplete  | (value) => void |         |          |                                                                   |
+| min                | number          | `0`     |          |                                                                   |
+| max                | number          | `100`   |          |                                                                   |
+| step               | number          |         |          | 0/undefined = continuous                                          |
+| label              | string          |         |          |                                                                   |
+| showValueLabel     | boolean         |         |          |                                                                   |
+| marks              | boolean         |         |          | Ticks at each step (needs step)                                   |
+| interaction        | `"both"         | "drag"  | "click"` | `both`                                                            |     | What a pointer may do: drag the thumb, jump to the pressed point, or both |
+| disabled           | boolean         |         |          | Blocks pointer, keyboard and assistive actions                    |
+| style              | ViewStyle       |         |          |                                                                   |
+| accessibilityLabel | string          | `label` |          | The name a screen reader says, for a slider with no `label` drawn |
+| testID             | string          |         |          | Of the element with the slider's role, for tests                  |
 
 On the web the slider is focusable (`role="slider"`, `aria-valuenow/min/max`): arrows step,
 Page Up / Down move ten steps, Home / End go to the ends, whatever `interaction` is. On native
@@ -880,17 +899,24 @@ it is `adjustable` with increment / decrement actions.
 
 ### NumberField (Number stepper)
 
-Numeric field with +/- steppers. (Distinct from progress spinners in §6.)
+Numeric field with +/- steppers. (Distinct from progress spinners in §6.) The field is empty while `value` is not a number (`undefined`, `null`, `NaN`); Enter commits what was typed and submits the `Form` around it.
 
-| Prop     | Type          | Default | Req | Description               |
-| -------- | ------------- | ------- | --- | ------------------------- |
-| value    | number        | —       | ✓   |                           |
-| onChange | (val) => void | —       | ✓   |                           |
-| label    | string        |         |     |                           |
-| step     | number        | `1`     |     |                           |
-| min      | number        |         |     | No lower limit when unset |
-| max      | number        |         |     | No upper limit when unset |
-| disabled | boolean       |         |     |                           |
+| Prop       | Type                   | Default | Req | Description                                                                  |
+| ---------- | ---------------------- | ------- | --- | ---------------------------------------------------------------------------- |
+| value      | number                 | —       | ✓   |                                                                              |
+| onChange   | (val) => void          | —       | ✓   |                                                                              |
+| label      | string                 |         |     |                                                                              |
+| step       | number                 | `1`     |     |                                                                              |
+| min        | number                 |         |     | No lower limit when unset                                                    |
+| max        | number                 |         |     | No upper limit when unset                                                    |
+| disabled   | boolean                |         |     |                                                                              |
+| error      | string                 |         |     |                                                                              |
+| helperText | string                 |         |     | Supporting text below the field; hidden while an error is shown              |
+| onBlur     | () => void             |         |     | Called when the text field loses focus, after `onChange` with what was typed |
+| onFocus    | () => void             |         |     | Called when the text field gains focus                                       |
+| required   | boolean                |         |     | Marks the label with an asterisk                                             |
+| style      | `StyleProp<ViewStyle>` |         |     |                                                                              |
+| testID     | string                 |         |     | Of the text field, for tests                                                 |
 
 ### SearchBar
 
@@ -907,6 +933,7 @@ Numeric field with +/- steppers. (Distinct from progress spinners in §6.)
 | disabled     | boolean        |           |     |                                                                                              |
 | autoFocus    | boolean        |           |     |                                                                                              |
 | style        | ViewStyle      |           |     |                                                                                              |
+| testID       | string         |           |     | Of the text field, for tests                                                                 |
 
 ### DateTimePicker / DatePicker / TimePicker
 
@@ -957,6 +984,7 @@ only public pickers; the calendar and the clock they are built from are not expo
 | disabled            | boolean                                    |               |     |                                                                                                                                                                                                                        |
 | style               | ViewStyle                                  |               |     |                                                                                                                                                                                                                        |
 | testID              | string                                     |               |     |                                                                                                                                                                                                                        |
+| onBlur              | () => void                                 |               |     | Called when a date typed in the field loses focus, after it is reported                                                                                                                                                |
 
 **Dialog.** There is no Cancel or Next button: dismiss it by tapping outside, with the back
 gesture or with Escape. In single `date` mode a day tap confirms and closes; OK stays for the time
@@ -1003,6 +1031,7 @@ Backspace retreats, pasting a whole code into any cell fills the row.
 | label / error / helperText / required / disabled |                               |            |     | As `Input`                                                                    |
 | autoFocus                                        | boolean                       |            |     | First cell only                                                               |
 | cellSize                                         | number                        | `48`       |     |                                                                               |
+| onBlur                                           | () => void                    |            |     | Called when focus leaves the row, not when it moves to the next cell          |
 
 ### Upload
 
@@ -1075,30 +1104,33 @@ Text field with a suggestion list. Free text allowed — this is not a `Select`.
 inside the field's own container (a modal would steal focus from the input), so the parent must
 not clip overflow while it is open.
 
-| Prop                                                           | Type                       | Default                      | Req | Description                                                  |
-| -------------------------------------------------------------- | -------------------------- | ---------------------------- | --- | ------------------------------------------------------------ |
-| value                                                          | string                     | —                            | ✓   |                                                              |
-| onChange                                                       | (text) => void             | —                            | ✓   | Typed, cleared, or an option's label after a pick            |
-| options                                                        | `AutocompleteOption[]`     | —                            | ✓   | `{ id, label, value, description?, icon? }`                  |
-| selected                                                       | option \| null             |                              |     | Chosen option; pass it to control it (array with `multiple`) |
-| onSelectedChange                                               | (option \| null) => void   |                              |     | Every pick; `null` on clear (the new array with `multiple`)  |
-| multiple                                                       | boolean                    | `false`                      |     | Picks show as removable chips; the text clears after a pick  |
-| variant                                                        | `"outlined" \| "filled"`   | `outlined`                   |     | As `Input`                                                   |
-| labelPlacement                                                 | `"inside" \| "outside"`    | `outside`                    |     | As `Input`                                                   |
-| fullWidth                                                      | boolean                    | `true`                       |     | `false` shrinks the field to its content                     |
-| defaultOptions                                                 | `AutocompleteOption[]`     |                              |     | Shown, unfiltered, until `minChars` characters are typed     |
-| filter                                                         | (option, query) => boolean | accent-insensitive substring |     | `() => true` for server-side filtering                       |
-| onSearch                                                       | (text) => void             |                              |     | After `debounce` ms without typing: fetch the options there  |
-| debounce                                                       | number (ms)                | `300`                        |     | Quiet time before `onSearch`                                 |
-| minChars                                                       | number                     | `1`                          |     |                                                              |
-| maxSuggestions                                                 | number                     | `8`                          |     |                                                              |
-| loading                                                        | boolean                    |                              |     | Spinner in the field                                         |
-| emptyMessage                                                   | string                     |                              |     | Omit to hide the list on no match                            |
-| label / placeholder / error / helperText / required / disabled |                            |                              |     | As `Input`                                                   |
-| leadingIcon                                                    | icon                       |                              |     |                                                              |
-| clearable                                                      | boolean                    | `true`                       |     |                                                              |
+| Prop                                                           | Type                       | Default                      | Req | Description                                                                                                                |
+| -------------------------------------------------------------- | -------------------------- | ---------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------- |
+| value                                                          | string                     | —                            | ✓   |                                                                                                                            |
+| onChange                                                       | (text) => void             | —                            | ✓   | Typed, cleared, or an option's label after a pick                                                                          |
+| options                                                        | `AutocompleteOption[]`     | —                            | ✓   | `{ id, label, value, description?, icon? }`                                                                                |
+| selected                                                       | option \| null             |                              |     | Chosen option; pass it to control it (array with `multiple`)                                                               |
+| onSelectedChange                                               | (option \| null) => void   |                              |     | Every pick; `null` on clear (the new array with `multiple`)                                                                |
+| multiple                                                       | boolean                    | `false`                      |     | Picks show as removable chips; the text clears after a pick                                                                |
+| variant                                                        | `"outlined" \| "filled"`   | `outlined`                   |     | As `Input`                                                                                                                 |
+| labelPlacement                                                 | `"inside" \| "outside"`    | `outside`                    |     | As `Input`                                                                                                                 |
+| fullWidth                                                      | boolean                    | `true`                       |     | `false` shrinks the field to its content                                                                                   |
+| defaultOptions                                                 | `AutocompleteOption[]`     |                              |     | Shown, unfiltered, until `minChars` characters are typed                                                                   |
+| filter                                                         | (option, query) => boolean | accent-insensitive substring |     | `() => true` for server-side filtering                                                                                     |
+| onSearch                                                       | (text) => void             |                              |     | After `debounce` ms without typing: fetch the options there                                                                |
+| debounce                                                       | number (ms)                | `300`                        |     | Quiet time before `onSearch`                                                                                               |
+| minChars                                                       | number                     | `1`                          |     |                                                                                                                            |
+| maxSuggestions                                                 | number                     | `8`                          |     |                                                                                                                            |
+| loading                                                        | boolean                    |                              |     | Spinner in the field                                                                                                       |
+| emptyMessage                                                   | string                     |                              |     | Omit to hide the list on no match                                                                                          |
+| label / placeholder / error / helperText / required / disabled |                            |                              |     | As `Input`                                                                                                                 |
+| leadingIcon                                                    | icon                       |                              |     |                                                                                                                            |
+| clearable                                                      | boolean                    | `true`                       |     |                                                                                                                            |
+| density                                                        | Density                    |                              |     | Control height. `"dense"` is for desktop forms and tables: a 40 px field instead of 52, 14 px text, less space below       |
+| onBlur                                                         | () => void                 |                              |     | Called when the field loses focus, after `allowCustomValue={false}` has put its text right                                 |
+| reserveHelperText                                              | boolean                    | `false`                      |     | Keeps the line under the field even with no helper or error text, so a message appearing does not push the next field down |
 
-**Keyboard (web).** ArrowUp/ArrowDown move the highlight, Enter selects, Escape closes.
+**Keyboard (web).** ArrowUp/ArrowDown move the highlight, Enter takes the highlighted option, Escape closes. With `allowCustomValue` (the default) nothing is highlighted until an arrow key is pressed, so Enter keeps what was typed; with `allowCustomValue={false}` the first suggestion is highlighted from the start.
 
 ### Form
 
@@ -1216,22 +1248,22 @@ field's `value`, the callback that reports a new one, `onBlur`, `error` (the mes
 (when a rule is `required`) and `disabled`, plus the `label` and `helperText` it was given; the control's
 own props stay, and its own handlers still run. Nothing else re-renders when the field changes.
 
-| Prop              | Type                                    | Default    | Req | Description                                                                                                                                                                                                                               |
-| ----------------- | --------------------------------------- | ---------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| name              | string                                  | —          | ✓   | The field's name in the form's values: `"email"`, `"address.city"`, `"items[0].qty"` (dots and brackets both nest)                                                                                                                        |
-| children          | element \| `(field) => ReactNode`       | —          | ✓   | The one control to connect: an element, or a function that gets the props above and returns the control                                                                                                                                   |
-| rules             | `FormRule[]`                            |            |     | What the value must satisfy, checked in order; the first failure is the field's `error`                                                                                                                                                   |
-| label             | string                                  |            |     | Passed to the control as `label`. With `control`, drawn above it by `FormControl` instead                                                                                                                                                 |
-| helperText        | string                                  |            |     | Passed to the control as `helperText`; hidden while there is an error                                                                                                                                                                     |
-| valuePropName     | string                                  | `value`    |     | The control's prop that takes the value: `"checked"` for a `Checkbox`                                                                                                                                                                     |
-| trigger           | string                                  | `onChange` |     | The control's callback that reports a new value: `"onValueChange"` for a `Checkbox` or a `Slider`                                                                                                                                         |
-| getValueFromEvent | (...args) => unknown                    |            |     | Turns what the trigger is called with into the stored value. By default the first argument, or, when that is a DOM event, its `target.value` (`target.checked` for `valuePropName="checked"`)                                             |
-| normalize         | (value, previous, allValues) => unknown |            |     | Turns the reported value into the stored one: trim, uppercase, format                                                                                                                                                                     |
-| dependencies      | string[]                                |            |     | Names of other fields this one's rules read (`"password"` for a "confirm password"): it is validated again when one changes, once it has been touched or edited, or shows an error                                                        |
-| initialValue      | any                                     |            |     | The value the field starts with when the form's `initialValues` has none for it                                                                                                                                                           |
-| validateOn        | `"change" \| "blur" \| "submit"`        | the form's |     | Overrides the form's mode for this field: a `Checkbox` has no blur, so `"change"` suits it                                                                                                                                                |
-| disabled          | boolean                                 | `false`    |     | Disables this field (the control's `disabled`); the form's `disabled` does it for all                                                                                                                                                     |
-| control           | boolean                                 | `false`    |     | For a control that draws no label, helper or error text of its own (`Checkbox`, `Switch`, `Slider`, `RadioGroup`): wraps it in a `FormControl` that does, and passes it `error` as a boolean (and no `required`, `label` or `helperText`) |
+| Prop              | Type                                    | Default    | Req | Description                                                                                                                                                                                                                 |
+| ----------------- | --------------------------------------- | ---------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| name              | string                                  | —          | ✓   | The field's name in the form's values: `"email"`, `"address.city"`, `"items[0].qty"` (dots and brackets both nest)                                                                                                          |
+| children          | element \| `(field) => ReactNode`       | —          | ✓   | The one control to connect: an element, or a function that gets the props above and returns the control                                                                                                                     |
+| rules             | `FormRule[]`                            |            |     | What the value must satisfy, checked in order; the first failure is the field's `error`                                                                                                                                     |
+| label             | string                                  |            |     | Passed to the control as `label`. With `control`, drawn above it by `FormControl` instead                                                                                                                                   |
+| helperText        | string                                  |            |     | Passed to the control as `helperText`; hidden while there is an error                                                                                                                                                       |
+| valuePropName     | string                                  | `value`    |     | The control's prop that takes the value: `"checked"` for a `Checkbox`                                                                                                                                                       |
+| trigger           | string                                  | `onChange` |     | The control's callback that reports a new value: `"onValueChange"` for a `Checkbox` or a `Slider`                                                                                                                           |
+| getValueFromEvent | (...args) => unknown                    |            |     | Turns what the trigger is called with into the stored value. By default the first argument, or, when that is a DOM event, its `target.value` (`target.checked` for `valuePropName="checked"`)                               |
+| normalize         | (value, previous, allValues) => unknown |            |     | Turns the reported value into the stored one: trim, uppercase, format                                                                                                                                                       |
+| dependencies      | string[]                                |            |     | Names of other fields this one's rules read (`"password"` for a "confirm password"): it is validated again when one changes, once it has been touched or edited, or shows an error                                          |
+| initialValue      | any                                     |            |     | The value the field starts with when the form's `initialValues` has none for it                                                                                                                                             |
+| validateOn        | `"change" \| "blur" \| "submit"`        | the form's |     | Overrides the form's mode for this field: a `Checkbox` has no blur, so `"change"` suits it                                                                                                                                  |
+| disabled          | boolean                                 | `false`    |     | Disables this field (the control's `disabled`); the form's `disabled` does it for all                                                                                                                                       |
+| control           | boolean                                 | `false`    |     | For a control that draws no label, helper or error text of its own (`Checkbox`, `Switch`, `Slider`): wraps it in a `FormControl` that does, and passes it `error` as a boolean (and no `required`, `label` or `helperText`) |
 
 **The child.** A control that needs `value` and `onChange` (the library `Input` requires both) is a
 function child: `{(field) => <Input {...field} />}`, which hands it the props without writing them out.
@@ -1325,7 +1357,8 @@ const StarsField = ({ name }: { name: string }) => {
 
 Groups a label, a control and its supporting text, and shares invalid/disabled/required state with
 descendants via `useFormControl()`. For controls with no `label`/`error` props of their own —
-Checkbox, RadioGroup, Slider, custom composites.
+Checkbox, Slider, custom composites. On the web the label names the group around the control; on iOS and
+Android give the control its own `accessibilityLabel`.
 
 | Prop       | Type      | Default | Req | Description                      |
 | ---------- | --------- | ------- | --- | -------------------------------- |
@@ -1341,16 +1374,18 @@ Checkbox, RadioGroup, Slider, custom composites.
 Star rating; half-stars rendered, whole values on tap (halves with `interval={0.5}`). The value
 under the pointer is previewed on hover.
 
-| Prop     | Type            | Default | Req | Description                                                    |
-| -------- | --------------- | ------- | --- | -------------------------------------------------------------- |
-| value    | number          | —       | ✓   | Supports halves (3.5)                                          |
-| onChange | (value) => void |         |     | Interactive when provided                                      |
-| max      | number          | `5`     |     |                                                                |
-| size     | number          | `24`    |     |                                                                |
-| interval | `0.5 \| 1`      | `1`     |     | Step of the input: half icons or whole ones                    |
-| icon     | icon            | `star`  |     | A glyph that has an `-outline` twin, drawn for the empty state |
-| required | boolean         | `false` |     | The current value cannot be tapped away to 0                   |
-| disabled | boolean         |         |     |                                                                |
+| Prop               | Type            | Default    | Req | Description                                                                                    |
+| ------------------ | --------------- | ---------- | --- | ---------------------------------------------------------------------------------------------- |
+| value              | number          | —          | ✓   | Supports halves (3.5)                                                                          |
+| onChange           | (value) => void |            |     | Interactive when provided                                                                      |
+| max                | number          | `5`        |     |                                                                                                |
+| size               | number          | `24`       |     |                                                                                                |
+| interval           | `0.5 \| 1`      | `1`        |     | Step of the input: half icons or whole ones                                                    |
+| icon               | icon            | `star`     |     | A glyph that has an `-outline` twin, drawn for the empty state                                 |
+| required           | boolean         | `false`    |     | The current value cannot be tapped away to 0                                                   |
+| disabled           | boolean         |            |     |                                                                                                |
+| accessibilityLabel | string          | `"Rating"` |     | The name of the rating for a screen reader, which reads the value after it ("Service: 3 of 5") |
+| testID             | string          |            |     |                                                                                                |
 
 ---
 
@@ -1375,16 +1410,19 @@ the accessibility tree.
 
 ### Avatar
 
-| Prop                        | Type                                                | Default    | Req | Description                                                            |
-| --------------------------- | --------------------------------------------------- | ---------- | --- | ---------------------------------------------------------------------- |
-| source                      | image source                                        |            |     | Image; else initials; else icon                                        |
-| name                        | string                                              |            |     | Initials fallback; also a tooltip on hover (web) / long press (native) |
-| icon                        | icon                                                | `account`  |     | Icon fallback                                                          |
-| size                        | number \| `"small" \| "medium" \| "large"`          | `medium`   |     | A pixel size, or 32 / 40 / 56                                          |
-| variant                     | `"circular" \| "rounded" \| "square"`               | `circular` |     |                                                                        |
-| status                      | `"online" \| "offline" \| "busy" \| "away" \| null` |            |     | Status dot                                                             |
-| backgroundColor / textColor | string                                              |            |     |                                                                        |
-| onClick                     | () => void                                          |            |     |                                                                        |
+| Prop                        | Type                                                | Default    | Req | Description                                                                                          |
+| --------------------------- | --------------------------------------------------- | ---------- | --- | ---------------------------------------------------------------------------------------------------- |
+| source                      | image source                                        |            |     | Image; else initials; else icon                                                                      |
+| name                        | string                                              |            |     | Initials fallback; also a tooltip on hover (web) / long press (native)                               |
+| icon                        | icon                                                | `account`  |     | Icon fallback                                                                                        |
+| size                        | number \| `"small" \| "medium" \| "large"`          | `medium`   |     | A pixel size, or 32 / 40 / 56                                                                        |
+| variant                     | `"circular" \| "rounded" \| "square"`               | `circular` |     |                                                                                                      |
+| status                      | `"online" \| "offline" \| "busy" \| "away" \| null` |            |     | Status dot                                                                                           |
+| backgroundColor / textColor | string                                              |            |     |                                                                                                      |
+| onClick                     | () => void                                          |            |     |                                                                                                      |
+| accessibilityLabel          | string                                              |            |     | The accessible name, in place of the one made from `name` and `status` ("Ada Lovelace Avatar, busy") |
+| style                       | `StyleProp<ViewStyle>`                              |            |     | Style of the box around the avatar and its status dot                                                |
+| testID                      | string                                              |            |     | Finds the avatar in tests: on the picture, which carries its name and role                           |
 
 ### Badge
 
@@ -1400,6 +1438,7 @@ Small count/dot overlay (position it over its target).
 | position | `"top-right" \| "bottom-right" \| "top-left" \| "bottom-left"` |         | Pins the badge to that corner of its parent, overlapping it slightly |
 | visible  | boolean                                                        | `true`  |                                                                      |
 | style    | any                                                            |         |                                                                      |
+| testID   | string                                                         |         | Finds the badge in tests (its root view)                             |
 
 ### StatusBadge
 
@@ -1411,6 +1450,8 @@ Small labeled status pill (own semantic colors, light/dark aware).
 | type     | `"success" \| "error" \| "warning" \| "info" \| "neutral"` | `success` |     | Picks the colours and the default icon: `info` for something to look at, `neutral` for neither good nor bad         |
 | icon     | icon                                                       |           |     | Override default per-type icon                                                                                      |
 | toneFrom | string                                                     |           |     | Tints the badge from a `#RRGGBB` colour or from any text instead of from `type`, which still picks the default icon |
+| style    | `StyleProp<ViewStyle>`                                     |           |     | Style of the box around the pill: its margin, its place in the parent                                               |
+| testID   | string                                                     |           |     | Finds the badge in tests (its root view)                                                                            |
 
 ### Blink
 
@@ -1460,6 +1501,7 @@ Virtualized, sortable grid: sortable columns, reorder, density, loading, empty s
 | onEndReachedThreshold          | number                        |          |     |                                                                                                                          |
 | emptyMessage                   | ReactNode                     |          |     | Shown when empty & not loading                                                                                           |
 | style / rowStyle / headerStyle | ViewStyle                     |          |     |                                                                                                                          |
+| labels                         | TableLabels                   |          |     | The words the grid says itself (its sort and reorder buttons, its pager), for an interface not in English                |
 
 ### Table / TableHead / TableRow / TableHeaderCell / TableCell
 
@@ -1507,10 +1549,11 @@ shares the free width of the table with the others, never narrower than 120 px.
 />
 ```
 
-The primitives: `TableRow` takes `onClick`, `hover`, `selected` and `testID`; `TableHeaderCell` takes
+The primitives: `TableRow` takes `onClick`, `hover`, `selected`, `testID` and, for a screen
+reader on iOS and Android, `accessibilityActions` with `onAccessibilityAction`; `TableHeaderCell` takes
 `sortable` / `sortDirection` / `onClick`; both kinds of cell take `align`, `width` (default 150) and
 `flex` (share the row's free width, `width` then being the narrowest the cell gets). Props: see the
-API reference on its page of the docs site (generated from the source).
+API reference on its page of the docs site (generated from the source). `labels` (`sort`, `moveLeft`, `moveRight` with `{{column}}`, `column`, `pagination`) translates the words the table says itself.
 
 ### ListItem
 
@@ -1534,6 +1577,7 @@ The row's accessible name is its texts, not the action's.
 | disabled                                                 | boolean           | `false` |     | Fades the row and stops it being pressed                                                                    |
 | itemContainerStyle / itemPressedStyle / itemHoveredStyle | object            |         |     | Style overrides                                                                                             |
 | testID                                                   | string            |         |     |                                                                                                             |
+| accessibilityLabel                                       | string            |         |     | The name of the row's button, in place of its texts. Only with `onClick`: a plain row is read text by text  |
 
 ```tsx
 <ListItem
@@ -1554,7 +1598,7 @@ wrapping each group in a `Card` — a sequence of labelled groups, not a pile of
 | `ListSection`   | `children` (required), `title` (heading above the rows), `divider` (`false`) |
 | `ListSubheader` | `children` (required) — a standalone group label, marked as a heading        |
 
-`ListItem` takes `variant` (`"standard" | "outlined" | "contained"`, default `"contained"`, the secondary-container fill it always had): `standard` is transparent with no border, like a sidebar's rows; `outlined` draws an outline. The border is one width in every variant and state, so hover and press never move the layout. `ListSection` also takes `gap` (`"xs" | "s" | "m" | "l" | "xl"` or a number: the space between items) and `showDividers` (a rule between consecutive items, `n - 1` for `n`; `divider` is the one rule after the last item, and both can be used together). `variant="standard"` rows with `gap` and `showDividers` make a plain list, like a sidebar's.
+`ListItem` takes `variant` (`"standard" | "outlined" | "contained"`, default `"contained"`, the secondary-container fill it always had): `standard` is transparent with no border, like a sidebar's rows; `outlined` draws an outline. The border is one width in every variant and state, so hover and press never move the layout. `ListSection` also takes `gap` (`"xs" | "s" | "m" | "l" | "xl"` or a number: the space between items) and `showDividers` (a rule between consecutive items, `n - 1` for `n`; `divider` is the one rule after the last item, and both can be used together). `variant="standard"` rows with `gap` and `showDividers` make a plain list, like a sidebar's. Both take `testID`.
 
 ### Tree
 
@@ -1648,6 +1692,7 @@ Wraps a child; shows a bubble on hover (web) / long-press (native).
 | hideDelay        | number (ms)                              | `1500`  |     | Native auto-hide                                                                                                                            |
 | anchorAccessible | boolean                                  | `true`  |     | Native: the anchor is one accessibility element named by `content`; turn off for a control with its own name (`IconButton` and `Avatar` do) |
 | variant          | `"plain" \| "rich"`                      | `plain` |     | Rich: `title`, body, optional `action`; persistent with an action                                                                           |
+| testID           | string                                   |         |     | Root testID, on the anchor's wrapper. The tip gets `${testID}-tip`                                                                          |
 
 On native the anchor sits in a `Pressable` that listens for the long press, so a pressable anchor (a
 `Link`, a `Button`) captures the touch and the long press never reaches the bubble; plain text, an icon
@@ -1666,19 +1711,24 @@ Expandable section with animated height.
 | icon               | icon \| ReactNode           | chevron    |     | The icon at the end of the header, drawn as given; the default chevron turns upside down while open, a custom icon does not                |
 | variant            | `"outlined" \| "contained"` | `outlined` |     | A bordered panel on the surface, or a filled tonal one without a border                                                                    |
 | style / titleStyle | style                       |            |     |                                                                                                                                            |
+| disabled           | boolean                     | `false`    |     | Fades the header and stops it toggling. The panel still follows `expanded`                                                                 |
+| testID             | string                      |            |     | Finds the accordion in tests (its root view)                                                                                               |
 
 ### Carousel
 
 Paged horizontal slider.
 
-| Prop             | Type            | Default | Req | Description                      |
-| ---------------- | --------------- | ------- | --- | -------------------------------- |
-| children         | ReactNode       | —       | ✓   | Each child = a page              |
-| showDots         | boolean         | `true`  |     |                                  |
-| showArrows       | boolean         | `false` |     | Overlay prev/next                |
-| autoPlayInterval | number (ms)     | `0`     |     | 0 = off                          |
-| height           | number          |         |     | Fixed height (else tallest page) |
-| onIndexChange    | (index) => void |         |     |                                  |
+| Prop             | Type                                 | Default | Req | Description                      |
+| ---------------- | ------------------------------------ | ------- | --- | -------------------------------- |
+| children         | ReactNode                            | —       | ✓   | Each child = a page              |
+| showDots         | boolean                              | `true`  |     |                                  |
+| showArrows       | boolean                              | `false` |     | Overlay prev/next                |
+| autoPlayInterval | number (ms)                          | `0`     |     | 0 = off                          |
+| height           | number                               |         |     | Fixed height (else tallest page) |
+| onIndexChange    | (index) => void                      |         |     |                                  |
+| labels           | `{ previous?, next?, goTo?(slide) }` | English |     | Names of the arrows and the dots |
+| style            | ViewStyle                            |         |     |                                  |
+| testID           | string                               |         |     |                                  |
 
 ### Stat
 
@@ -1797,6 +1847,8 @@ what `CodeBlock` draws, and what a live editor draws under its text field.
 | accessibilityLabel | string                                                         | title, else `"{LANGUAGE} code"` |     | Read by screen readers as the name of the block (a `group`)                                                                                                                              |
 | style              | ViewStyle                                                      |                                 |     |                                                                                                                                                                                          |
 | testID             | string                                                         |                                 |     | With line numbers or marked lines, each line gets `${testID}-line-${n}`                                                                                                                  |
+| copiedLabel        | string                                                         |                                 |     | Its name after the copy, also announced to screen readers. Defaults to `"Copied"`                                                                                                        |
+| copyLabel          | string                                                         | `"Copy code"`                   |     | Accessible name of the copy button, for an interface not in English                                                                                                                      |
 
 `HighlightedCode`:
 
@@ -1877,20 +1929,23 @@ A transient message, animated in and out; bottom centre by default.
 | variant   | `"contained" \| "outlined"`                                                                       | `contained`     |     | Filled with the severity's colours, or drawn on the surface with a severity-coloured outline, label and icon |
 | position  | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `bottom-center` |     | Which edge and corner it sits in, clear of the safe-area insets                                              |
 | icon      | icon                                                                                              |                 |     | Overrides the icon implied by `severity`                                                                     |
+| testID    | string                                                                                            |                 |     | Root testID. The action gets `${testID}-action`, the close button `${testID}-close`                          |
 
 ### Banner
 
 Inline prominent message with up to two actions.
 
-| Prop        | Type                                          | Default   | Req | Description                |
-| ----------- | --------------------------------------------- | --------- | --- | -------------------------- |
-| visible     | boolean                                       | —         | ✓   |                            |
-| message     | string                                        | —         | ✓   |                            |
-| type        | `"default" \| "info" \| "warning" \| "error"` | `default` |     |                            |
-| icon        | icon                                          |           |     | Overrides per-type default |
-| actions     | `{ label, onPress }[]`                        |           |     | Right-aligned, ≤ 2         |
-| dismissable | boolean                                       | `false`   |     | Close (X); needs onDismiss |
-| onDismiss   | () => void                                    |           |     |                            |
+| Prop        | Type                                                       | Default            | Req | Description                                          |
+| ----------- | ---------------------------------------------------------- | ------------------ | --- | ---------------------------------------------------- |
+| visible     | boolean                                                    | —                  | ✓   |                                                      |
+| message     | string                                                     | —                  | ✓   |                                                      |
+| type        | `"default" \| "info" \| "success" \| "warning" \| "error"` | `default`          |     |                                                      |
+| icon        | icon                                                       |                    |     | Overrides per-type default                           |
+| actions     | `{ label, onPress }[]`                                     |                    |     | Right-aligned, ≤ 2                                   |
+| dismissable | boolean                                                    | `false`            |     | Close (X); needs onDismiss                           |
+| onDismiss   | () => void                                                 |                    |     |                                                      |
+| closeLabel  | string                                                     | `"Dismiss banner"` |     | Accessible name of the close button                  |
+| testID      | string                                                     |                    |     | Root testID. The close button gets `${testID}-close` |
 
 ### Portal / Portal.Host
 
@@ -2041,6 +2096,7 @@ Anchored floating panel; auto-positions within the viewport.
 | onDismiss        | () => void       | —                                            | ✓   | A press outside the popover, Android back                                                                                                                                                              |
 | matchAnchorWidth | boolean          | `false`                                      |     | Constrain to anchor width                                                                                                                                                                              |
 | anchorPosition   | `AnchorPosition` | `{ vertical: "bottom", horizontal: "left" }` |     | Where it sits against its anchor: `vertical` `"bottom"`, `"top"` or `"center"`; `horizontal` lines up the `"left"` edges, the `"right"` edges or the `"center"`s. It flips or slides to stay on screen |
+| testID           | string           |                                              |     | Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the layer behind it, which closes the popover, `${testID}-backdrop`                                                              |
 
 ### HoverCard
 
@@ -2106,17 +2162,18 @@ Draggable bottom sheet with scrim.
 
 Anchored action menu.
 
-| Prop           | Type                     | Default                                      | Req | Description                                                                                                                          |
-| -------------- | ------------------------ | -------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| anchor         | ReactElement             | —                                            | ✓   |                                                                                                                                      |
-| items          | `MenuItem[]`             | —                                            | ✓   | `{ id, label, icon?, trailing?, disabled?, destructive?, dividerAbove?, onClick? }`; the item's `onClick` runs before the menu's own |
-| visible        | boolean                  | —                                            | ✓   |                                                                                                                                      |
-| onClose        | () => void               | —                                            | ✓   | A press outside the menu, Android back, and after an item is clicked when `closeOnSelect` is on                                      |
-| closeOnSelect  | boolean                  | `true`                                       |     |                                                                                                                                      |
-| anchorPosition | `AnchorPosition`         | `{ vertical: "bottom", horizontal: "left" }` |     | As `Popover`                                                                                                                         |
-| dividers       | boolean                  | `false`                                      |     | A divider between every pair of items, on top of any `dividerAbove`                                                                  |
-| selected       | string[]                 |                                              |     | The `id`s of the items drawn as selected: a tinted row with a check mark. Items are not marked until you pass it, even as `[]`       |
-| onClick        | (item: MenuItem) => void |                                              |     | Called with the clicked item, after the item's own `onClick`                                                                         |
+| Prop           | Type                     | Default                                      | Req | Description                                                                                                                                   |
+| -------------- | ------------------------ | -------------------------------------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| anchor         | ReactElement             | —                                            | ✓   |                                                                                                                                               |
+| items          | `MenuItem[]`             | —                                            | ✓   | `{ id, label, icon?, trailing?, disabled?, destructive?, dividerAbove?, onClick?, testID? }`; the item's `onClick` runs before the menu's own |
+| visible        | boolean                  | —                                            | ✓   |                                                                                                                                               |
+| onClose        | () => void               | —                                            | ✓   | A press outside the menu, Android back, and after an item is clicked when `closeOnSelect` is on                                               |
+| closeOnSelect  | boolean                  | `true`                                       |     |                                                                                                                                               |
+| anchorPosition | `AnchorPosition`         | `{ vertical: "bottom", horizontal: "left" }` |     | As `Popover`                                                                                                                                  |
+| dividers       | boolean                  | `false`                                      |     | A divider between every pair of items, on top of any `dividerAbove`                                                                           |
+| selected       | string[]                 |                                              |     | The `id`s of the items drawn as selected: a tinted row with a check mark. Items are not marked until you pass it, even as `[]`                |
+| onClick        | (item: MenuItem) => void |                                              |     | Called with the clicked item, after the item's own `onClick`                                                                                  |
+| testID         | string                   |                                              |     | Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the layer behind it, which closes the menu, `${testID}-backdrop`        |
 
 ### Skeleton
 
@@ -2154,19 +2211,21 @@ Indeterminate spinner (SVG), or a determinate ring when `progress` is set.
 
 Determinate or indeterminate bar.
 
-| Prop                  | Type                                                                                                                               | Default                   | Description                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| progress              | number 0–1                                                                                                                         | `0`                       | Determinate value                                                                                   |
-| indeterminate         | boolean                                                                                                                            | `false`                   |                                                                                                     |
-| height                | number \| %                                                                                                                        | `4`                       | `"100%"` fills parent; `20` when the label is `inside`, which has to fit on the bar                 |
-| width                 | DimensionValue                                                                                                                     | full width of the parent  | Width of the whole component, label included                                                        |
-| color                 | string                                                                                                                             | `primary`                 |                                                                                                     |
-| trackColor            | string                                                                                                                             | `surfaceContainerHighest` |                                                                                                     |
-| label                 | ReactNode                                                                                                                          |                           | Text, a number or any node drawn with the bar at `labelPosition`                                    |
-| labelPosition         | `"top-left" \| "top-center" \| "top-right" \| "left" \| "right" \| "bottom-left" \| "bottom-center" \| "bottom-right" \| "inside"` | `right`                   | `inside` centres the label on the bar, drawn in two colours so it reads over the fill and the track |
-| duration              | number (ms)                                                                                                                        | `500`                     | Determinate transition                                                                              |
-| indeterminateDuration | number (ms)                                                                                                                        | `1500`                    |                                                                                                     |
-| decorative            | boolean                                                                                                                            | `false`                   | Hidden from a11y tree                                                                               |
+| Prop                  | Type                                                                                                                               | Default                     | Description                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| progress              | number 0–1                                                                                                                         | `0`                         | Determinate value                                                                                   |
+| indeterminate         | boolean                                                                                                                            | `false`                     |                                                                                                     |
+| height                | number \| %                                                                                                                        | `4`                         | `"100%"` fills parent; `20` when the label is `inside`, which has to fit on the bar                 |
+| width                 | DimensionValue                                                                                                                     | full width of the parent    | Width of the whole component, label included                                                        |
+| color                 | string                                                                                                                             | `primary`                   |                                                                                                     |
+| trackColor            | string                                                                                                                             | `surfaceContainerHighest`   |                                                                                                     |
+| label                 | ReactNode                                                                                                                          |                             | Text, a number or any node drawn with the bar at `labelPosition`                                    |
+| labelPosition         | `"top-left" \| "top-center" \| "top-right" \| "left" \| "right" \| "bottom-left" \| "bottom-center" \| "bottom-right" \| "inside"` | `right`                     | `inside` centres the label on the bar, drawn in two colours so it reads over the fill and the track |
+| duration              | number (ms)                                                                                                                        | `500`                       | Determinate transition                                                                              |
+| indeterminateDuration | number (ms)                                                                                                                        | `1500`                      |                                                                                                     |
+| decorative            | boolean                                                                                                                            | `false`                     | Hidden from a11y tree                                                                               |
+| accessibilityLabel    | string                                                                                                                             | `Progress: 40%` / `Loading` | What a screen reader calls the bar                                                                  |
+| testID                | string                                                                                                                             |                             | On the bar itself                                                                                   |
 
 The determinate bar grows with `transform: scaleX` from its leading edge (native driver).
 
@@ -2174,12 +2233,14 @@ The determinate bar grows with `transform: scaleX` from its leading edge (native
 
 Placeholder for empty content.
 
-| Prop        | Type                            | Default         | Req | Description |
-| ----------- | ------------------------------- | --------------- | --- | ----------- |
-| title       | string                          | —               | ✓   |             |
-| icon        | icon                            | `inbox-outline` |     |             |
-| description | string                          |                 |     |             |
-| action      | `{ label, onPress, iconName? }` |                 |     | CTA button  |
+| Prop        | Type                            | Default         | Req | Description                                    |
+| ----------- | ------------------------------- | --------------- | --- | ---------------------------------------------- |
+| title       | string                          | —               | ✓   |                                                |
+| icon        | icon                            | `inbox-outline` |     |                                                |
+| description | string                          |                 |     |                                                |
+| action      | `{ label, onPress, iconName? }` |                 |     | CTA button                                     |
+| style       | `StyleProp<ViewStyle>`          |                 |     |                                                |
+| testID      | string                          |                 |     | Finds the empty state in tests (its root view) |
 
 ### Collapse
 
@@ -2236,7 +2297,7 @@ The M3 top app bar, drawn on a `Paper`: a 64dp row, with `medium` and `large` ad
 it for a bigger title. On its own the screen passes `title`, `leading` and `actions`; as a
 navigator's `header` it adapts to react-navigation's contract (`navigation`, `route`, `options`,
 `back`, `isPinned`): it reads the title from `options`/`route`, shows a back button when there is
-somewhere to go back to and a menu button for a drawer navigator, and renders `options.headerRight`.
+somewhere to go back to and a menu button for a drawer navigator, and renders `options.headerRight`, `options.headerLeft` and a `headerTitle` given as a function.
 The library itself never imports react-navigation. Pads the top safe-area inset.
 
 | Prop                                           | Type                                         | Default | Req | Description                                                                                                                            |
@@ -2271,18 +2332,21 @@ The library itself never imports react-navigation. Pads the top safe-area inset.
 Bottom navigation bar: the destinations of a compact window, three to five per M3. It reports
 presses; the app's router decides what they mean.
 
-| Prop       | Type                     | Default  | Req | Description                                                                                                 |
-| ---------- | ------------------------ | -------- | --- | ----------------------------------------------------------------------------------------------------------- |
-| items      | `NavBarItem[]`           | —        | ✓   | `{ id, label, icon, badgeCount?, disabled?, href? }`                                                        |
-| activeId   | string                   | —        | ✓   | `id` of the current destination                                                                             |
-| onClick    | (id) => void             | —        |     | Called with the `id` of the pressed destination; optional when every item has `href` under a `LinkProvider` |
-| showLabels | `"always" \| "selected"` | `always` |     |                                                                                                             |
+| Prop               | Type                     | Default  | Req | Description                                                                                                 |
+| ------------------ | ------------------------ | -------- | --- | ----------------------------------------------------------------------------------------------------------- |
+| items              | `NavBarItem[]`           | —        | ✓   | `{ id, label, icon, badgeCount?, disabled?, href? }`                                                        |
+| activeId           | string                   | —        | ✓   | `id` of the current destination                                                                             |
+| onClick            | (id) => void             | —        |     | Called with the `id` of the pressed destination; optional when every item has `href` under a `LinkProvider` |
+| showLabels         | `"always" \| "selected"` | `always` |     |                                                                                                             |
+| accessibilityLabel | string                   |          |     | Names the bar for assistive tech ("Main"), to tell it from another                                          |
+| style              | `StyleProp<ViewStyle>`   |          |     |                                                                                                             |
+| testID             | string                   |          |     | Finds the bar in tests (its root view)                                                                      |
 
 ### NavigationRail
 
 The side-mounted counterpart of NavBar for medium and expanded windows: same item shape (its press
 callback is still `onItemPress`), labels `always`/`selected`/`none`, `header` (menu, FAB) and
-`footer` slots. Props: see the API reference on its page of the docs site (generated from the source).
+`footer` slots. `accessibilityLabel` names the rail, to tell it from another. Props: see the API reference on its page of the docs site (generated from the source).
 
 ### Drawer / DrawerItem / DrawerSection
 
@@ -2322,6 +2386,7 @@ neither, the browser follows the link. On iOS and Android a press does both. A b
 `navigation` landmark of links instead of a tab list. The library imports no router:
 `<LinkProvider navigate={(href) => router.push(href)}>` plugs in expo-router (react-navigation:
 `linkTo`). A group item (with `children`) still opens and closes, unless the drawer is `collapsed`.
+A `Link` whose `href` is a path of the app goes to `navigate` too. A disabled item is not a link.
 
 ```tsx
 <Drawer
@@ -2363,11 +2428,14 @@ Top tab bar with an animated indicator; text-only or icon tabs.
 
 ### Breadcrumbs
 
-| Prop      | Type               | Default         | Req | Description                      |
-| --------- | ------------------ | --------------- | --- | -------------------------------- |
-| items     | `BreadcrumbItem[]` | —               | ✓   | `{ id, label, icon?, onPress? }` |
-| separator | icon               | `chevron-right` |     |                                  |
-| maxItems  | number             |                 |     | Collapse middle behind ellipsis  |
+| Prop               | Type                   | Default         | Req | Description                                      |
+| ------------------ | ---------------------- | --------------- | --- | ------------------------------------------------ |
+| items              | `BreadcrumbItem[]`     | —               | ✓   | `{ id, label, icon?, onPress? }`                 |
+| separator          | icon                   | `chevron-right` |     |                                                  |
+| maxItems           | number                 |                 |     | Collapse middle behind ellipsis                  |
+| accessibilityLabel | string                 | `"Breadcrumbs"` |     | Names the landmark for assistive tech            |
+| style              | `StyleProp<ViewStyle>` |                 |     |                                                  |
+| testID             | string                 |                 |     | Finds the breadcrumbs in tests (their root view) |
 
 ### Pagination
 
@@ -2383,18 +2451,27 @@ Top tab bar with an animated indicator; text-only or icon tabs.
 | variant       | `"rounded" \| "circular"` | `rounded` |     | Buttons as rounded squares, or as circles                                                                                                                                             |
 | size          | `"sm" \| "md" \| "lg"`    | `md`      |     | 32 / 40 / 48 px                                                                                                                                                                       |
 | disabled      | boolean                   |           |     |                                                                                                                                                                                       |
+| style         | `StyleProp<ViewStyle>`    |           |     | Style of the row that holds the buttons                                                                                                                                               |
+| testID        | string                    |           |     |                                                                                                                                                                                       |
 
 ### Stepper
 
 Progress steps, in a row or a column.
 
-| Prop       | Type                               | Default | Req | Description                                                                                                        |
-| ---------- | ---------------------------------- | ------- | --- | ------------------------------------------------------------------------------------------------------------------ |
-| steps      | `string[]` \| `{ label, icon? }[]` | —       | ✓   |                                                                                                                    |
-| activeStep | number (index)                     | —       | ✓   | Steps before it are completed                                                                                      |
-| direction  | `"row" \| "column"`                | `row`   |     | `row` lays the steps side by side, the label under each circle; `column` stacks them, the label beside each circle |
-| onClick    | (stepIndex) => void                |         |     | Called with the pressed step's position; makes the steps tappable                                                  |
-| style      | object                             |         |     |                                                                                                                    |
+| Prop                  | Type                               | Default                           | Req | Description                                                                                                        |
+| --------------------- | ---------------------------------- | --------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------ |
+| steps                 | `string[]` \| `{ label, icon? }[]` | —                                 | ✓   |                                                                                                                    |
+| activeStep            | number (index)                     | —                                 | ✓   | Steps before it are completed                                                                                      |
+| direction             | `"row" \| "column"`                | `row`                             |     | `row` lays the steps side by side, the label under each circle; `column` stacks them, the label beside each circle |
+| onClick               | (stepIndex) => void                |                                   |     | Called with the pressed step's position; makes the steps tappable                                                  |
+| style                 | object                             |                                   |     |                                                                                                                    |
+| stepLabel             | `(step, count, label?) => string`  | `Step 2: Shipping`, `Step 2 of 4` |     | What a screen reader calls a step, counted from 1                                                                  |
+| testID                | string                             |                                   |     |                                                                                                                    |
+| variant               | `"steps" \| "dots" \| "progress"`  | `steps`                           |     | `dots` and `progress` draw dots or a bar between Back and Next                                                     |
+| onBack / onNext       | () => void                         |                                   |     | With `dots` / `progress`: draw the two buttons                                                                     |
+| onCancel              | () => void                         |                                   |     | What Back does on the first step                                                                                   |
+| backLabel / nextLabel | string                             | `Back` / `Next`                   |     |                                                                                                                    |
+| submitStep            | boolean                            | `false`                           |     | On the last step Next submits the enclosing `Form`                                                                 |
 
 ---
 

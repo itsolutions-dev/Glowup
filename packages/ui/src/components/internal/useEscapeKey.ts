@@ -17,9 +17,14 @@ export const swallowEscapeKeyUp = () => {
   window.addEventListener("keyup", onKeyUp, true);
 };
 
+// The active hooks, the newest last: one Escape is for that one only, or a menu
+// opened from a popover would close them both.
+const stack: object[] = [];
+
 /**
  * Calls `onEscape` when Escape is pressed while `active`, on web — the key
- * react-native's `onRequestClose` does not cover. The handler is read through
+ * react-native's `onRequestClose` does not cover. Of several active at once
+ * only the one that became active last answers. The handler is read through
  * a ref, so an inline callback does not re-subscribe the listener on every
  * render.
  */
@@ -31,13 +36,18 @@ export const useEscapeKey = (active: boolean, onEscape: () => void) => {
 
   useEffect(() => {
     if (Platform.OS !== "web" || !active) return;
+    const token = {};
+    stack.push(token);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || stack[stack.length - 1] !== token) return;
       event.preventDefault();
       swallowEscapeKeyUp();
       handler.current();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      stack.splice(stack.indexOf(token), 1);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [active]);
 };

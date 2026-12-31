@@ -118,7 +118,16 @@ const Collapse = ({
       importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
       {...(Platform.OS === "web" ? { "aria-hidden": hidden } : null)}
     >
-      <View onLayout={handleLayout}>
+      <View
+        onLayout={handleLayout}
+        // On the web what `keepMounted` keeps is still reached with Tab, out of
+        // sight: invisible once closed, it is not, and it is still measured.
+        style={
+          Platform.OS === "web" && hidden && !mounted
+            ? ({ visibility: "hidden" } as object)
+            : undefined
+        }
+      >
         {shouldRenderChildren ? children : null}
       </View>
     </Animated.View>

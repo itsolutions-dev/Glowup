@@ -1,11 +1,18 @@
 import React, { useMemo } from "react";
-import { Text, StyleSheet, TextProps } from "react-native";
+import {
+  GestureResponderEvent,
+  Platform,
+  Text,
+  StyleSheet,
+  TextProps,
+} from "react-native";
 import {
   useTheme,
   Theme,
   type ThemeColorTokens,
   type TypographyVariant,
 } from "../providers/ThemeProvider";
+import { resolveColor } from "./internal/themeColor";
 
 /** The Material Design type scale, by name. */
 export type TypographyName =
@@ -59,7 +66,10 @@ export interface TypographyProps extends Omit<TextProps, "onPress"> {
   nowrap?: boolean;
   /** Horizontal alignment of the text within its box. */
   align?: "left" | "center" | "right" | "justify";
-  /** Makes the text pressable. */
+  /**
+   * Makes the text pressable: a button to a screen reader and to the keyboard,
+   * unless `accessibilityRole` says otherwise (`"link"`).
+   */
   onClick?: TextProps["onPress"];
 }
 
@@ -86,14 +96,33 @@ const Typography = ({
       ? ROLE[variant as TypographyName]
       : (variant as TypographyVariant);
   const base = theme.typography[role];
-  const resolvedColor =
-    color && color in theme.colors
-      ? theme.colors[color as keyof ThemeColorTokens]
-      : color;
+  const resolvedColor = resolveColor(theme, color);
+  const pressRole = rest.role ?? rest.accessibilityRole ?? "button";
+  // react-native-web draws the button role as a <button>, which the browser
+  // presses with the keys; a Text of any other role gets the click alone.
+  const keys =
+    onClick && Platform.OS === "web" && pressRole !== "button"
+      ? {
+          onKeyDown: (e: {
+            key: string;
+            target: unknown;
+            currentTarget: unknown;
+            preventDefault: () => void;
+          }) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key !== "Enter" && (pressRole === "link" || e.key !== " "))
+              return;
+            e.preventDefault();
+            onClick(e as unknown as GestureResponderEvent);
+          },
+        }
+      : null;
 
   return (
     <Text
       numberOfLines={nowrap ? 1 : undefined}
+      accessibilityRole={onClick ? "button" : undefined}
+      {...keys}
       {...rest}
       onPress={onClick}
       style={[

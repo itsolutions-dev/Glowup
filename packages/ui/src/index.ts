@@ -76,7 +76,7 @@ export * from "./components/CardParts/CardCover";
 export { default as CardTitle } from "./components/CardParts/CardTitle";
 export * from "./components/CardParts/CardTitle";
 export { default as Carousel } from "./components/Carousel";
-export type { CarouselProps } from "./components/Carousel";
+export type { CarouselLabels, CarouselProps } from "./components/Carousel";
 export { default as Center } from "./components/Layout/Center";
 export * from "./components/Layout/Center";
 export { default as Checkbox } from "./components/Checkbox";

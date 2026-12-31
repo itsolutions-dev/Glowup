@@ -16,7 +16,7 @@ import Badge from "./Badge";
 import Tooltip from "./Tooltip";
 import { colorRoleTokens, type ColorRole } from "./internal/colorRole";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 import { focusVisible } from "./internal/focusVisible";
 
 export type IconButtonVariant = "standard" | "filled" | "tonal" | "outlined";
@@ -176,14 +176,16 @@ const IconButton = ({
   const isInteractive = !disabled && !loading;
   const stateLayer = useStateLayer(background, foreground);
 
+  const count = badge && badge > 0 ? String(badge) : undefined;
+
   const button = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={nameWithValue(accessibilityLabel, count)}
       {...a11yState(
         "button",
         { disabled: !!disabled, busy: !!loading, selected },
-        badge ? { text: String(badge) } : undefined,
+        count ? { text: count } : undefined,
       )}
       disabled={!isInteractive}
       onPress={
@@ -215,7 +217,7 @@ const IconButton = ({
       ) : (
         <Icons name={icon} size={iconSize} color={foreground} />
       )}
-      {!!badge && badge > 0 && (
+      {!!count && (
         <View pointerEvents="none" style={styles.badge}>
           <Badge count={badge} style={{ right: 0 }} />
         </View>

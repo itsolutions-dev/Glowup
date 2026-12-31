@@ -12,6 +12,7 @@ import {
 import { Theme, useTheme } from "../providers/ThemeProvider";
 import { gradientStyle } from "../providers/gradient";
 import IconButton from "./IconButton";
+import { a11yState } from "./internal/a11yState";
 import {
   addDays,
   getDeviceLocale,
@@ -123,7 +124,7 @@ const WeekStrip = ({
             key={day.getTime()}
             accessibilityRole="button"
             accessibilityLabel={full.format(day)}
-            accessibilityState={{ selected }}
+            {...a11yState("button", { selected })}
             accessibilityActions={[
               { name: "nextWeek", label: nextWeek },
               { name: "previousWeek", label: previousWeek },

@@ -41,6 +41,8 @@ export interface SearchBarProps {
   disabled?: boolean;
   autoFocus?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Of the text field, for tests. */
+  testID?: string;
 }
 
 const SearchBar = ({
@@ -55,6 +57,7 @@ const SearchBar = ({
   disabled,
   autoFocus,
   style,
+  testID,
 }: SearchBarProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -70,7 +73,7 @@ const SearchBar = ({
     setText(value);
     debounced.cancel();
   }
-  const shown = debounceTime > 0 ? text : value;
+  const shown = (debounceTime > 0 ? text : value) ?? "";
 
   const handleChange = (next: string) => {
     setText(next);
@@ -106,7 +109,11 @@ const SearchBar = ({
         editable={!disabled}
         autoFocus={autoFocus}
         returnKeyType="search"
-        accessibilityRole="search"
+        testID={testID}
+        // On the web "search" is a region of the page, not a field.
+        {...(Platform.OS === "web"
+          ? { role: "searchbox" }
+          : { accessibilityRole: "search" })}
         accessibilityLabel={placeholder}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
@@ -123,7 +130,7 @@ const SearchBar = ({
           />
         </View>
       )}
-      {!showLoading && shown.length > 0 && (
+      {!showLoading && !disabled && shown.length > 0 && (
         <Pressable
           onPress={() => {
             setText("");

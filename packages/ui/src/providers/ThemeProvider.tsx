@@ -19,7 +19,7 @@ import {
 } from "./InteractionFeedback";
 import { palettes, type ThemePalette } from "./palettes";
 import { DensityContext, type Density } from "./Density";
-import { applyWebScrollbars } from "./webScrollbars";
+import { applyWebScrollbars, ScrollbarsOwnedContext } from "./webScrollbars";
 
 /**
  * The design tokens exactly as `theme.json` declares them.
@@ -290,8 +290,9 @@ export const ThemeProvider = ({
    * On the web, draws the browser's own scrollbars from the theme (a thin thumb
    * in the `outline` colour, no arrows) and sets `color-scheme` to the theme's
    * mode, so a textarea's or a list's scrollbar is not a light box in a dark
-   * page. One rule on the document, rewritten when the theme changes; a
-   * `ScrollArea` still hides its native bar. Pass `false` to leave the browser's
+   * page. One rule on the document, rewritten when the theme changes, and
+   * written by the outermost provider only; a `ScrollArea` still hides its
+   * native bar. Pass `false` to leave the browser's
    * scrollbars alone. Defaults to `true`; does nothing on iOS and Android.
    */
   themeScrollbars?: boolean;
@@ -306,7 +307,9 @@ export const ThemeProvider = ({
   const controlled = controlledMode !== undefined;
   const chosen = controlled ? controlledMode : ownMode;
   // The scheme showing: the chosen one, or the device's while it is "system".
-  const mode = chosen === "system" ? (systemScheme ?? "light") : chosen;
+  // It may also be neither ("unspecified", null): light, then.
+  const mode =
+    chosen === "system" ? (systemScheme === "dark" ? "dark" : "light") : chosen;
 
   // Read from a ref, so an inline `onModeChange` does not change `setMode`
   // (and with it the context every themed component reads).
@@ -342,13 +345,14 @@ export const ThemeProvider = ({
     [palette, mode],
   );
 
+  const scrollbarsOwned = useContext(ScrollbarsOwnedContext);
   useEffect(() => {
-    if (!themeScrollbars) return undefined;
+    if (!themeScrollbars || scrollbarsOwned) return undefined;
     return applyWebScrollbars({
       thumb: theme.colors.outline,
       dark: theme.isDark,
     });
-  }, [themeScrollbars, theme]);
+  }, [themeScrollbars, scrollbarsOwned, theme]);
 
   const value = useMemo(
     () => ({
@@ -384,7 +388,11 @@ export const ThemeProvider = ({
     <ThemeContext.Provider value={value}>
       <InteractionFeedbackContext.Provider value={feedback}>
         <DensityContext.Provider value={density ?? parentDensity}>
-          {children}
+          <ScrollbarsOwnedContext.Provider
+            value={themeScrollbars || scrollbarsOwned}
+          >
+            {children}
+          </ScrollbarsOwnedContext.Provider>
         </DensityContext.Provider>
       </InteractionFeedbackContext.Provider>
     </ThemeContext.Provider>

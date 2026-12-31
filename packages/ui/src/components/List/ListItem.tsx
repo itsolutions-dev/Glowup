@@ -62,6 +62,11 @@ export interface ListItemProps {
   itemPressedStyle?: object;
   itemHoveredStyle?: object;
   testID?: string;
+  /**
+   * The name of the row's button, in place of its texts. Only with `onClick`:
+   * a plain row is read text by text.
+   */
+  accessibilityLabel?: string;
 }
 
 const isText = (node: React.ReactNode) =>
@@ -107,6 +112,7 @@ function ListItem({
   itemPressedStyle,
   itemHoveredStyle,
   testID,
+  accessibilityLabel,
 }: ListItemProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -218,7 +224,7 @@ function ListItem({
           styles.splitRow,
           accent,
           itemContainerStyle,
-          feedback(state.hovered, state.pressed),
+          !disabled && feedback(state.hovered, state.pressed),
         ]}
       >
         <Pressable
@@ -226,6 +232,7 @@ function ListItem({
           onPress={onClick}
           disabled={disabled}
           accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
           {...a11yState("button", { disabled })}
           style={[styles.press, isRow && styles.pressRow]}
         >
@@ -242,6 +249,8 @@ function ListItem({
             accessible={false}
             focusable={false}
             importantForAccessibility="no"
+            // react-native-web's Pressable is a tab stop unless told otherwise.
+            tabIndex={-1}
             onPress={disabled ? undefined : (event) => pressRow(event, onClick)}
             style={styles.action}
           >

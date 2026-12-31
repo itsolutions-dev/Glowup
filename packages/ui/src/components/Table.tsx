@@ -1,4 +1,4 @@
-import React, { ReactNode, useMemo, useState } from "react";
+import React, { ReactNode } from "react";
 import {
   View,
   Text,
@@ -10,12 +10,19 @@ import {
   TextStyle,
   DimensionValue,
   Platform,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
 } from "react-native";
 import Icons from "./Glyph";
-import Pagination from "./Pagination";
+import Pagination, { type PaginationLabels } from "./Pagination";
 import { useTheme, getFocusRing } from "../providers/ThemeProvider";
 import { PressableState } from "./types";
 import { a11yState } from "./internal/a11yState";
+import {
+  isEmptyCell,
+  usePagedRows,
+  useSelectedRows,
+} from "./internal/tableRows";
 
 // Table: pass `columns` and `data` and it draws the whole table (title, header,
 // rows, empty state, paging). Pass the primitives below as `children` instead
@@ -54,6 +61,20 @@ const rowKey = (row: Record<string, unknown>, index: number) =>
 /** A row of a data driven `Table`: its cells by column `id`. Text and numbers are drawn in the theme's type, any other node as given. */
 export type TableRowData = Record<string, string | number | ReactNode>;
 
+/** The words a `Table` or a `DataGrid` says itself. Defaults are English: pass translations. */
+export interface TableLabels {
+  /** A header's sort button; `{{column}}` is replaced by the column's label. Defaults to `"Sort by {{column}}"`. */
+  sort?: string;
+  /** Moves a column one place to the left. Defaults to `"Move {{column}} left"`. */
+  moveLeft?: string;
+  /** Moves a column one place to the right. Defaults to `"Move {{column}} right"`. */
+  moveRight?: string;
+  /** What stands for `{{column}}` when the column's label is not text. Defaults to `"column"`. */
+  column?: string;
+  /** The words of the pager under the rows. */
+  pagination?: PaginationLabels;
+}
+
 export interface TableProps {
   /**
    * The primitives (`TableHead`, `TableRow`, `TableCell`, ...), when you lay the
@@ -80,8 +101,8 @@ export interface TableProps {
   /**
    * Rows per page. A number slices `data` into pages and shows a `Pagination`
    * under the table (hidden while there is no data); the page goes back to the
-   * first when `rowsPerPage` or the number of rows changes. Left out, every row
-   * is drawn in one page.
+   * first when `rowsPerPage` or the number of rows changes. Left out, `0` or
+   * `Infinity`, every row is drawn in one page.
    */
   rowsPerPage?: number;
   /** Highlights the row under the pointer, on web; a row with `onClick` also highlights while pressed. */
@@ -99,6 +120,8 @@ export interface TableProps {
    * makes the rows pressable, with the button role.
    */
   onClick?: (row: TableRowData, index: number) => void;
+  /** The words the table says itself, for an interface not in English. Here only `pagination` is used. */
+  labels?: TableLabels;
   testID?: string;
 }
 
@@ -108,25 +131,58 @@ const CELL_WIDTH = 150;
 
 const NO_ROWS: TableRowData[] = [];
 
-const isEmptyCell = (value: unknown) =>
-  value === null || value === undefined || value === "" || value === false;
+const Table = ({ children, columns, ...rest }: TableProps) => {
+  if (columns) return <DataTable columns={columns} {...rest} />;
+  return <TableFrame {...rest}>{children}</TableFrame>;
+};
 
-const Table = ({ children, style, columns, ...rest }: TableProps) => {
+/** The bordered box of a table, named by its title, which it draws on top. */
+const TableFrame = ({
+  tableTitle,
+  width,
+  height,
+  style,
+  testID,
+  children,
+}: Pick<
+  TableProps,
+  "tableTitle" | "width" | "height" | "style" | "testID" | "children"
+>) => {
   const { theme } = useTheme();
-  if (columns) return <DataTable columns={columns} style={style} {...rest} />;
   return (
     <View
       role="table"
-      testID={rest.testID}
+      aria-label={tableTitle}
+      testID={testID}
       style={[
         styles.table,
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.outlineVariant,
         },
+        width !== undefined && { width },
+        height !== undefined && { height },
         style,
       ]}
     >
+      {!!tableTitle && (
+        <View
+          style={[
+            styles.title,
+            { borderBottomColor: theme.colors.outlineVariant },
+          ]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[
+              theme.typography.titleMedium,
+              { color: theme.colors.onSurface },
+            ]}
+          >
+            {tableTitle}
+          </Text>
+        </View>
+      )}
       {children}
     </View>
   );
@@ -144,31 +200,15 @@ const DataTable = ({
   selected,
   emptyMessage = "No data",
   onClick,
+  labels,
   testID,
 }: TableProps) => {
   const { theme } = useTheme();
-  const paged = typeof rowsPerPage === "number" && rowsPerPage > 0;
-  const perPage = paged ? Math.floor(rowsPerPage) || 1 : 0;
-  const totalPages = paged ? Math.max(1, Math.ceil(data.length / perPage)) : 1;
-
-  const [page, setPage] = useState(1);
-  // Back to the first page when the table is paged differently or holds other
-  // rows. Compared by count, not by identity: a `data` array built inline in
-  // the parent's render is a new array every time, and would pin the table to
-  // page 1 whatever the user did.
-  const [paging, setPaging] = useState({ rowsPerPage, rows: data.length });
-  if (paging.rowsPerPage !== rowsPerPage || paging.rows !== data.length) {
-    setPaging({ rowsPerPage, rows: data.length });
-    setPage(1);
-  }
-  const current = Math.min(page, totalPages);
-  const start = paged ? (current - 1) * perPage : 0;
-  const rows = paged ? data.slice(start, start + perPage) : data;
-
-  const selectedRows = useMemo(
-    () => new Set(typeof selected === "number" ? [selected] : (selected ?? [])),
-    [selected],
+  const { paged, current, totalPages, start, rows, setPage } = usePagedRows(
+    data,
+    rowsPerPage,
   );
+  const selectedRows = useSelectedRows(selected);
   const minWidth = columns.reduce(
     (sum, column) => sum + (column.width ?? FLEX_MIN_WIDTH),
     0,
@@ -230,40 +270,13 @@ const DataTable = ({
     );
 
   return (
-    <View
-      role="table"
-      aria-label={tableTitle}
+    <TableFrame
+      tableTitle={tableTitle}
+      width={width}
+      height={height}
+      style={style}
       testID={testID}
-      style={[
-        styles.table,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outlineVariant,
-        },
-        width !== undefined && { width },
-        height !== undefined && { height },
-        style,
-      ]}
     >
-      {!!tableTitle && (
-        <View
-          style={[
-            styles.title,
-            { borderBottomColor: theme.colors.outlineVariant },
-          ]}
-        >
-          <Text
-            accessibilityRole="header"
-            style={[
-              theme.typography.titleMedium,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {tableTitle}
-          </Text>
-        </View>
-      )}
-
       <ScrollView
         horizontal
         nestedScrollEnabled
@@ -313,22 +326,25 @@ const DataTable = ({
             totalPages={totalPages}
             onChange={setPage}
             size="sm"
+            labels={labels?.pagination}
           />
         </View>
       )}
-    </View>
+    </TableFrame>
   );
 };
 
 export interface TableHeadProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
-export const TableHead = ({ children, style }: TableHeadProps) => {
+export const TableHead = ({ children, style, testID }: TableHeadProps) => {
   const { theme } = useTheme();
   return (
     <View
       role="rowgroup"
+      testID={testID}
       style={[
         styles.thead,
         {
@@ -357,6 +373,14 @@ export interface TableRowProps {
   selected?: boolean;
   /** Called with `true` when the pointer enters the row and `false` when it leaves (web). */
   onHoverChange?: (hovered: boolean) => void;
+  /**
+   * What a screen reader can do on the row besides pressing it, on iOS and
+   * Android. A row with `onClick` is read there as one element, so the buttons
+   * in its cells are out of reach: offer them here.
+   */
+  accessibilityActions?: AccessibilityActionInfo[];
+  /** Called with the action of `accessibilityActions` the user picked. */
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   testID?: string;
 }
 export const TableRow = ({
@@ -366,6 +390,8 @@ export const TableRow = ({
   hover = false,
   selected = false,
   onHoverChange,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
 }: TableRowProps) => {
   const { theme } = useTheme();
@@ -414,9 +440,13 @@ export const TableRow = ({
       // grouping of the controls in its cells into one element.
       focusable={!!onClick}
       accessible={!!onClick}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       {...a11yState(role, { selected })}
       style={({ hovered, pressed }: PressableState) => [
         base,
+        // react-native-web gives every Pressable the hand cursor.
+        !onClick && styles.plainRow,
         !selected &&
           ((onClick && pressed) || (hover && hovered)) && {
             backgroundColor: pressed
@@ -475,6 +505,9 @@ export interface TableHeaderCellProps {
   sortDirection?: "asc" | "desc" | null;
   onMoveLeft?: () => void;
   onMoveRight?: () => void;
+  /** The names of the sort and reorder buttons, for an interface not in English. */
+  labels?: TableLabels;
+  testID?: string;
 }
 export const TableHeaderCell = ({
   children,
@@ -488,6 +521,8 @@ export const TableHeaderCell = ({
   sortDirection,
   onMoveLeft,
   onMoveRight,
+  labels,
+  testID,
 }: TableHeaderCellProps) => {
   const { theme } = useTheme();
   const interactive = !!onClick && !!sortable;
@@ -538,10 +573,14 @@ export const TableHeaderCell = ({
       )}
     </>
   );
-  const name = typeof children === "string" ? children : "column";
+  const name =
+    typeof children === "string" ? children : (labels?.column ?? "column");
+  // A function, or a `$&` in the column's label would be read as a pattern.
+  const named = (label: string) => label.replace("{{column}}", () => name);
   return (
     <View
       role="columnheader"
+      testID={testID}
       {...((sortable
         ? {
             "aria-sort": sortDirection
@@ -562,7 +601,7 @@ export const TableHeaderCell = ({
         <Pressable
           onPress={onClick}
           accessibilityRole="button"
-          accessibilityLabel={`Sort by ${name}`}
+          accessibilityLabel={named(labels?.sort ?? "Sort by {{column}}")}
           style={({ hovered, pressed }: PressableState) => [
             styles.thContent,
             contentStyle,
@@ -584,7 +623,9 @@ export const TableHeaderCell = ({
           <Pressable
             onPress={onMoveLeft}
             accessibilityRole="button"
-            accessibilityLabel={`Move ${name} left`}
+            accessibilityLabel={named(
+              labels?.moveLeft ?? "Move {{column}} left",
+            )}
             style={styles.reorderButton}
           >
             <Icons
@@ -598,7 +639,9 @@ export const TableHeaderCell = ({
           <Pressable
             onPress={onMoveRight}
             accessibilityRole="button"
-            accessibilityLabel={`Move ${name} right`}
+            accessibilityLabel={named(
+              labels?.moveRight ?? "Move {{column}} right",
+            )}
             style={styles.reorderButton}
           >
             <Icons
@@ -627,6 +670,7 @@ export interface TableCellProps {
   flex?: boolean;
   /** The narrowest a `flex` cell, or one with a percentage `width`, gets, in px. */
   minWidth?: number;
+  testID?: string;
 }
 export const TableCell = ({
   children,
@@ -636,11 +680,13 @@ export const TableCell = ({
   width,
   flex,
   minWidth,
+  testID,
 }: TableCellProps) => {
   const { theme } = useTheme();
   return (
     <View
       role="cell"
+      testID={testID}
       style={[
         styles.td,
         cellSize(width, flex, minWidth),
@@ -710,6 +756,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     borderBottomWidth: 1,
   },
+  plainRow: { cursor: "auto" },
   dataRow: {
     minHeight: 52,
   },

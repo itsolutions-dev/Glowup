@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme, Theme } from "../providers/ThemeProvider";
+import { useInteractionFeedback } from "../providers/InteractionFeedback";
 import { getButtonColors } from "./Button";
 import Icon from "./Icon";
 import TouchableRipple from "./TouchableRipple";
@@ -39,10 +40,17 @@ export interface ButtonGroupProps {
   mode?: "tonal" | "outlined";
   /** Defaults to `"s"` (40dp). */
   size?: keyof typeof HEIGHTS;
+  /** Disables every button. */
+  disabled?: boolean;
   /** Names the group for assistive tech. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * Report each press (a toggle with `multiSelect`, else a selection) to
+   * `ThemeProvider`'s `onInteractionFeedback` (haptics). Defaults to true.
+   */
+  feedback?: boolean;
 }
 
 /**
@@ -59,9 +67,11 @@ const ButtonGroup = ({
   type = "standard",
   mode = "tonal",
   size = "s",
+  disabled = false,
   accessibilityLabel,
   style,
   testID,
+  feedback = true,
 }: ButtonGroupProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -72,8 +82,11 @@ const ButtonGroup = ({
   const picked = getButtonColors(theme, "filled", "primary");
 
   const roles = selectionRoles(multiSelect);
-  const press = (v: string) =>
+  const emitFeedback = useInteractionFeedback(feedback);
+  const press = (v: string) => {
+    emitFeedback(multiSelect ? "toggle" : "selection");
     onValueChange(multiSelect ? toggleIn(value, v) : v);
+  };
 
   const cornersFor = (index: number, selected: boolean): ViewStyle => {
     if (!connected) {
@@ -107,18 +120,19 @@ const ButtonGroup = ({
         const selected = isSelected(value, option.value, multiSelect);
         const colors = selected ? picked : idle;
         const corners = cornersFor(index, selected);
+        const isDisabled = disabled || !!option.disabled;
         return (
           <TouchableRipple
             key={option.value}
             onPress={() => press(option.value)}
-            disabled={option.disabled}
+            disabled={isDisabled}
             underlayColor={colors.underlay}
             rippleColor={colors.on}
             accessibilityRole={roles.item}
             accessibilityLabel={option.accessibilityLabel ?? option.label}
             {...a11yState(roles.item, {
               checked: selected,
-              disabled: !!option.disabled,
+              disabled: isDisabled,
             })}
             // TouchableRipple paints the hover/focus/press state layer.
             style={[
@@ -134,10 +148,10 @@ const ButtonGroup = ({
                 borderColor: colors.border ?? "transparent",
               },
               connected && styles.connected,
-              option.disabled && styles.disabled,
+              isDisabled && styles.disabled,
             ]}
           >
-            {option.icon && (
+            {!!option.icon && (
               <Icon source={option.icon} size={20} color={colors.on} />
             )}
             {!!option.label && (

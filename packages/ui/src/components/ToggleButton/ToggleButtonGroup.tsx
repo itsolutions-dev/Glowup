@@ -44,6 +44,8 @@ export interface ToggleButtonGroupProps<T = string> {
    * Defaults to true.
    */
   feedback?: boolean;
+  /** Finds the group in tests (its root view). */
+  testID?: string;
 }
 
 const ToggleButtonGroup = <T = string,>({
@@ -57,6 +59,7 @@ const ToggleButtonGroup = <T = string,>({
   accessibilityLabel,
   style,
   feedback = true,
+  testID,
 }: ToggleButtonGroupProps<T>) => {
   const roles = selectionRoles(multiSelect);
   const emitFeedback = useInteractionFeedback(feedback);
@@ -67,6 +70,7 @@ const ToggleButtonGroup = <T = string,>({
 
   return (
     <View
+      testID={testID}
       // One choice out of many is a radio group; several is a plain group of
       // checkboxes. Announcing "button" for both loses that distinction.
       accessibilityRole={roles.group}

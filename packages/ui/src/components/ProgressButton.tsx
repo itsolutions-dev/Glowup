@@ -22,7 +22,9 @@ import Button, {
 } from "./Button";
 import LinearProgress from "./Progress/LinearProgress";
 import { MaterialCommunityIconsGlyphs } from "./types";
+import { clampFraction } from "./internal/progress";
 import { useReduceMotion } from "./internal/useReduceMotion";
+import { visuallyHidden } from "./internal/visuallyHidden";
 
 /** The moment of a task the button is showing. */
 export type ProgressButtonStatus = "idle" | "loading" | "success" | "error";
@@ -82,6 +84,8 @@ export interface ProgressButtonProps {
   labelStyle?: StyleProp<TextStyle>;
   /** Accessible name while idle. Falls back to the label. */
   accessibilityLabel?: string;
+  /** Reports the press to the `ThemeProvider`'s `onInteractionFeedback`, as on `Button`. Defaults to `true`. */
+  feedback?: boolean;
   testID?: string;
 }
 
@@ -140,6 +144,7 @@ const ProgressButton = ({
   style,
   labelStyle,
   accessibilityLabel,
+  feedback,
   testID,
 }: ProgressButtonProps) => {
   const { theme } = useTheme();
@@ -147,7 +152,7 @@ const ProgressButton = ({
 
   const loading = status === "loading";
   const determinate = loading && progress != null;
-  const fraction = Math.min(1, Math.max(0, progress ?? 0));
+  const fraction = clampFraction(progress);
 
   const colors = useMemo(
     () => getButtonColors(theme, variant, toneOf(status)),
@@ -314,6 +319,7 @@ const ProgressButton = ({
         fullWidth={fullWidth}
         onClick={onClick}
         type={type}
+        feedback={feedback}
         underlay={underlay}
         style={StyleSheet.flatten(style)}
         labelStyle={labelStyle}
@@ -323,7 +329,7 @@ const ProgressButton = ({
         {label}
       </Button>
       {Platform.OS === "web" && (
-        <View aria-live="polite" style={styles.visuallyHidden}>
+        <View aria-live="polite" style={visuallyHidden}>
           <Text>{announcement}</Text>
         </View>
       )}
@@ -407,15 +413,5 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
-  },
-  // Out of sight but still in the accessibility tree, which `display: none`
-  // would take the live region out of. Opacity does not; screen readers read
-  // what is transparent.
-  visuallyHidden: {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    overflow: "hidden",
-    opacity: 0,
   },
 });

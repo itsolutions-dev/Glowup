@@ -1,12 +1,13 @@
 import React, { useMemo } from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, Theme } from "../providers/ThemeProvider";
 import { useInsets } from "./internal/useInsets";
 import Badge from "./Badge";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { activeGlyph } from "./internal/activeGlyph";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 import { linkPressProps, useNavigateHandler } from "../providers/LinkProvider";
 
 export interface NavBarItem {
@@ -43,6 +44,11 @@ export interface NavBarProps {
    * or home indicator, as `AppBar` does at the top. Defaults to `true`.
    */
   safeArea?: boolean;
+  /** Names the bar for assistive tech ("Main"), to tell it from another. */
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+  /** Finds the bar in tests (its root view). */
+  testID?: string;
 }
 
 /**
@@ -57,6 +63,9 @@ const NavBar = ({
   onClick,
   showLabels = "always",
   safeArea = true,
+  accessibilityLabel,
+  style,
+  testID,
 }: NavBarProps) => {
   const { theme } = useTheme();
   const insets = useInsets();
@@ -67,9 +76,12 @@ const NavBar = ({
 
   return (
     <View
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
       style={[
         styles.container,
         safeArea && { paddingBottom: 12 + insets.bottom },
+        style,
       ]}
       role={links ? "navigation" : undefined}
       accessibilityRole={links ? undefined : "tablist"}
@@ -77,6 +89,10 @@ const NavBar = ({
       {items.map((item) => {
         const active = item.id === activeId;
         const iconName = activeGlyph(item.icon, active);
+        const count =
+          item.badgeCount && item.badgeCount > 0
+            ? String(item.badgeCount)
+            : undefined;
         const showLabel = showLabels === "always" || active;
         const role = item.href ? "link" : links ? "button" : "tab";
 
@@ -87,11 +103,16 @@ const NavBar = ({
               item.href,
               onClick && (() => onClick(item.id)),
               navigate,
+              item.disabled,
             )}
             disabled={item.disabled}
             accessibilityRole={role}
-            accessibilityLabel={item.label}
-            {...a11yState(role, { selected: active, disabled: item.disabled })}
+            accessibilityLabel={nameWithValue(item.label, count)}
+            {...a11yState(
+              role,
+              { selected: active, disabled: item.disabled },
+              count ? { text: count } : undefined,
+            )}
             style={[styles.item, item.disabled && { opacity: 0.38 }]}
           >
             {({ hovered, pressed }: PressableState) => (
@@ -117,7 +138,7 @@ const NavBar = ({
                         : theme.colors.onSurfaceVariant
                     }
                   />
-                  {item.badgeCount != null && item.badgeCount > 0 && (
+                  {!!count && (
                     <View style={styles.badge}>
                       <Badge count={item.badgeCount} />
                     </View>

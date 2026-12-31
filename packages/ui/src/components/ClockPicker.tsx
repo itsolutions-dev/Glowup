@@ -45,6 +45,8 @@ export interface ClockPickerProps {
   /** `picker` shows the dial, `keyboard` two text fields. Defaults to `picker`. */
   inputType?: PickerInputType;
   labels?: DateTimePickerLabels;
+  /** Takes no input, from the pointer or the keyboard. */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -68,6 +70,7 @@ const ClockPicker = ({
   inputType = "picker",
   onComplete,
   labels: labelOverrides,
+  disabled = false,
   style,
   testID,
 }: ClockPickerProps) => {
@@ -82,6 +85,9 @@ const ClockPicker = ({
   const dayPeriods = getDayPeriodNames(locale);
 
   const [unit, setUnit] = useState<ClockUnit>("hours");
+  // What is being typed, until the field is left. The value alone cannot hold
+  // it: "3" is minute 3, shown as "03", and leaves no room for the 0 of 30.
+  const [draft, setDraft] = useState<string | null>(null);
 
   const hours = value.getHours();
   const minutes = value.getMinutes();
@@ -98,16 +104,23 @@ const ClockPicker = ({
     return maximumDate.getHours() * 60 + maximumDate.getMinutes();
   }, [maximumDate, value]);
 
-  const isTimeDisabled = (nextHours: number, nextMinutes: number) => {
-    const total = nextHours * 60 + nextMinutes;
-    if (minMinutes !== null && total < minMinutes) return true;
-    if (maxMinutes !== null && total > maxMinutes) return true;
-    return false;
-  };
+  const min = minMinutes ?? 0;
+  const max = maxMinutes ?? 24 * 60 - 1;
+  /** Whether no time from `from` to `to`, in minutes, can be picked. */
+  const isSpanDisabled = (from: number, to: number) => to < min || from > max;
+  // An hour is out only when all its minutes are: testing it with the minutes
+  // on screen would lock 23 away from 10:00 when the day starts at 23:30.
+  const isHourDisabled = (h: number) => isSpanDisabled(h * 60, h * 60 + 59);
+  const isMinuteDisabled = (m: number) =>
+    isSpanDisabled(hours * 60 + m, hours * 60 + m);
+  const isPeriodDisabled = (pm: boolean) =>
+    pm ? isSpanDisabled(12 * 60, 24 * 60 - 1) : isSpanDisabled(0, 12 * 60 - 1);
 
+  /** Sets the time, brought inside the bounds. */
   const commit = (nextHours: number, nextMinutes: number) => {
+    const total = Math.min(Math.max(nextHours * 60 + nextMinutes, min), max);
     const next = new Date(value);
-    next.setHours(nextHours, nextMinutes, 0, 0);
+    next.setHours(Math.floor(total / 60), total % 60, 0, 0);
     onChange(next);
   };
 
@@ -117,35 +130,30 @@ const ClockPicker = ({
       : hours % 12
     : hours;
 
-  const setDayPeriod = (pm: boolean) => {
-    const nextHours = pm ? (hours % 12) + 12 : hours % 12;
-    if (isTimeDisabled(nextHours, minutes)) return;
-    commit(nextHours, minutes);
-  };
+  const setDayPeriod = (pm: boolean) =>
+    commit(pm ? (hours % 12) + 12 : hours % 12, minutes);
 
   /** Parses a typed hour in the format currently on screen. */
   const handleHourText = (text: string) => {
     const digits = text.replace(/\D/g, "").slice(0, 2);
+    setDraft(digits);
     if (!digits) return;
     const typed = Number(digits);
-    const max = twelveHour ? 12 : 23;
-    if (typed > max) return;
+    if (typed > (twelveHour ? 12 : 23)) return;
     const nextHours = twelveHour
       ? isPm
         ? (typed % 12) + 12
         : typed % 12
       : typed;
-    if (isTimeDisabled(nextHours, minutes)) return;
-    commit(nextHours, minutes);
+    if (!isHourDisabled(nextHours)) commit(nextHours, minutes);
   };
 
   const handleMinuteText = (text: string) => {
     const digits = text.replace(/\D/g, "").slice(0, 2);
+    setDraft(digits);
     if (!digits) return;
     const typed = Number(digits);
-    if (typed > 59) return;
-    if (isTimeDisabled(hours, typed)) return;
-    commit(hours, typed);
+    if (typed <= 59 && !isMinuteDisabled(typed)) commit(hours, typed);
   };
 
   const renderReadout = (
@@ -172,9 +180,17 @@ const ClockPicker = ({
       return (
         <TextInput
           accessibilityLabel={accessibilityLabel}
-          value={text}
-          onChangeText={onChangeText}
-          onFocus={() => setUnit(unitKey)}
+          editable={!disabled}
+          value={active && draft !== null ? draft : text}
+          onChangeText={(next) => {
+            setUnit(unitKey);
+            onChangeText(next);
+          }}
+          onFocus={() => {
+            setUnit(unitKey);
+            setDraft(null);
+          }}
+          onBlur={() => setDraft(null)}
           keyboardType="number-pad"
           maxLength={2}
           selectTextOnFocus
@@ -192,7 +208,8 @@ const ClockPicker = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        {...a11yState("button", { selected: active })}
+        {...a11yState("button", { selected: active, disabled })}
+        disabled={disabled}
         onPress={() => setUnit(unitKey)}
         style={({ hovered }: PressableState) => [
           ...shared,
@@ -244,20 +261,27 @@ const ClockPicker = ({
           >
             {(
               [
-                { key: "am", label: dayPeriods.am || labels.am, pm: false },
-                { key: "pm", label: dayPeriods.pm || labels.pm, pm: true },
+                {
+                  key: "am",
+                  label: labelOverrides?.am ?? dayPeriods.am,
+                  pm: false,
+                },
+                {
+                  key: "pm",
+                  label: labelOverrides?.pm ?? dayPeriods.pm,
+                  pm: true,
+                },
               ] as const
             ).map((period, index) => {
               const active = period.pm === isPm;
-              const targetHour = period.pm ? (hours % 12) + 12 : hours % 12;
-              const disabled = isTimeDisabled(targetHour, minutes);
+              const off = disabled || isPeriodDisabled(period.pm);
               return (
                 <Pressable
                   key={period.key}
                   accessibilityRole="button"
                   accessibilityLabel={period.label}
-                  {...a11yState("button", { selected: active, disabled })}
-                  disabled={disabled}
+                  {...a11yState("button", { selected: active, disabled: off })}
+                  disabled={off}
                   onPress={() => setDayPeriod(period.pm)}
                   style={({ hovered }: PressableState) => [
                     styles.periodCell,
@@ -272,7 +296,7 @@ const ClockPicker = ({
                       hovered && {
                         backgroundColor: theme.colors.surfaceContainerHighest,
                       },
-                    disabled && styles.faded,
+                    off && styles.faded,
                   ]}
                 >
                   <Text
@@ -308,7 +332,10 @@ const ClockPicker = ({
           onUnitComplete={() =>
             unit === "hours" ? setUnit("minutes") : onComplete?.()
           }
-          isTimeDisabled={isTimeDisabled}
+          isValueDisabled={unit === "hours" ? isHourDisabled : isMinuteDisabled}
+          // Not the unit alone, which is the name of the readout above.
+          accessibilityLabel={`${labels.selectTime}, ${unit === "hours" ? labels.hours : labels.minutes}`}
+          disabled={disabled}
           style={styles.dial}
           testID={testID ? `${testID}-dial` : undefined}
         />

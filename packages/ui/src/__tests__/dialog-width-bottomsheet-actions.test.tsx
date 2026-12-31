@@ -78,14 +78,23 @@ describe("BottomSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
 
     const locked = await draw(
-      <BottomSheet visible onClose={onClose} dismissOnScrimTap={false}>
+      <BottomSheet
+        visible
+        onClose={onClose}
+        dismissOnScrimTap={false}
+        testID="locked"
+      >
         <Text>Content</Text>
       </BottomSheet>,
     );
-    await fireEvent.press(
-      locked.getByLabelText("Close bottom sheet", {
+    // A scrim that closes nothing is no control: nothing announces it as one.
+    expect(
+      locked.queryByLabelText("Close bottom sheet", {
         includeHiddenElements: true,
       }),
+    ).toBeNull();
+    await fireEvent.press(
+      locked.getByTestId("locked-scrim", { includeHiddenElements: true }),
     );
     expect(onClose).toHaveBeenCalledTimes(2);
   });

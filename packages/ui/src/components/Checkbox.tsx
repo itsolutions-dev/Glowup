@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { Pressable, View, Text, StyleSheet, Platform } from "react-native";
 import Icons from "./Glyph";
 import { useTheme, getGlowStyles } from "../providers/ThemeProvider";
@@ -8,6 +8,11 @@ import { a11yState } from "./internal/a11yState";
 
 export interface CheckboxProps {
   label?: string;
+  /**
+   * The name a screen reader says, for a checkbox drawn without `label` (the
+   * one that selects a table row). Defaults to `label`.
+   */
+  accessibilityLabel?: string;
   labelPosition?: "left" | "right";
   checked: boolean;
   /** Mixed state (e.g. "select all" with partial selection); overrides the checkmark. */
@@ -20,10 +25,13 @@ export interface CheckboxProps {
    * Defaults to true.
    */
   feedback?: boolean;
+  /** Finds the checkbox in tests: on the pressable that toggles it. */
+  testID?: string;
 }
 
 const Checkbox = ({
   label,
+  accessibilityLabel = label,
   labelPosition = "right",
   checked,
   indeterminate,
@@ -31,37 +39,30 @@ const Checkbox = ({
   disabled,
   error,
   feedback = true,
+  testID,
 }: CheckboxProps) => {
   const { theme } = useTheme();
   const emitFeedback = useInteractionFeedback(feedback);
 
   const filled = checked || !!indeterminate;
 
-  const checkboxColor = useMemo(
-    () =>
-      error
-        ? theme.colors.error
-        : filled
-          ? theme.colors.primary
-          : theme.colors.onSurfaceVariant,
-    [error, filled, theme.colors],
+  const checkboxColor = error
+    ? theme.colors.error
+    : filled
+      ? theme.colors.primary
+      : theme.colors.onSurfaceVariant;
+
+  const labelComponent = !!label && (
+    <Text
+      style={[
+        theme.typography.bodyLarge,
+        { color: theme.colors.onSurface, flexShrink: 1 },
+        labelPosition === "left" ? { marginRight: 12 } : { marginLeft: 12 },
+      ]}
+    >
+      {label}
+    </Text>
   );
-
-  const labelComponent = useMemo(() => {
-    if (!label) return null;
-
-    return (
-      <Text
-        style={[
-          theme.typography.bodyLarge,
-          { color: theme.colors.onSurface },
-          labelPosition === "left" ? { marginRight: 12 } : { marginLeft: 12 },
-        ]}
-      >
-        {label}
-      </Text>
-    );
-  }, [label, labelPosition, theme.typography, theme.colors]);
 
   return (
     <Pressable
@@ -69,7 +70,8 @@ const Checkbox = ({
         emitFeedback("toggle");
         onValueChange(!checked);
       }}
-      accessibilityLabel={label}
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="checkbox"
       {...a11yState("checkbox", {
         checked: indeterminate ? "mixed" : checked,
@@ -136,6 +138,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 8,
     alignSelf: "flex-start",
+    // As in RadioButton: a long label wraps instead of running past its parent.
+    flexShrink: 1,
     ...Platform.select({
       web: { cursor: "pointer" },
     }),
@@ -146,6 +150,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    flexShrink: 0,
   },
   stateLayer: {
     position: "absolute",

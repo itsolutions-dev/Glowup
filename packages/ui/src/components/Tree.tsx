@@ -31,6 +31,7 @@ import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import { useReduceMotion } from "./internal/useReduceMotion";
 import { toggleIn } from "./internal/selection";
 import { focusVisible } from "./internal/focusVisible";
+import { warnOnce } from "./internal/devWarning";
 import {
   CheckState,
   RowInfo,
@@ -39,6 +40,7 @@ import {
   isExpandable,
   toggleChecked,
   visibleRows,
+  withoutRepeats,
 } from "./internal/treeModel";
 
 /** One node of the tree. Its `id` is its identity in `expanded` and `selected`: keep it unique and stable. */
@@ -106,7 +108,8 @@ export interface TreeProps {
   /**
    * Fetches the children of a node marked `hasChildren` when it is first
    * opened; a loading row shows meanwhile, and a retry row if the promise
-   * rejects. The result is kept: the node is not asked again.
+   * rejects. The result is kept: the node is not asked again. A node whose id
+   * is already in the tree is not drawn.
    */
   loadChildren?: (node: TreeNode) => Promise<TreeNode[]>;
   /** Called when `loadChildren` rejects. */
@@ -324,6 +327,9 @@ const TreeBranch = React.memo(function Branch({
   const rowDisabled = inert || !!node.disabled;
   const id = domId(shared.treeId, node.id);
   const isWeb = web();
+  // A count or a word beside the label, read after it.
+  const badgeText =
+    isText(node.badge) && node.badge !== "" ? String(node.badge) : undefined;
 
   const state: TreeRowState = {
     level,
@@ -373,6 +379,7 @@ const TreeBranch = React.memo(function Branch({
     node.badge === null ||
     node.badge === false ? null : isText(node.badge) ? (
       <View
+        id={isWeb ? `${id}-badge` : undefined}
         style={[
           styles.badge,
           {
@@ -405,7 +412,8 @@ const TreeBranch = React.memo(function Branch({
         "aria-level": level,
         "aria-posinset": posInSet,
         "aria-setsize": setSize,
-        "aria-labelledby": `${id}-label`,
+        "aria-labelledby":
+          badgeText === undefined ? `${id}-label` : `${id}-label ${id}-badge`,
         "aria-expanded": expandable ? expanded : undefined,
         "aria-disabled": rowDisabled || undefined,
         ...(checkMode
@@ -425,6 +433,7 @@ const TreeBranch = React.memo(function Branch({
             ? "button"
             : undefined,
         accessibilityLabel: isText(node.label) ? String(node.label) : undefined,
+        accessibilityValue: badgeText ? { text: badgeText } : undefined,
         accessibilityState: {
           disabled: rowDisabled,
           expanded: expandable ? expanded : undefined,
@@ -591,7 +600,10 @@ const TreeBranch = React.memo(function Branch({
                   styles.status,
                   { paddingLeft: level * shared.indent + theme.spacing.xs },
                 ]}
-                {...(isWeb ? ({ tabIndex: -1 } as object) : null)}
+                // A tab stop of its own: the arrow keys only go through the nodes.
+                {...(isWeb
+                  ? ({ tabIndex: shared.disabled ? -1 : 0 } as object)
+                  : null)}
               >
                 <View style={styles.chevron}>
                   <Icons
@@ -780,9 +792,11 @@ const Tree = ({
   }, []);
   const loader = useRef(loadChildren);
   const onError = useRef(onLoadError);
+  const known = useRef(index);
   useEffect(() => {
     loader.current = loadChildren;
     onError.current = onLoadError;
+    known.current = index;
   });
 
   // Whatever opens a node (the chevron, a key, `expanded` set from outside)
@@ -795,11 +809,20 @@ const Tree = ({
       if (loaded.has(id) || status.has(id) || inflight.current.has(id)) return;
       inflight.current.add(id);
       setStatus((s) => new Map(s).set(id, "loading"));
-      loader.current!(node).then(
+      // Async, so that a loader that throws at once is a failed load too.
+      const load = async () => loader.current!(node);
+      load().then(
         (kids) => {
           inflight.current.delete(id);
           if (!mounted.current) return;
-          setLoaded((l) => new Map(l).set(id, kids));
+          const { nodes, repeated } = withoutRepeats(kids ?? [], known.current);
+          if (repeated.length)
+            warnOnce(
+              `Tree: loadChildren("${id}") returned ids that are already in the tree (${repeated
+                .map((r) => `"${r}"`)
+                .join(", ")}). Ids must be unique: those nodes are not drawn.`,
+            );
+          setLoaded((l) => new Map(l).set(id, nodes));
           setStatus((s) => {
             const next = new Map(s);
             next.delete(id);
@@ -816,12 +839,15 @@ const Tree = ({
     });
   }, [expandedIds, index, loaded, status]);
 
-  const retry = (id: string) =>
+  const retry = (id: string) => {
+    // The retry row goes away with the press: the focus goes to its node.
+    focusRow(id);
     setStatus((s) => {
       const next = new Map(s);
       next.delete(id);
       return next;
     });
+  };
 
   // --- Keyboard (web) -------------------------------------------------------
 
@@ -882,16 +908,21 @@ const Tree = ({
           now - typed.time > 700 ? event.key : typed.text + event.key;
         typed.time = now;
         const needle = typed.text.toLowerCase();
+        const find = (prefix: string, from: number) => {
+          for (let k = 0; k < rows.length; k++) {
+            const candidate = rows[(at + from + k) % rows.length];
+            const label = candidate.node.label;
+            if (isText(label) && String(label).toLowerCase().startsWith(prefix))
+              return candidate;
+          }
+          return undefined;
+        };
         // One letter again and again steps on to the next label; a longer
         // prefix may match the row it is on.
-        const from = needle.length > 1 ? 0 : 1;
-        for (let k = 0; k < rows.length; k++) {
-          const candidate = rows[(at + from + k) % rows.length];
-          const label = candidate.node.label;
-          if (isText(label) && String(label).toLowerCase().startsWith(needle)) {
-            return go(candidate);
-          }
-        }
+        const target =
+          find(needle, needle.length > 1 ? 0 : 1) ??
+          (/^(.)\1+$/.test(needle) ? find(needle[0], 1) : undefined);
+        if (target) go(target);
       }
     }
   };
@@ -959,8 +990,11 @@ const Tree = ({
         "aria-label": accessibilityLabel,
         "aria-disabled": disabled || undefined,
         onKeyDown,
-        onFocus: () => {
-          setActive(true);
+        onFocus: (event?: {
+          target?: { getAttribute?: (name: string) => string | null };
+        }) => {
+          // The focus ring is the rows'; the retry button has its own.
+          setActive(event?.target?.getAttribute?.("role") !== "button");
           setFocusedId((current) => current ?? tabStop);
         },
         onBlur: (event: {

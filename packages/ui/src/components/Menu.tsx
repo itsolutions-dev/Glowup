@@ -30,6 +30,8 @@ export interface MenuItem {
   dividerAbove?: boolean;
   /** Called when the item is clicked, before the menu's own `onClick`. */
   onClick?: () => void;
+  /** Finds this item in tests. */
+  testID?: string;
 }
 
 export interface MenuProps {
@@ -59,6 +61,11 @@ export interface MenuProps {
   selected?: string[];
   /** Called with the clicked item, after the item's own `onClick`. */
   onClick?: (item: MenuItem) => void;
+  /**
+   * Root testID, on the anchor's wrapper. The card gets `${testID}-card`, the
+   * layer behind it, which closes the menu, `${testID}-backdrop`.
+   */
+  testID?: string;
 }
 
 const Menu = ({
@@ -71,6 +78,7 @@ const Menu = ({
   dividers = false,
   selected,
   onClick,
+  testID,
 }: MenuProps) => {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -87,8 +95,14 @@ const Menu = ({
       onDismiss={onClose}
       anchor={anchor}
       anchorPosition={anchorPosition}
+      testID={testID}
     >
-      <View style={styles.menuContent}>
+      {/* On the web a `menuitem` belongs in a `menu`; the native roles have no
+          such pair, the items are buttons there. */}
+      <View
+        style={styles.menuContent}
+        role={Platform.OS === "web" ? "menu" : undefined}
+      >
         {/* Virtualized past 100 items, where a menu of hundreds draws about a
             screen of them; up to 100 every item is drawn at once. */}
         <OwnScroller>
@@ -118,8 +132,9 @@ const Menu = ({
                     <Divider contentSpacing={0} />
                   )}
                   <Pressable
-                    // Not `disabled`: a disabled Pressable lets the touch through
-                    // to the popover's backdrop, which would close the menu.
+                    testID={item.testID}
+                    // Not `disabled`: the keyboard still reaches the item, which
+                    // says it is unavailable, as the ARIA menu pattern asks.
                     onPress={() => !item.disabled && handleItemPress(item)}
                     ref={ariaDisabledRef(item.disabled)}
                     accessibilityLabel={item.label}
@@ -172,7 +187,7 @@ const Menu = ({
                       >
                         {item.label}
                       </Text>
-                      {item.trailing && (
+                      {!!item.trailing && (
                         <Text
                           style={[
                             theme.typography.labelSmall,

@@ -13,7 +13,7 @@ import { Theme, useTheme, getGlowStyles } from "../providers/ThemeProvider";
 import { MaterialCommunityIconsGlyphs, PressableState } from "./types";
 import HelperText from "./HelperText";
 import { filledField } from "./internal/fieldVariant";
-import { a11yState } from "./internal/a11yState";
+import { a11yState, nameWithValue } from "./internal/a11yState";
 
 export interface PickerFieldProps {
   label?: string;
@@ -50,8 +50,6 @@ export interface PickerFieldProps {
   openAccessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  /** Rendered inside the field container — used by the web hidden input. */
-  children?: React.ReactNode;
 }
 
 /**
@@ -85,7 +83,6 @@ const PickerField = forwardRef<View, PickerFieldProps>(
       openAccessibilityLabel,
       style,
       testID,
-      children,
     },
     ref,
   ) => {
@@ -208,13 +205,15 @@ const PickerField = forwardRef<View, PickerFieldProps>(
             {body}
             {clearButton}
             {openButton}
-            {children}
           </View>
         ) : (
           <View ref={ref} style={containerStyle}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={accessibilityLabel ?? label}
+              accessibilityLabel={nameWithValue(
+                accessibilityLabel ?? label,
+                displayValue,
+              )}
               {...a11yState(
                 "button",
                 { disabled, expanded: active },
@@ -234,7 +233,6 @@ const PickerField = forwardRef<View, PickerFieldProps>(
               />
             </Pressable>
             {clearButton}
-            {children}
           </View>
         )}
 

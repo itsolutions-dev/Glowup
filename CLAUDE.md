@@ -139,10 +139,10 @@ you work under those folders.
 
 `plugins/glowup` is the source of the Claude plugin that teaches an agent to build screens on
 `@its/glowup-ui`: `skills/glowup/SKILL.md` and its `references/`. It is neither a workspace nor part
-of an npm package. The folder is the plugin as it is published to the organization's plugin library,
-so nothing else goes in it. It is published from claude.ai, on the plugin's own page: Claude Code
-refuses to publish it (`installs-for-members`), because a plugin of this name can be installed for
-the organization's members automatically.
+of an npm package. The folder is the plugin as the organization's plugin library gets it, so nothing
+else goes in it. Claude Code refuses to publish it (`installs-for-members`), because a plugin of this
+name can be installed for the organization's members automatically: it reaches the library through
+the marketplace described below.
 
 `.claude-plugin/marketplace.json` at the root of the repository lists the plugin (marketplace
 `its-glowup`), so Claude Code can install it straight from the repository:
@@ -152,10 +152,9 @@ the organization's members automatically.
 The organization's library cannot sync from this repository: organization sync wants a private or
 internal marketplace repository, and this one is public. The private `itsolutions-dev/claude-plugins`
 is that marketplace (`its-plugins`): its manifest points back to `plugins/glowup` here, on `master`.
-Once the library is connected to it (on claude.ai, Organization settings > Plugins & skills > Sync
-from GitHub), a change to the skill reaches the library with a merge to `master`, `version` raised,
-and a Re-sync of that marketplace there: the automatic sync runs on a push to `claude-plugins`, not
-to this repository. Until it is connected, the folder is uploaded on claude.ai.
+The library is connected to it (on claude.ai, Organization settings > Plugins & skills), so a change
+to the skill reaches the library with a merge to `master`, `version` raised, and a Re-sync of that
+marketplace there: the automatic sync runs on a push to `claude-plugins`, not to this repository.
 
 - It describes one version of the library, named at the top of `SKILL.md`,
   `references/components.md`, `references/glowup-spec.md` and `references/tokens.md`.
